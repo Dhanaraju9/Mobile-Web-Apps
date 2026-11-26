@@ -1,0 +1,763 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and subscription status",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin"]
+        },
+        "isPremium": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "isPremium", "createdAt", "updatedAt"]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Authorized administrator registry entries",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "ExamAppConfig": {
+      "title": "ExamAppConfig",
+      "description": "Exam portal app configuration and syllabus hierarchy",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "packageName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "syllabus": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "isActive", "syllabus", "createdAt", "updatedAt"]
+    },
+    "QuestionItem": {
+      "title": "QuestionItem",
+      "description": "Multiple choice practice and mock test question",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subjectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "unitId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "topicId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "subtopic": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "questionText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "options": {
+          "type": "object"
+        },
+        "correctOption": {
+          "type": "string",
+          "enum": ["A", "B", "C", "D"]
+        },
+        "explanation": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["prelims", "mains", "both"]
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "appId", "questionText", "options", "correctOption", "status", "createdAt", "updatedAt"]
+    },
+    "CurrentAffairsEntry": {
+      "title": "CurrentAffairsEntry",
+      "description": "Current affairs news compendium article",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appIds": {
+          "type": "array"
+        },
+        "month": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 15000
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "publishedDate": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "scheduled", "published", "expired", "disabled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "appIds", "month", "title", "content", "status", "createdAt", "updatedAt"]
+    },
+    "MockTestRecord": {
+      "title": "MockTestRecord",
+      "description": "Official or user-generated mock test definition",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "creatorType": {
+          "type": "string",
+          "enum": ["system", "admin", "user"]
+        },
+        "creatorUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isOfficial": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "unpublished", "archived", "disabled"]
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "questionsCount": {
+          "type": "number"
+        },
+        "totalMarks": {
+          "type": "number"
+        },
+        "positiveMarks": {
+          "type": "number"
+        },
+        "negativeMarks": {
+          "type": "number"
+        },
+        "config": {
+          "type": "object"
+        },
+        "questionIds": {
+          "type": "array"
+        },
+        "questions": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "appId", "title", "creatorType", "creatorUserId", "isOfficial", "status", "durationMinutes", "questionsCount", "totalMarks", "positiveMarks", "negativeMarks", "questionIds", "createdAt", "updatedAt"]
+    },
+    "MockTestAttemptRecord": {
+      "title": "MockTestAttemptRecord",
+      "description": "User attempt record and evaluation metrics for a mock test",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mockTestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mockTestTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed", "submitted", "abandoned"]
+        },
+        "answers": {
+          "type": "object"
+        },
+        "timeSpentSeconds": {
+          "type": "number"
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "attemptedCount": {
+          "type": "number"
+        },
+        "correctCount": {
+          "type": "number"
+        },
+        "incorrectCount": {
+          "type": "number"
+        },
+        "unattemptedCount": {
+          "type": "number"
+        },
+        "score": {
+          "type": "number"
+        },
+        "accuracyPercentage": {
+          "type": "number"
+        },
+        "maxMarks": {
+          "type": "number"
+        },
+        "percentage": {
+          "type": "number"
+        },
+        "positiveMarksAwarded": {
+          "type": "number"
+        },
+        "negativeMarksDeducted": {
+          "type": "number"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "startedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "mockTestId", "appId", "userId", "status", "answers", "timeSpentSeconds", "totalQuestions", "score", "maxMarks", "createdAt", "updatedAt"]
+    },
+    "BookmarkRecord": {
+      "title": "BookmarkRecord",
+      "description": "User saved bookmark for an MCQ or Current Affairs article",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["mcq", "current_affairs"]
+        },
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "content": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "appId", "itemType", "itemId", "content", "createdAt", "updatedAt"]
+    },
+    "PurchaseRecord": {
+      "title": "PurchaseRecord",
+      "description": "Verified subscription purchase receipt tied to a user",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "paymentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "planId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "planName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "completed", "failed", "refunded"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "appId", "orderId", "planId", "planName", "amount", "currency", "status", "createdAt", "updatedAt"]
+    },
+    "PosterRecord": {
+      "title": "PosterRecord",
+      "description": "Home screen promotional banner or carousel card",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appIds": {
+          "type": "array"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "targetType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "ctaText": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "position": {
+          "type": "string",
+          "enum": ["home-banner", "home-carousel", "sidebar"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "scheduled", "active", "expired", "disabled"]
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "appIds", "title", "position", "status", "createdAt", "updatedAt"]
+    },
+    "LoginCarouselConfigRecord": {
+      "title": "LoginCarouselConfigRecord",
+      "description": "Admin-managed login screen carousel transition configuration",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scope_type": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "app_ids": {
+          "type": "array"
+        },
+        "transition_style": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "transition_duration": {
+          "type": "number"
+        },
+        "speed_preset": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "autoplay_enabled": {
+          "type": "boolean"
+        },
+        "autoplay_interval": {
+          "type": "number"
+        },
+        "transition_direction": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "infinite_loop": {
+          "type": "boolean"
+        },
+        "pause_on_interaction": {
+          "type": "boolean"
+        },
+        "reduce_motion_support": {
+          "type": "boolean"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "scope_type", "app_ids", "transition_style", "transition_duration", "autoplay_enabled", "autoplay_interval", "transition_direction", "infinite_loop", "is_active", "createdAt", "updatedAt"]
+    },
+    "AuditLogRecord": {
+      "title": "AuditLogRecord",
+      "description": "Immutable admin action audit log entry",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetType": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "adminUid", "adminEmail", "action", "targetId", "targetType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner/Admin-restricted user profiles"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Admin role registry documents"
+    },
+    "/apps/{appId}": {
+      "schema": { "$ref": "#/entities/ExamAppConfig" },
+      "description": "Exam portal configurations and syllabus catalogs"
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionItem" },
+      "description": "Practice & mock test question bank"
+    },
+    "/current_affairs/{itemId}": {
+      "schema": { "$ref": "#/entities/CurrentAffairsEntry" },
+      "description": "Monthly current affairs and news digest"
+    },
+    "/mock_tests/{testId}": {
+      "schema": { "$ref": "#/entities/MockTestRecord" },
+      "description": "Official and user-created custom mock tests"
+    },
+    "/mock_test_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/MockTestAttemptRecord" },
+      "description": "User mock test attempt submissions and scores"
+    },
+    "/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkRecord" },
+      "description": "User bookmarked questions and current affairs"
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseRecord" },
+      "description": "User subscription purchase receipts"
+    },
+    "/posters/{posterId}": {
+      "schema": { "$ref": "#/entities/PosterRecord" },
+      "description": "Home promotional banners and announcements"
+    },
+    "/login_carousel_configs/{configId}": {
+      "schema": { "$ref": "#/entities/LoginCarouselConfigRecord" },
+      "description": "Login showcase carousel transition configurations"
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogRecord" },
+      "description": "Immutable admin audit logs"
+    }
+  }
+}

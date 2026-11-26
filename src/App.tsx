@@ -23,13 +23,13 @@ import {
   loginWithEmailPassword
 } from './lib/supabase';
 import {
-  fetchMockTestsFromSupabase as fetchMockTestsFromFirestore,
-  fetchMockTestAttemptsFromSupabase as fetchMockTestAttemptsFromFirestore,
-  fetchBookmarksFromSupabase as fetchBookmarksFromFirestore,
-  syncUserProfileToSupabase as syncUserProfileToFirestore,
-  syncAppToSupabase
-} from './services/supabaseService';
-import { deleteLocalMockTest as deleteMockTestFromFirestore } from './services/mockTestService';
+  fetchMockTestsFromFirestore,
+  fetchMockAttemptsFromFirestore as fetchMockTestAttemptsFromFirestore,
+  deleteMockTestFromFirestore
+} from './services/mockTestService';
+import {
+  syncAppToFirestore
+} from './services/firestoreService';
 import { fetchBookmarks } from './services/bookmarkService';
 import { BookmarksDashboard } from './components/BookmarksDashboard';
 import { BookmarkItem, MockTest, MockTestAttempt } from './types';
@@ -152,10 +152,19 @@ export default function App() {
   const [legalView, setLegalView] = useState<'privacy' | 'terms' | null>(null);
   const [isPrivacyTermsOpen, setIsPrivacyTermsOpen] = useState<boolean>(false);
 
+  const [currentUserUid, setCurrentUserUid] = useState<string>(() => localStorage.getItem('aspirant_user_uid') || '');
+  const [currentUserEmail, setCurrentUserEmail] = useState<string>(() => localStorage.getItem('aspirant_user_email') || '');
+  const [currentUserName, setCurrentUserName] = useState<string>('');
+  const [isAuthReady, setIsAuthReady] = useState<boolean>(false);
+
   // Real-time Firebase Authentication State Listener & Session Persistence
   useEffect(() => {
     const unsubscribe = subscribeToAuthChanges((firebaseUser) => {
+      setIsAuthReady(true);
       if (firebaseUser) {
+        setCurrentUserUid(firebaseUser.uid);
+        setCurrentUserEmail(firebaseUser.email || '');
+        setCurrentUserName(firebaseUser.displayName || '');
         localStorage.setItem(`aspirant_user_logged_in_${activeAppId}`, 'true');
         localStorage.setItem('aspirant_user_logged_in', 'true');
         if (firebaseUser.email) {
@@ -165,6 +174,10 @@ export default function App() {
           localStorage.setItem('aspirant_user_uid', firebaseUser.uid);
         }
         setIsLoggedIn(true);
+      } else {
+        setCurrentUserUid('');
+        setCurrentUserEmail('');
+        setCurrentUserName('');
       }
     });
     return () => unsubscribe();
@@ -316,12 +329,13 @@ export default function App() {
   const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
 
   useEffect(() => {
-    fetchBookmarks('default_user_1', activeAppId).then((data) => {
+    if (!isAuthReady || !currentUserUid) return;
+    fetchBookmarks(currentUserUid, activeAppId).then((data) => {
       if (data && Array.isArray(data)) {
         setBookmarks(data);
       }
-    });
-  }, [activeAppId]);
+    }).catch((err) => console.warn('Bookmarks fetch notice:', err));
+  }, [activeAppId, isAuthReady, currentUserUid]);
 
   // Practice state
   const [activePracticeSession, setActivePracticeSession] = useState<{
@@ -349,17 +363,18 @@ export default function App() {
   const [firestoreMockAttempts, setFirestoreMockAttempts] = useState<MockTestAttempt[]>([]);
 
   useEffect(() => {
-    fetchMockTestsFromFirestore(activeAppId).then(tests => {
+    if (!isAuthReady || !currentUserUid) return;
+    fetchMockTestsFromFirestore(activeAppId, currentUserUid).then(tests => {
       if (tests && Array.isArray(tests)) {
         setFirestoreMockTests(tests);
       }
-    });
-    fetchMockTestAttemptsFromFirestore(activeAppId).then(attempts => {
+    }).catch((err) => console.warn('Mock tests fetch notice:', err));
+    fetchMockTestAttemptsFromFirestore(currentUserUid, activeAppId).then(attempts => {
       if (attempts && Array.isArray(attempts)) {
         setFirestoreMockAttempts(attempts);
       }
-    });
-  }, [activeAppId]);
+    }).catch((err) => console.warn('Mock attempts fetch notice:', err));
+  }, [activeAppId, isAuthReady, currentUserUid]);
 
   // Font Settings Modal State & Mount Effect
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
@@ -569,12 +584,12 @@ export default function App() {
         console.warn('Server save non-200 status, cached locally');
       }
 
-      // If syllabus was modified, also sync with Supabase apps
+      // If syllabus was modified, also sync with Firestore apps
       if (isAdminLoggedIn && newState.apps) {
         const currentApp = newState.apps.find(a => a.id === activeAppId);
         if (currentApp && currentApp.syllabus) {
-          syncAppToSupabase(currentApp).catch(e => {
-            console.warn('Supabase app syllabus sync note:', e);
+          syncAppToFirestore(currentApp).catch(e => {
+            console.warn('Firestore app syllabus sync note:', e);
           });
         }
       }
@@ -996,6 +1011,7 @@ export default function App() {
                       mockTests={firestoreMockTests.length > 0 ? firestoreMockTests : (state.mockTests || [])}
                       mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
                       activeApp={activeApp}
+                      userId={currentUserUid || 'user-guest'}
                       onOpenGenerator={() => setIsMockGeneratorOpen(true)}
                       onStartTest={(test) => setActiveMockTest(test)}
                       onDeleteTest={async (testId) => {
@@ -1028,6 +1044,9 @@ export default function App() {
           activeApp={activeApp}
           questions={state.questions || []}
           currentAffairs={state.currentAffairs || []}
+          userId={currentUserUid || 'user-guest'}
+          userEmail={currentUserEmail}
+          userName={currentUserName}
           onTestCreated={(newTest, startImmediately) => {
             setFirestoreMockTests(prev => [newTest, ...prev]);
             if (startImmediately) {
@@ -1046,6 +1065,9 @@ export default function App() {
           onClose={() => setActiveMockTest(null)}
           mockTest={activeMockTest}
           activeApp={activeApp}
+          userId={currentUserUid || 'user-guest'}
+          userEmail={currentUserEmail}
+          userName={currentUserName}
           existingAttempt={activeMockAttempt}
           onAttemptCompleted={(attempt) => {
             setFirestoreMockAttempts(prev => [...prev, attempt]);

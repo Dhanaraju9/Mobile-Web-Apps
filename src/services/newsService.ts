@@ -4,7 +4,7 @@
  */
 
 import { CurrentAffairsItem, AppConfig, NewsEngineSettings, NewsSourceConfig } from '../types';
-import { fetchCurrentAffairsFromSupabase, saveCurrentAffairToSupabase } from './supabaseService';
+import { fetchCurrentAffairsFromFirestore } from './firestoreService';
 
 const NEWS_CACHE_KEY = 'aspirant_live_news_cache_v2';
 const NEWS_SETTINGS_KEY = 'aspirant_news_engine_settings_v2';
@@ -364,16 +364,16 @@ export function generateSeedNews(appStateId: string = 'andhra-pradesh'): Current
  */
 export async function fetchLiveNewsFeed(app: AppConfig): Promise<CurrentAffairsItem[]> {
   try {
-    const supabaseItems = await fetchCurrentAffairsFromSupabase(app.id);
+    const firestoreItems = await fetchCurrentAffairsFromFirestore(app.id);
     const cached = getCachedNews();
     const seed = generateSeedNews(app.stateId);
 
-    const merged = deduplicateNews([...(supabaseItems as any[]), ...cached, ...seed]);
+    const merged = deduplicateNews([...(firestoreItems as any[]), ...cached, ...seed]);
     saveCachedNews(merged);
 
     return merged;
   } catch (err) {
-    console.warn('Supabase news fetch fallback to local cache:', err);
+    console.warn('Firestore news fetch fallback to local cache:', err);
     const cached = getCachedNews();
     const seed = generateSeedNews(app.stateId);
     return deduplicateNews([...cached, ...seed]);

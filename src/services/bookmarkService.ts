@@ -4,11 +4,12 @@
  */
 
 import { BookmarkItem, Question, CurrentAffairsItem, AppConfig } from '../types';
+import { auth } from '../lib/firebase';
 import {
-  fetchBookmarksFromSupabase,
-  saveBookmarkToSupabase,
-  deleteBookmarkFromSupabase
-} from './supabaseService';
+  fetchBookmarksFromFirestore,
+  saveBookmarkToFirestore,
+  deleteBookmarkFromFirestore
+} from './firestoreService';
 
 const LOCAL_STORAGE_KEY = 'app_user_bookmarks_v1';
 
@@ -31,30 +32,24 @@ export function saveLocalBookmarks(bookmarks: BookmarkItem[]): void {
 }
 
 export async function fetchBookmarks(userId: string, appId?: string): Promise<BookmarkItem[]> {
-  try {
-    const remote = await fetchBookmarksFromSupabase(userId, appId);
-    const local = getLocalBookmarks().filter(
-      (b) => b.userId === userId && (!appId || b.appId === appId || b.appId === 'all')
-    );
+  const effectiveUserId = auth.currentUser?.uid || userId;
+  const remote = await fetchBookmarksFromFirestore(effectiveUserId, appId);
+  const local = getLocalBookmarks().filter(
+    (b) => (!effectiveUserId || b.userId === effectiveUserId) && (!appId || b.appId === appId || b.appId === 'all')
+  );
 
-    // Merge remote and local without duplicates
-    const map = new Map<string, BookmarkItem>();
-    [...remote, ...local].forEach((item) => {
-      map.set(item.id, item);
-    });
+  // Merge remote and local without duplicates
+  const map = new Map<string, BookmarkItem>();
+  [...remote, ...local].forEach((item) => {
+    map.set(item.id, item);
+  });
 
-    const merged = Array.from(map.values()).sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+  const merged = Array.from(map.values()).sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 
-    saveLocalBookmarks(merged);
-    return merged;
-  } catch (err) {
-    console.warn('Falling back to local bookmarks:', err);
-    return getLocalBookmarks().filter(
-      (b) => b.userId === userId && (!appId || b.appId === appId || b.appId === 'all')
-    );
-  }
+  saveLocalBookmarks(merged);
+  return merged;
 }
 
 export function isBookmarked(bookmarks: BookmarkItem[], itemType: 'mcq' | 'current_affairs', itemId: string): boolean {
@@ -70,14 +65,15 @@ export async function toggleBookmarkMCQ(params: {
   appConfig?: AppConfig;
 }): Promise<{ updatedBookmarks: BookmarkItem[]; isBookmarkedNow: boolean }> {
   const { userId, appId, question, currentBookmarks, appConfig } = params;
-  const bookmarkId = `${userId}_mcq_${question.id}`;
+  const effectiveUserId = auth.currentUser?.uid || userId;
+  const bookmarkId = `${effectiveUserId}_mcq_${question.id}`;
   const existing = currentBookmarks.find((b) => b.id === bookmarkId || (b.itemType === 'mcq' && b.itemId === question.id));
 
   if (existing) {
     // Unbookmark
     const updated = currentBookmarks.filter((b) => b.id !== existing.id);
     saveLocalBookmarks(updated);
-    deleteBookmarkFromSupabase(existing.id).catch(() => {});
+    await deleteBookmarkFromFirestore(existing.id);
     return { updatedBookmarks: updated, isBookmarkedNow: false };
   } else {
     // Find subject/unit/topic names if available
@@ -100,7 +96,7 @@ export async function toggleBookmarkMCQ(params: {
 
     const newBookmark: BookmarkItem = {
       id: bookmarkId,
-      userId,
+      userId: effectiveUserId,
       appId,
       itemType: 'mcq',
       itemId: question.id,
@@ -117,7 +113,7 @@ export async function toggleBookmarkMCQ(params: {
 
     const updated = [newBookmark, ...currentBookmarks];
     saveLocalBookmarks(updated);
-    saveBookmarkToSupabase(newBookmark).catch(() => {});
+    await saveBookmarkToFirestore(newBookmark);
     return { updatedBookmarks: updated, isBookmarkedNow: true };
   }
 }
@@ -129,7 +125,8 @@ export async function toggleBookmarkCA(params: {
   currentBookmarks: BookmarkItem[];
 }): Promise<{ updatedBookmarks: BookmarkItem[]; isBookmarkedNow: boolean }> {
   const { userId, appId, caItem, currentBookmarks } = params;
-  const bookmarkId = `${userId}_ca_${caItem.id}`;
+  const effectiveUserId = auth.currentUser?.uid || userId;
+  const bookmarkId = `${effectiveUserId}_ca_${caItem.id}`;
   const existing = currentBookmarks.find(
     (b) => b.id === bookmarkId || (b.itemType === 'current_affairs' && b.itemId === caItem.id)
   );
@@ -138,12 +135,12 @@ export async function toggleBookmarkCA(params: {
     // Unbookmark
     const updated = currentBookmarks.filter((b) => b.id !== existing.id);
     saveLocalBookmarks(updated);
-    deleteBookmarkFromSupabase(existing.id).catch(() => {});
+    await deleteBookmarkFromFirestore(existing.id);
     return { updatedBookmarks: updated, isBookmarkedNow: false };
   } else {
     const newBookmark: BookmarkItem = {
       id: bookmarkId,
-      userId,
+      userId: effectiveUserId,
       appId,
       itemType: 'current_affairs',
       itemId: caItem.id,
@@ -155,7 +152,7 @@ export async function toggleBookmarkCA(params: {
 
     const updated = [newBookmark, ...currentBookmarks];
     saveLocalBookmarks(updated);
-    saveBookmarkToSupabase(newBookmark).catch(() => {});
+    await saveBookmarkToFirestore(newBookmark);
     return { updatedBookmarks: updated, isBookmarkedNow: true };
   }
 }
@@ -164,7 +161,7 @@ export async function removeBookmarks(ids: string[], currentBookmarks: BookmarkI
   const updated = currentBookmarks.filter((b) => !ids.includes(b.id));
   saveLocalBookmarks(updated);
   for (const id of ids) {
-    deleteBookmarkFromSupabase(id).catch(() => {});
+    await deleteBookmarkFromFirestore(id);
   }
   return updated;
 }

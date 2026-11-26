@@ -4,11 +4,12 @@
  */
 
 import {
-  fetchMockTestsFromSupabase,
-  saveMockTestToSupabase,
-  fetchMockTestAttemptsFromSupabase,
-  saveMockTestAttemptToSupabase
-} from './supabaseService';
+  fetchMockTestsFromFirestore as fetchMockTestsRemote,
+  saveMockTestToFirestore as saveMockTestRemote,
+  deleteMockTestFromFirestore as deleteMockTestRemote,
+  fetchMockTestAttemptsFromFirestore as fetchMockTestAttemptsRemote,
+  saveMockTestAttemptToFirestore as saveMockTestAttemptRemote
+} from './firestoreService';
 import {
   MockTest,
   MockTestConfig,
@@ -282,10 +283,10 @@ export function deleteLocalMockAttempt(attemptId: string): void {
 /**
  * Firestore Async operations with fallback to localStorage
  */
-export async function fetchMockTestsFromFirestore(appId?: string): Promise<MockTest[]> {
+export async function fetchMockTestsFromFirestore(appId?: string, userId?: string): Promise<MockTest[]> {
   const localTests = getLocalMockTests();
   try {
-    const remote = await fetchMockTestsFromSupabase(appId);
+    const remote = await fetchMockTestsRemote(appId, userId);
     const combinedMap = new Map<string, MockTest>();
     (remote || []).forEach((t: any) => combinedMap.set(t.id, t));
     localTests.forEach((t) => combinedMap.set(t.id, t));
@@ -294,22 +295,19 @@ export async function fetchMockTestsFromFirestore(appId?: string): Promise<MockT
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   } catch (e) {
-    console.warn('Supabase fetchMockTests failed, serving local tests:', e);
+    console.warn('Firestore fetchMockTests failed, serving local tests:', e);
     return appId ? localTests.filter((t) => t.appId === appId || t.appId === 'all') : localTests;
   }
 }
 
 export async function saveMockTestToFirestore(mockTest: MockTest): Promise<void> {
   saveLocalMockTest(mockTest);
-  try {
-    await saveMockTestToSupabase(mockTest);
-  } catch (e) {
-    console.warn('Supabase saveMockTest failed, saved locally:', e);
-  }
+  await saveMockTestRemote(mockTest);
 }
 
 export async function deleteMockTestFromFirestore(testId: string): Promise<void> {
   deleteLocalMockTest(testId);
+  await deleteMockTestRemote(testId);
 }
 
 export async function fetchMockAttemptsFromFirestore(
@@ -318,7 +316,7 @@ export async function fetchMockAttemptsFromFirestore(
 ): Promise<MockTestAttempt[]> {
   const localAttempts = getLocalMockAttempts();
   try {
-    const remote = await fetchMockTestAttemptsFromSupabase(userId, appId);
+    const remote = await fetchMockTestAttemptsRemote(userId, appId);
     const combinedMap = new Map<string, MockTestAttempt>();
     (remote || []).forEach((a: any) => combinedMap.set(a.id, a));
     localAttempts.forEach((a) => combinedMap.set(a.id, a));
@@ -327,7 +325,7 @@ export async function fetchMockAttemptsFromFirestore(
       (a, b) => new Date(b.startedAt || b.completedAt || new Date()).getTime() - new Date(a.startedAt || a.completedAt || new Date()).getTime()
     );
   } catch (e) {
-    console.warn('Supabase fetchMockAttempts failed, serving local attempts:', e);
+    console.warn('Firestore fetchMockAttempts failed, serving local attempts:', e);
     return localAttempts.filter(
       (a) => (!userId || a.userId === userId) && (!appId || a.appId === appId)
     );
@@ -336,11 +334,7 @@ export async function fetchMockAttemptsFromFirestore(
 
 export async function saveMockAttemptToFirestore(attempt: MockTestAttempt): Promise<void> {
   saveLocalMockAttempt(attempt);
-  try {
-    await saveMockTestAttemptToSupabase(attempt);
-  } catch (e) {
-    console.warn('Supabase saveMockAttempt failed, saved locally:', e);
-  }
+  await saveMockTestAttemptRemote(attempt);
 }
 
 /**

@@ -1,32 +1,22 @@
 /**
- * Standalone Local/Firebase Auth Helper (Supabase Removed)
- * Keeps exact interface signatures for clean backward compatibility across components.
+ * Firebase Authentication Bridge (preserving existing exported auth wrapper symbols)
  */
+import {
+  User,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut as firebaseSignOut,
+  onAuthStateChanged,
+  updateProfile,
+} from 'firebase/auth';
+import { auth as firebaseAuth, googleProvider } from './firebase';
 
 export const supabaseUrl = '';
 export const supabaseAnonKey = '';
 export const isSupabaseConfigured = false;
-
-export const supabase: any = {
-  from: (_table: string) => ({
-    select: () => Promise.resolve({ data: [], error: null }),
-    upsert: () => Promise.resolve({ data: null, error: null }),
-    insert: () => Promise.resolve({ data: null, error: null }),
-    update: () => Promise.resolve({ data: null, error: null }),
-    delete: () => Promise.resolve({ data: null, error: null }),
-    eq: () => ({
-      maybeSingle: () => Promise.resolve({ data: null, error: null }),
-      select: () => Promise.resolve({ data: [], error: null }),
-      delete: () => Promise.resolve({ data: null, error: null }),
-      order: () => Promise.resolve({ data: [], error: null }),
-    }),
-  }),
-  auth: {
-    getSession: async () => ({ data: { session: null } }),
-    onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
-    signOut: async () => {},
-  },
-};
+export const supabase: any = null;
 
 export const AUTHORIZED_ADMIN_EMAIL = 'sobhadhanaraju1@gmail.com';
 
@@ -56,23 +46,23 @@ export interface SupabaseAuthCredential {
   session?: any;
 }
 
-export function toAuthUser(user: any): SupabaseAuthUser | null {
+export function toAuthUser(user: User | any): SupabaseAuthUser | null {
   if (!user) return null;
-  const uid = user.id || user.uid || (typeof user === 'string' ? user : `user_${Date.now()}`);
-  const email = user.email || user.user_metadata?.email || null;
-  const isAuthorizedAdmin = email ? String(email).toLowerCase() === AUTHORIZED_ADMIN_EMAIL.toLowerCase() : false;
+  const uid = user.uid || user.id;
+  if (!uid) return null;
+
+  const email = user.email || null;
+  const emailVerified = Boolean(user.emailVerified);
+  const isAuthorizedAdmin =
+    Boolean(email && String(email).toLowerCase() === AUTHORIZED_ADMIN_EMAIL.toLowerCase()) && emailVerified;
 
   const displayName =
-    user.user_metadata?.full_name ||
-    user.user_metadata?.displayName ||
-    user.user_metadata?.name ||
     user.displayName ||
     (email ? email.split('@')[0] : null) ||
     'Aspirant';
 
-  const phoneNumber = user.phone || user.phoneNumber || user.user_metadata?.phone || null;
-  const photoURL = user.user_metadata?.avatar_url || user.photoURL || null;
-  const emailVerified = Boolean(user.email_confirmed_at || user.emailVerified);
+  const phoneNumber = user.phoneNumber || null;
+  const photoURL = user.photoURL || null;
 
   return {
     uid,
@@ -82,101 +72,58 @@ export function toAuthUser(user: any): SupabaseAuthUser | null {
     phoneNumber,
     photoURL,
     emailVerified,
-    isAnonymous: false,
-    role: isAuthorizedAdmin ? 'admin' : (user.user_metadata?.role || 'student'),
-    isPremium: isAuthorizedAdmin || Boolean(user.user_metadata?.is_premium),
+    isAnonymous: Boolean(user.isAnonymous),
+    role: isAuthorizedAdmin ? 'admin' : 'student',
+    isPremium: isAuthorizedAdmin,
     metadata: {
-      creationTime: user.created_at || new Date().toISOString(),
-      lastSignInTime: user.last_sign_in_at || new Date().toISOString(),
+      creationTime: user.metadata?.creationTime || new Date().toISOString(),
+      lastSignInTime: user.metadata?.lastSignInTime || new Date().toISOString(),
     },
-    getIdToken: async (_forceRefresh?: boolean) => `local_token_${uid}_${Date.now()}`,
-    toJSON: () => ({ uid, email, displayName, phoneNumber, photoURL }),
+    getIdToken: async (forceRefresh?: boolean) => {
+      if (typeof user.getIdToken === 'function') {
+        return user.getIdToken(forceRefresh);
+      }
+      return '';
+    },
+    reload: typeof user.reload === 'function' ? () => user.reload() : undefined,
+    toJSON: () => ({ uid, email, displayName, phoneNumber, photoURL, emailVerified }),
   };
 }
 
-let _cachedCurrentUser: SupabaseAuthUser | null = null;
-
 export const supabaseAuthWrapper = {
   get currentUser(): SupabaseAuthUser | null {
-    if (_cachedCurrentUser) return _cachedCurrentUser;
-    const localEmail = localStorage.getItem('aspirant_user_email');
-    const localUid = localStorage.getItem('aspirant_user_uid');
-    if (localEmail && localUid) {
-      _cachedCurrentUser = toAuthUser({ id: localUid, email: localEmail });
-      return _cachedCurrentUser;
+    return toAuthUser(firebaseAuth.currentUser);
+  },
+
+  async signInWithEmail(email: string, password: string): Promise<SupabaseAuthCredential> {
+    const cleanEmail = email.trim();
+    const cred = await signInWithEmailAndPassword(firebaseAuth, cleanEmail, password);
+    const wrapped = toAuthUser(cred.user)!;
+    return { user: wrapped };
+  },
+
+  async signUpWithEmail(email: string, password: string, displayName?: string): Promise<SupabaseAuthCredential> {
+    const cleanEmail = email.trim();
+    const cred = await createUserWithEmailAndPassword(firebaseAuth, cleanEmail, password);
+    if (displayName && displayName.trim()) {
+      await updateProfile(cred.user, { displayName: displayName.trim() });
     }
-    return null;
-  },
-
-  set currentUser(user: SupabaseAuthUser | null) {
-    _cachedCurrentUser = user;
-  },
-
-  async signInWithEmail(email: string, _pass: string): Promise<SupabaseAuthCredential> {
-    const cleanEmail = email.trim();
-    const mockUser = toAuthUser({
-      id: localStorage.getItem('aspirant_user_uid') || `user_${Date.now()}`,
-      email: cleanEmail,
-    })!;
-    _cachedCurrentUser = mockUser;
-    localStorage.setItem('aspirant_user_email', cleanEmail);
-    localStorage.setItem('aspirant_user_uid', mockUser.uid);
-    return { user: mockUser };
-  },
-
-  async signUpWithEmail(email: string, _pass: string, displayName?: string): Promise<SupabaseAuthCredential> {
-    const cleanEmail = email.trim();
-    const name = displayName || cleanEmail.split('@')[0];
-    const mockUser = toAuthUser({
-      id: `user_${Date.now()}`,
-      email: cleanEmail,
-      displayName: name,
-    })!;
-    _cachedCurrentUser = mockUser;
-    localStorage.setItem('aspirant_user_email', cleanEmail);
-    localStorage.setItem('aspirant_user_uid', mockUser.uid);
-    return { user: mockUser };
+    const wrapped = toAuthUser(cred.user)!;
+    return { user: wrapped };
   },
 
   async signInWithGoogle(): Promise<{ user?: SupabaseAuthUser; error?: string }> {
-    const mockUser = toAuthUser({
-      id: `google_${Date.now()}`,
-      email: 'aspirant.google@gmail.com',
-      displayName: 'Google Aspirant',
-    })!;
-    _cachedCurrentUser = mockUser;
-    localStorage.setItem('aspirant_user_email', mockUser.email!);
-    localStorage.setItem('aspirant_user_uid', mockUser.uid);
-    return { user: mockUser };
+    const cred = await signInWithPopup(firebaseAuth, googleProvider);
+    const wrapped = toAuthUser(cred.user)!;
+    return { user: wrapped };
   },
 
-  async signInWithPhone(phoneNumber: string): Promise<{ success: boolean; message?: string; error?: string }> {
-    const cleanDigits = String(phoneNumber || '').replace(/\D/g, '');
-    const formatted = cleanDigits.length === 10 ? `+91${cleanDigits}` : `+${cleanDigits}`;
-    return { success: true, message: `OTP sent to ${formatted}` };
-  },
-
-  async verifyPhoneOtp(phoneNumber: string, _token: string): Promise<SupabaseAuthCredential> {
-    const cleanDigits = String(phoneNumber || '').replace(/\D/g, '');
-    const formatted = cleanDigits.length === 10 ? `+91${cleanDigits}` : `+${cleanDigits}`;
-    const mockUser = toAuthUser({
-      id: `phone_${Date.now()}`,
-      phone: formatted,
-      phoneNumber: formatted,
-      displayName: `Aspirant (${formatted.slice(-4)})`,
-    })!;
-    _cachedCurrentUser = mockUser;
-    localStorage.setItem('aspirant_user_uid', mockUser.uid);
-    localStorage.setItem('aspirant_user_phone', formatted);
-    return { user: mockUser };
-  },
-
-  async resetPassword(_email: string): Promise<void> {
-    return;
+  async resetPassword(email: string): Promise<void> {
+    await sendPasswordResetEmail(firebaseAuth, email.trim());
   },
 
   async signOut(): Promise<void> {
-    _cachedCurrentUser = null;
+    await firebaseSignOut(firebaseAuth);
     localStorage.removeItem('aspirant_user_email');
     localStorage.removeItem('aspirant_user_uid');
     localStorage.removeItem('aspirant_user_phone');
@@ -184,24 +131,17 @@ export const supabaseAuthWrapper = {
   },
 
   async updateUserProfile(updates: { displayName?: string; photoURL?: string }): Promise<SupabaseAuthUser | null> {
-    if (_cachedCurrentUser) {
-      if (updates.displayName) _cachedCurrentUser.displayName = updates.displayName;
-      if (updates.photoURL) _cachedCurrentUser.photoURL = updates.photoURL;
+    if (firebaseAuth.currentUser) {
+      await updateProfile(firebaseAuth.currentUser, updates);
+      return toAuthUser(firebaseAuth.currentUser);
     }
-    return _cachedCurrentUser;
+    return null;
   },
 
   onAuthStateChange(callback: (user: SupabaseAuthUser | null) => void): () => void {
-    const email = localStorage.getItem('aspirant_user_email');
-    const uid = localStorage.getItem('aspirant_user_uid');
-    if (email && uid) {
-      const u = toAuthUser({ id: uid, email });
-      _cachedCurrentUser = u;
-      callback(u);
-    } else {
-      callback(null);
-    }
-    return () => {};
+    return onAuthStateChanged(firebaseAuth, (fbUser) => {
+      callback(toAuthUser(fbUser));
+    });
   },
 };
 
@@ -229,7 +169,7 @@ export const resetUserPassword = resetSupabaseUserPassword;
 export const logoutUser = logoutSupabaseUser;
 export const subscribeToAuthChanges = subscribeToSupabaseAuthChanges;
 export const signInWithGoogle = loginWithSupabaseGoogle;
-export const auth = supabaseAuthWrapper;
+export const auth = firebaseAuth;
 
 export const supabaseAuth = supabaseAuthWrapper;
-export default supabase;
+export default firebaseAuth;
