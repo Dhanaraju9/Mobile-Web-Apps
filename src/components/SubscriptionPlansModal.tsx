@@ -518,51 +518,51 @@ export default function SubscriptionPlansModal({
       {/* ======================================================== */}
       {/* 3. MAIN FULL-WIDTH CONTAINER */}
       {/* ======================================================== */}
-      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8 flex-1">
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4 sm:space-y-5 flex-1">
         {/* ======================================================== */}
-        {/* HERO SECTION - BRIGHT DAYLIGHT STATE LANDMARK BANNER */}
+        {/* HERO SECTION - COMPACT STATE LANDMARK BANNER (~50% reduced) */}
         {/* ======================================================== */}
-        <div className="relative rounded-3xl overflow-hidden shadow-lg border-2 border-amber-300 bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] p-6 sm:p-10">
+        <div className="relative rounded-2xl overflow-hidden shadow-md border border-amber-300 bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] px-4 py-3 sm:px-5 sm:py-3.5">
           {/* Daylight Landmark Image Accent on Right */}
-          <div className="absolute right-0 top-0 bottom-0 w-full md:w-1/2 opacity-25 pointer-events-none">
+          <div className="absolute right-0 top-0 bottom-0 w-full md:w-1/2 opacity-20 pointer-events-none">
             <img
               src={activeLandmark.imageUrl}
               alt={activeLandmark.name}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#FFF8E7] via-[#FFF8E7]/70 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#FFF8E7] via-[#FFF8E7]/75 to-transparent" />
           </div>
 
-          {/* Top Bar inside Hero: Active Landmark Location Pill & Slide Controls */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#1E1B4B]/10">
-            <div className="flex items-center gap-2.5 bg-white/90 border border-amber-300 px-4 py-1.5 rounded-full text-xs text-[#1E1B4B] font-bold shadow-2xs">
-              <MapPin className="h-4 w-4 text-amber-600 shrink-0" />
+          {/* Top Bar inside Hero: Active Landmark Location & Slide Controls */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1E1B4B]/10">
+            <div className="flex items-center gap-1.5 bg-white/90 border border-amber-300 px-2.5 py-0.5 rounded-full text-[11px] text-[#1E1B4B] font-bold shadow-2xs">
+              <MapPin className="h-3 w-3 text-amber-600 shrink-0" />
               <span className="font-extrabold">{activeLandmark.name}</span>
-              <span className="text-slate-600 text-[11px] hidden sm:inline">• {activeLandmark.district}</span>
+              <span className="text-slate-600 text-[10px] hidden sm:inline">• {activeLandmark.district}</span>
             </div>
 
             {/* Slide Navigation Dots & Arrows */}
-            <div className="flex items-center gap-2 bg-white/90 border border-amber-300 px-2 py-1 rounded-full shadow-2xs">
+            <div className="flex items-center gap-1 bg-white/90 border border-amber-300 px-1.5 py-0.5 rounded-full shadow-2xs">
               <button
                 type="button"
                 onClick={() => setCurrentSlideIndex((prev) => (prev - 1 + AP_LANDMARKS.length) % AP_LANDMARKS.length)}
-                className="p-1 rounded-full hover:bg-amber-100 text-[#1E1B4B] transition-colors cursor-pointer"
+                className="p-0.5 rounded-full hover:bg-amber-100 text-[#1E1B4B] transition-colors cursor-pointer"
                 title="Previous Andhra Landmark"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-3.5 w-3.5" />
               </button>
 
-              <div className="flex items-center gap-1.5 px-1.5">
+              <div className="flex items-center gap-1 px-1">
                 {AP_LANDMARKS.map((landmark, dotIdx) => (
                   <button
                     key={dotIdx}
                     type="button"
                     onClick={() => setCurrentSlideIndex(dotIdx)}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
                       dotIdx === currentSlideIndex 
-                        ? 'w-6 bg-gradient-to-r from-amber-500 to-emerald-600 shadow-xs' 
-                        : 'w-2 bg-slate-300 hover:bg-slate-400'
+                        ? 'w-4 bg-gradient-to-r from-amber-500 to-emerald-600' 
+                        : 'w-1.5 bg-slate-300 hover:bg-slate-400'
                     }`}
                     title={landmark.name}
                   />
@@ -572,54 +572,50 @@ export default function SubscriptionPlansModal({
               <button
                 type="button"
                 onClick={() => setCurrentSlideIndex((prev) => (prev + 1) % AP_LANDMARKS.length)}
-                className="p-1 rounded-full hover:bg-amber-100 text-[#1E1B4B] transition-colors cursor-pointer"
+                className="p-0.5 rounded-full hover:bg-amber-100 text-[#1E1B4B] transition-colors cursor-pointer"
                 title="Next Andhra Landmark"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
 
           {/* Central Slogan and Aspirants Badge */}
-          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 pt-6">
-            <div className="space-y-1 text-center md:text-left max-w-xl">
-              <div className="flex items-center justify-center md:justify-start gap-1">
+          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 pt-2.5">
+            <div className="space-y-0.5 text-center sm:text-left max-w-xl">
+              <div className="flex items-center justify-center sm:justify-start gap-2">
                 <span className="font-serif italic text-amber-800 text-[10px] font-bold tracking-wide">
                   Mana Rashtram Mana Badhyata
                 </span>
+                {(activeApp?.locale === 'te' || activeApp?.id?.includes('-te') || (activeApp?.mediums && activeApp?.mediums.includes('Telugu'))) && (
+                  <span className="text-[10px] font-bold text-indigo-900">
+                    • “చదువుతోనే మంచి పాలన సాధ్యం”
+                  </span>
+                )}
               </div>
 
-              <h1 className="text-lg sm:text-xl font-black tracking-tight text-[#1E1B4B] uppercase leading-tight font-sans">
-                A Brighter {activeApp?.stateName || 'State'} <br className="hidden sm:inline" />
-                Begins with Better Learners
+              <h1 className="text-sm sm:text-base font-black tracking-tight text-[#1E1B4B] uppercase leading-snug font-sans">
+                A Brighter {activeApp?.stateName || 'State'} Begins with Better Learners
               </h1>
 
-              <div className="space-y-0.5">
-                {(activeApp?.locale === 'te' || activeApp?.id?.includes('-te') || (activeApp?.mediums && activeApp?.mediums.includes('Telugu'))) && (
-                  <p className="text-xs font-bold text-indigo-900">
-                    “చదువుతోనే మంచి పాలన సాధ్యం”
-                  </p>
-                )}
-                <p className="text-[8px] font-black text-emerald-800 uppercase tracking-widest">
-                  Prepare Today For A Stronger {activeApp?.stateName || 'State'}
-                </p>
-                <div className="h-1 w-20 bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-600 rounded-full mx-auto md:mx-0 mt-1 shadow-2xs" />
-              </div>
+              <p className="text-[8px] font-black text-emerald-800 uppercase tracking-widest">
+                Prepare Today For A Stronger {activeApp?.stateName || 'State'}
+              </p>
             </div>
 
-            {/* Right Side Aspirants Stat Badge */}
-            <div className="shrink-0 flex flex-col items-center md:items-end gap-3">
-              <div className="bg-[#D9FBE8] border-2 border-emerald-300 rounded-3xl p-4 sm:p-5 flex items-center gap-4 shadow-md">
-                <div className="h-12 w-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-black shadow-sm">
-                  <BarChart2 className="h-6 w-6" />
+            {/* Right Side Compact Aspirants Stat Badge */}
+            <div className="shrink-0 flex flex-col items-center sm:items-end gap-1">
+              <div className="bg-[#D9FBE8] border border-emerald-300 rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-xs">
+                <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black shrink-0">
+                  <BarChart2 className="h-4 w-4" />
                 </div>
                 <div className="text-left">
-                  <p className="text-sm font-black text-[#1E1B4B] leading-tight">Join Thousands</p>
-                  <p className="text-xs text-emerald-900 font-semibold leading-tight">of Aspirants Achieving Their Dreams</p>
+                  <p className="text-xs font-black text-[#1E1B4B] leading-tight">Join Thousands</p>
+                  <p className="text-[10px] text-emerald-900 font-semibold leading-tight">of Aspirants Achieving Their Dreams</p>
                 </div>
               </div>
 
-              <span className="font-serif italic text-indigo-900 text-xs sm:text-sm font-bold tracking-wider">
+              <span className="font-serif italic text-indigo-900 text-[10px] font-bold tracking-wider">
                 People • Progress • Prosperity
               </span>
             </div>
@@ -817,37 +813,6 @@ export default function SubscriptionPlansModal({
               })}
             </div>
           </div>
-
-          {/* ======================================================== */}
-          {/* 8. 100% SECURE PAYMENTS BAR */}
-          {/* ======================================================== */}
-          <div className="rounded-xl p-2 bg-[#FFF8E7] border border-emerald-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                <ShieldCheck className="h-4 w-4" />
-              </div>
-              <div>
-                <h5 className="text-[10px] font-black text-[#1E1B4B]">
-                  100% Secure Payments
-                </h5>
-                <p className="text-[8px] text-emerald-800 font-bold">
-                  UPI, Cards, Net Banking Supported
-                </p>
-              </div>
-            </div>
-
-            {/* Brand Logos */}
-            <div className="flex flex-wrap items-center justify-center gap-1.5 bg-white px-2 py-1 rounded-lg border border-emerald-100 shadow-2xs">
-              <UpiLogo className="h-3 w-auto" />
-              <div className="h-3 w-px bg-slate-200" />
-              <GPayLogo className="h-3 w-auto" />
-              <div className="h-3 w-px bg-slate-200" />
-              <PhonePeLogo className="h-3 w-auto" />
-              <div className="h-3 w-px bg-slate-200" />
-              <PaytmLogo className="h-3 w-auto" />
-            </div>
-          </div>
-
 
         </div>
       </main>

@@ -708,6 +708,68 @@
         }
       },
       "required": ["id", "adminUid", "adminEmail", "action", "targetId", "targetType", "createdAt"]
+    },
+    "ContentVersionRecord": {
+      "title": "ContentVersionRecord",
+      "description": "Live content version manifest linking Firestore metadata to Cloudflare R2 MCQ JSON and asset bundles",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "appId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "version": {
+          "type": "number",
+          "minimum": 1
+        },
+        "mcqJsonKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "mcqJsonUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "questionCount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "assetsManifestUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "appId", "version", "mcqJsonKey", "mcqJsonUrl", "isActive", "updatedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -758,6 +820,10 @@
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLogRecord" },
       "description": "Immutable admin audit logs"
+    },
+    "/content_versions/{appId}": {
+      "schema": { "$ref": "#/entities/ContentVersionRecord" },
+      "description": "Live content version pointers to Cloudflare R2 bundles"
     }
   }
 }

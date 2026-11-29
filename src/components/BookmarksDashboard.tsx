@@ -112,67 +112,60 @@ export const BookmarksDashboard: React.FC<BookmarksDashboardProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-6 font-sans text-slate-100 pb-28">
-      {/* Ultra-Premium Luxury Hero Header */}
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-4 font-sans text-slate-100 pb-24">
+      {/* Compact Saved Bookmarks Header (~60% reduced) */}
       <motion.div 
-        initial={{ opacity: 0, y: -10 }}
+        initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-white border border-amber-200 shadow-md p-6 sm:p-8"
+        transition={{ duration: 0.25 }}
+        className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-white border border-amber-200 shadow-sm px-3.5 py-3 sm:px-4 sm:py-3"
       >
-        {/* Subtle Gold / Amber Glow Elements */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-80 h-80 bg-indigo-400/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-800 text-xs font-black uppercase tracking-widest shadow-xs">
-              <BookmarkCheck className="w-3.5 h-3.5 text-amber-600" /> Ultra-Secure Saved Vault
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 relative z-10">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div className="h-7 w-7 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 flex items-center justify-center shrink-0">
+              <BookmarkCheck className="w-4 h-4 text-amber-600" />
             </div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-              <span>My Saved Bookmarks</span>
-              <span className="text-xs font-bold px-2.5 py-1 rounded-xl bg-white border border-amber-300 text-amber-800 font-mono shadow-xs">
-                {stats.total} Total
-              </span>
+            <h1 className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
+              My Saved Bookmarks
             </h1>
-            <p className="text-slate-600 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Your personal collection of important questions and current affairs. Access detailed explanations, verify correct answers, and practice bookmarked items anytime.
-            </p>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white border border-amber-300 text-amber-800 font-mono shadow-2xs shrink-0">
+              {stats.total} Total
+            </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setIsPracticeModalOpen(true)}
               disabled={stats.mcqCount === 0}
-              className="px-5 py-3.5 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:brightness-105 disabled:opacity-40 text-slate-950 rounded-2xl font-black text-xs sm:text-sm shadow-md flex items-center gap-2.5 transition-all cursor-pointer border border-amber-300"
+              className="px-3.5 py-1.5 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:brightness-105 disabled:opacity-40 text-slate-950 rounded-xl font-black text-xs shadow-sm flex items-center gap-1.5 transition-all cursor-pointer border border-amber-300"
             >
-              <Play className="w-4 h-4 fill-slate-950" />
+              <Play className="w-3.5 h-3.5 fill-slate-950" />
               <span>Practice Bookmarks ({stats.mcqCount})</span>
             </motion.button>
           </div>
         </div>
 
-        {/* Luxury Stats Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-6 pt-6 border-t border-amber-200/80 relative z-10">
-          <div className="bg-white/90 backdrop-blur-md border border-slate-200 rounded-2xl p-4 shadow-xs">
-            <div className="text-[11px] text-slate-500 font-black uppercase tracking-wider">Total Saved</div>
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1 font-mono">{stats.total}</div>
+        {/* Compact Inline Stats Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 pt-2.5 border-t border-amber-200/80 relative z-10">
+          <div className="bg-white/90 border border-slate-200 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span className="text-[10px] text-slate-500 font-black uppercase tracking-wider truncate">Total Saved</span>
+            <span className="text-sm sm:text-base font-black text-slate-900 font-mono shrink-0">{stats.total}</span>
           </div>
-          <div className="bg-white/90 backdrop-blur-md border border-amber-300 rounded-2xl p-4 shadow-xs">
-            <div className="text-[11px] text-amber-800 font-black uppercase tracking-wider">Bookmarked MCQs</div>
-            <div className="text-2xl sm:text-3xl font-black text-amber-700 mt-1 font-mono">{stats.mcqCount}</div>
+          <div className="bg-white/90 border border-amber-300 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span className="text-[10px] text-amber-800 font-black uppercase tracking-wider truncate">MCQs</span>
+            <span className="text-sm sm:text-base font-black text-amber-700 font-mono shrink-0">{stats.mcqCount}</span>
           </div>
-          <div className="bg-white/90 backdrop-blur-md border border-cyan-300 rounded-2xl p-4 shadow-xs">
-            <div className="text-[11px] text-cyan-800 font-black uppercase tracking-wider">Current Affairs</div>
-            <div className="text-2xl sm:text-3xl font-black text-cyan-700 mt-1 font-mono">{stats.caCount}</div>
+          <div className="bg-white/90 border border-cyan-300 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span className="text-[10px] text-cyan-800 font-black uppercase tracking-wider truncate">Current Affairs</span>
+            <span className="text-sm sm:text-base font-black text-cyan-700 font-mono shrink-0">{stats.caCount}</span>
           </div>
-          <div className="bg-white/90 backdrop-blur-md border border-emerald-300 rounded-2xl p-4 shadow-xs">
-            <div className="text-[11px] text-emerald-800 font-black uppercase tracking-wider">Unique Subjects</div>
-            <div className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1 font-mono">
+          <div className="bg-white/90 border border-emerald-300 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span className="text-[10px] text-emerald-800 font-black uppercase tracking-wider truncate">Subjects</span>
+            <span className="text-sm sm:text-base font-black text-emerald-700 font-mono shrink-0">
               {Object.keys(stats.bySubject).length}
-            </div>
+            </span>
           </div>
         </div>
       </motion.div>

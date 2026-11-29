@@ -9,13 +9,13 @@ import {
   GraduationCap, RefreshCw, ShieldCheck, Menu, X, Home, User, 
   CreditCard, BarChart2, Newspaper, Info, Trophy, Lock, HelpCircle, 
   MessageSquare, Shield, FileText, Type, Sliders, Mail, AlertTriangle, 
-  Sun, Moon, Globe, BookmarkCheck, LogOut, Sparkles, ChevronRight, Compass, Crown, Copy, Check
+  Sun, Moon, BookmarkCheck, LogOut, Sparkles, ChevronRight, Compass, Crown, Copy, Check
 } from 'lucide-react';
 
-import { LanguageCode, LANGUAGES, TRANSLATIONS, getTranslation } from '../lib/i18n';
+import { LanguageCode, getTranslation } from '../lib/i18n';
 import AppNetworkSelectorModal from './AppNetworkSelectorModal';
-import LanguageRegionModal from './LanguageRegionModal';
-import { getStoredSupportConfig, SupportConfig, WhatsAppBrandIcon, TelegramBrandIcon } from './SupportCenterModal';
+import AboutAppScreen from './AboutAppScreen';
+import { getStoredSupportConfig, SupportConfig } from './SupportCenterModal';
 
 interface HeaderProps {
   apps: AppConfig[];
@@ -32,8 +32,9 @@ interface HeaderProps {
   currentView: 'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks';
   onSelectView: (view: 'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks') => void;
   selectedLanguage: LanguageCode;
-  onLanguageChange: (code: LanguageCode) => void;
   onOpenSupport?: () => void;
+  showFullHeader?: boolean;
+  isPracticeMode?: boolean;
 }
 
 function Header({
@@ -51,13 +52,13 @@ function Header({
   currentView,
   onSelectView,
   selectedLanguage,
-  onLanguageChange,
   onOpenSupport,
+  showFullHeader = true,
+  isPracticeMode = false,
 }: HeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isAppNetworkModalOpen, setIsAppNetworkModalOpen] = useState(false);
-  const [isLanguageModalOpen, setIsLanguageModalOpen] = useState(false);
   const [activeModalSection, setActiveModalSection] = useState<string | null>(null);
   const [supportConfig, setSupportConfig] = useState<SupportConfig>(getStoredSupportConfig);
   const [issueFeedbackText, setIssueFeedbackText] = useState('');
@@ -71,7 +72,6 @@ function Header({
   }, []);
 
   const t = getTranslation(selectedLanguage);
-  const currentLangObj = LANGUAGES.find(l => l.code === selectedLanguage);
 
   // Font and Language Settings State
   const [fontSettings, setFontSettings] = useState<FontSettings>(getSavedFontSettings);
@@ -127,38 +127,231 @@ function Header({
     };
   }, [isMenuOpen]);
 
+  const isCurrentAffairsScreen = !isPracticeMode && currentView === 'current-affairs';
+
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-xs">
-        <div className="mx-auto flex max-w-[1720px] 2xl:max-w-[1920px] h-13 sm:h-16 items-center justify-between px-2.5 sm:px-6 lg:px-10 xl:px-12">
-          
-          {/* Left Side: 3 Lines Hamburger Menu & App Branding */}
-          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-            <div className="relative" ref={menuRef}>
+      {showFullHeader ? (
+        <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-xs">
+          <div className="mx-auto flex max-w-[1720px] 2xl:max-w-[1920px] h-13 sm:h-16 items-center justify-between px-2.5 sm:px-6 lg:px-10 xl:px-12">
+            
+            {/* Left Side: 3 Lines Hamburger Menu & App Branding */}
+            <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+              <div className="relative" ref={menuRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsMenuOpen(!isMenuOpen)}
+                  className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 transition-all flex items-center justify-center shadow-2xs cursor-pointer touch-manipulation"
+                  title="Toggle Menu"
+                  aria-label="Toggle navigation menu"
+                >
+                  <Menu className="h-4.5 w-4.5" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <div 
+                  className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl text-white shadow-md transition-all duration-300 font-black text-xs sm:text-sm shrink-0"
+                  style={{ backgroundColor: activeApp.accentColor }}
+                >
+                  {activeApp.id.includes('tspsc') ? 'TS' : activeApp.id.includes('andhra-pradesh') || activeApp.id === 'india-psc' ? 'AP' : activeApp.name.substring(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h1 
+                      className="text-sm sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-1.5 truncate max-w-[140px] xs:max-w-[200px] sm:max-w-none"
+                      title={activeApp.name}
+                    >
+                      <span className="truncate">{activeApp.name}</span>
+                    </h1>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/20 text-amber-700 border border-amber-500/30 shrink-0">
+                      {activeApp.name.includes('TM') ? 'TM' : activeApp.name.includes('HM') ? 'HM' : activeApp.name.includes('UM') ? 'UM' : 'EM'}
+                    </span>
+                  </div>
+                  <p className="text-[10px] sm:text-[11px] text-amber-600 font-bold flex items-center gap-1 truncate">
+                    <span>{greeting.icon}</span> <span className="truncate">{greeting.text}</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop Navigation Links (Responsive Desktop Nav Bar) */}
+            <nav className="hidden lg:flex items-center gap-1 xl:gap-2 mx-4">
               <button
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 transition-all flex items-center justify-center shadow-2xs cursor-pointer touch-manipulation"
-                title="Toggle Menu"
-                aria-label="Toggle navigation menu"
+                type="button"
+                onClick={() => onSelectView('home')}
+                className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  currentView === 'home'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
               >
-                <Menu className="h-4.5 w-4.5" />
+                <Home className="w-4 h-4" />
+                <span>{t.home || 'Home'}</span>
               </button>
 
-              {/* Left Slide-in Navigation Drawer rendered via Portal with Instant Hardware-Accelerated Animation */}
-              {typeof document !== 'undefined' && createPortal(
-                <div 
-                  className={`fixed inset-0 z-[9999] transition-all duration-200 ${
-                    isMenuOpen ? 'opacity-100 pointer-events-auto visible' : 'opacity-0 pointer-events-none invisible'
-                  }`}
-                  aria-hidden={!isMenuOpen}
+              <button
+                type="button"
+                onClick={() => onSelectView('syllabus')}
+                className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  currentView === 'syllabus'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Compass className="w-4 h-4" />
+                <span>Syllabus & Practice</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectView('mock-tests')}
+                className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  currentView === 'mock-tests'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Trophy className="w-4 h-4" />
+                <span>Mock Tests</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectView('current-affairs')}
+                className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  currentView === 'current-affairs'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <Newspaper className="w-4 h-4" />
+                <span>Current Affairs</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectView('bookmarks')}
+                className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  currentView === 'bookmarks'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <BookmarkCheck className="w-4 h-4" />
+                <span>Bookmarks</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectView('profile')}
+                className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
+                  currentView === 'profile'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <User className="w-4 h-4" />
+                <span>{t.profile || 'Profile'}</span>
+              </button>
+            </nav>
+
+            {/* Top Actions: Orange Security Button & Data Sync */}
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Quick Admin Panel Trigger (if logged in) */}
+              {isAdminLoggedIn && (
+                <button
+                  onClick={onOpenAdmin}
+                  className="flex items-center gap-1.5 px-3 py-2 bg-stone-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer active:scale-95"
                 >
-                  {/* Dark Overlay Backdrop */}
-                  <div
-                    onClick={() => setIsMenuOpen(false)}
-                    className={`fixed inset-0 bg-slate-950/60 transition-opacity duration-200 ease-out ${
-                      isMenuOpen ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  />
+                  <ShieldCheck className="h-4 w-4 text-amber-400" />
+                  <span className="hidden sm:inline">ADMIN</span>
+                </button>
+              )}
+
+              {/* Luxurious VIP / Premium Subscription Crown Button */}
+              <button
+                onClick={onOpenSubscriptions}
+                className="relative group flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-700 via-amber-500 to-yellow-300 hover:from-amber-600 hover:to-yellow-200 text-slate-950 shadow-md shadow-amber-500/30 border border-amber-200/80 transition-all duration-200 cursor-pointer active:scale-95 touch-manipulation overflow-hidden"
+                title="VIP Pro Pass & Subscriptions"
+                aria-label="VIP Pro Pass and Subscriptions"
+              >
+                {/* Shimmer / Glow Effect */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                <div className="relative flex items-center justify-center">
+                  <Crown className="h-5 w-5 fill-slate-950 text-slate-950 drop-shadow-sm group-hover:scale-110 transition-transform" />
+                  <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-200 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-yellow-300"></span>
+                  </span>
+                </div>
+              </button>
+
+              {/* Refresh Button */}
+              <button
+                id="sync-db-btn"
+                onClick={onRefresh}
+                disabled={isSaving}
+                className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200/80 transition-all duration-200 shadow-2xs cursor-pointer active:scale-95 touch-manipulation"
+                title="Reload database state from server"
+                aria-label="Sync data from server"
+              >
+                <RefreshCw className={`h-4 w-4 ${isSaving ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+        </header>
+      ) : isCurrentAffairsScreen ? (
+        /* Common Main Side Navigation Trigger aligned seamlessly into Current Affairs top-left slot */
+        <div
+          ref={menuRef}
+          className="sticky top-0 z-40 h-0 overflow-visible pointer-events-none w-full px-3.5 sm:px-6"
+        >
+          <div className="max-w-2xl mx-auto pt-[22px]">
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="pointer-events-auto h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-[#FCF6E8]/95 hover:bg-[#F5E9CE] active:scale-95 border border-[#E9D9B9] shadow-[0_2px_8px_rgba(120,90,35,0.12)] backdrop-blur-sm flex items-center justify-center text-[#0A4137] transition-all cursor-pointer touch-manipulation"
+              title="Toggle Menu"
+              aria-label="Toggle navigation menu"
+            >
+              <Menu className="h-5 w-5" strokeWidth={2.2} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* Common Main Side Navigation Trigger Only (No Top Bar Header) for all other non-home screens */
+        <div
+          ref={menuRef}
+          className="sticky top-0 z-40 w-full pointer-events-none px-2.5 sm:px-4 pt-2.5 pb-0.5"
+        >
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className="pointer-events-auto h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-slate-100/95 hover:bg-slate-200 active:scale-95 text-slate-800 border border-slate-200/80 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation"
+            title="Toggle Menu"
+            aria-label="Toggle navigation menu"
+          >
+            <Menu className="h-4.5 w-4.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Common Main Left Slide-in Navigation Drawer rendered via Portal across ALL screens */}
+      {typeof document !== 'undefined' && createPortal(
+        <div 
+          className={`fixed inset-0 z-[9999] transition-all duration-200 ${
+            isMenuOpen ? 'opacity-100 pointer-events-auto visible' : 'opacity-0 pointer-events-none invisible'
+          }`}
+          aria-hidden={!isMenuOpen}
+        >
+          {/* Dark Overlay Backdrop */}
+          <div
+            onClick={() => setIsMenuOpen(false)}
+            className={`fixed inset-0 bg-slate-950/60 transition-opacity duration-200 ease-out ${
+              isMenuOpen ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
 
                   {/* Left Slide-in Drawer Container */}
                   <aside
@@ -479,54 +672,7 @@ function Header({
                                 <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-[#9A6B13] group-hover:translate-x-0.5 transition-transform" />
                               </button>
 
-                              {/* 2. Language & Region (22 Official Indian Languages) */}
-                              <button
-                                onClick={() => { setIsMenuOpen(false); setIsLanguageModalOpen(true); }}
-                                className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-300 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
-                              >
-                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                                  <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-indigo-100/70 text-indigo-700 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                                    <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <h3 className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-tight">
-                                      {t.languageAndRegion || 'Language & Region'}
-                                    </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">
-                                      {currentLangObj ? `${currentLangObj.nativeLabel} (${currentLangObj.label})` : '22 Official Indian Languages'}
-                                    </p>
-                                  </div>
-                                </div>
-                                <span className="text-[7px] sm:text-[8px] bg-indigo-50 border border-indigo-200/80 text-indigo-700 px-1 sm:px-1.5 py-0.2 rounded-full font-black shrink-0 flex items-center gap-0.5">
-                                  <span>{currentLangObj?.flag || '🇮🇳'}</span>
-                                  <span className="uppercase">{selectedLanguage}</span>
-                                </span>
-                              </button>
-
-                              {/* 3. Display & Typography */}
-                              <button
-                                onClick={() => { setIsMenuOpen(false); onOpenSettings?.(); }}
-                                className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-300 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
-                              >
-                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                                  <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-orange-100/70 text-orange-700 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                                    <Type className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <h3 className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-tight">
-                                      {t.displayTypography || 'Display & Typography'}
-                                    </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">
-                                      {t.displayTypographyDesc || 'Font size, line height & reading theme'}
-                                    </p>
-                                  </div>
-                                </div>
-                                <span className="text-[7px] sm:text-[8px] bg-orange-100 text-orange-800 px-1 sm:px-1.5 py-0.2 rounded-full font-bold shrink-0">
-                                  Aa Font
-                                </span>
-                              </button>
-
-                              {/* 4. Privacy Policy */}
+                              {/* Privacy Policy */}
                               <button
                                 onClick={() => { setIsMenuOpen(false); onOpenLegal?.('privacy'); }}
                                 className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-300 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
@@ -599,276 +745,18 @@ function Header({
                     </div>,
                 document.body
               )}
-            </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div 
-                className="flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-xl text-white shadow-md transition-all duration-300 font-black text-xs sm:text-sm shrink-0"
-                style={{ backgroundColor: activeApp.accentColor }}
-              >
-                {activeApp.id.includes('tspsc') ? 'TS' : activeApp.id.includes('andhra-pradesh') || activeApp.id === 'india-psc' ? 'AP' : activeApp.name.substring(0, 2).toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <h1 
-                    className="text-sm sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-1.5 truncate max-w-[140px] xs:max-w-[200px] sm:max-w-none"
-                    title={activeApp.name}
-                  >
-                    <span className="truncate">{activeApp.name}</span>
-                  </h1>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-500/20 text-amber-700 border border-amber-500/30 shrink-0">
-                    {activeApp.name.includes('TM') ? 'TM' : activeApp.name.includes('HM') ? 'HM' : activeApp.name.includes('UM') ? 'UM' : 'EM'}
-                  </span>
-                </div>
-                <p className="text-[10px] sm:text-[11px] text-amber-600 font-bold flex items-center gap-1 truncate">
-                  <span>{greeting.icon}</span> <span className="truncate">{greeting.text}</span>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Desktop Navigation Links (Responsive Desktop Nav Bar) */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 mx-4">
-            <button
-              type="button"
-              onClick={() => onSelectView('home')}
-              className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                currentView === 'home'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <Home className="w-4 h-4" />
-              <span>{t.home || 'Home'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectView('syllabus')}
-              className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                currentView === 'syllabus'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <Compass className="w-4 h-4" />
-              <span>Syllabus & Practice</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectView('mock-tests')}
-              className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                currentView === 'mock-tests'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <Trophy className="w-4 h-4" />
-              <span>Mock Tests</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectView('current-affairs')}
-              className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                currentView === 'current-affairs'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <Newspaper className="w-4 h-4" />
-              <span>Current Affairs</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectView('bookmarks')}
-              className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                currentView === 'bookmarks'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <BookmarkCheck className="w-4 h-4" />
-              <span>Bookmarks</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onSelectView('profile')}
-              className={`px-3 py-2 rounded-xl text-xs xl:text-sm font-black transition-all cursor-pointer flex items-center gap-1.5 ${
-                currentView === 'profile'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <User className="w-4 h-4" />
-              <span>{t.profile || 'Profile'}</span>
-            </button>
-          </nav>
-
-          {/* Top Actions: Orange Security Button & Data Sync */}
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Quick Admin Panel Trigger (if logged in) */}
-            {isAdminLoggedIn && (
-              <button
-                onClick={onOpenAdmin}
-                className="flex items-center gap-1.5 px-3 py-2 bg-stone-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer active:scale-95"
-              >
-                <ShieldCheck className="h-4 w-4 text-amber-400" />
-                <span className="hidden sm:inline">ADMIN</span>
-              </button>
-            )}
-
-            {/* Luxurious VIP / Premium Subscription Crown Button */}
-            <button
-              onClick={onOpenSubscriptions}
-              className="relative group flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-700 via-amber-500 to-yellow-300 hover:from-amber-600 hover:to-yellow-200 text-slate-950 shadow-md shadow-amber-500/30 border border-amber-200/80 transition-all duration-200 cursor-pointer active:scale-95 touch-manipulation overflow-hidden"
-              title="VIP Pro Pass & Subscriptions"
-              aria-label="VIP Pro Pass and Subscriptions"
-            >
-              {/* Shimmer / Glow Effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-              <div className="relative flex items-center justify-center">
-                <Crown className="h-5 w-5 fill-slate-950 text-slate-950 drop-shadow-sm group-hover:scale-110 transition-transform" />
-                <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-200 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-yellow-300"></span>
-                </span>
-              </div>
-            </button>
-
-            {/* Refresh Button */}
-            <button
-              id="sync-db-btn"
-              onClick={onRefresh}
-              disabled={isSaving}
-              className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200/80 transition-all duration-200 shadow-2xs cursor-pointer active:scale-95 touch-manipulation"
-              title="Reload database state from server"
-              aria-label="Sync data from server"
-            >
-              <RefreshCw className={`h-4 w-4 ${isSaving ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* App Information Modal */}
-      {isAboutModalOpen && (() => {
-        const cleanCountry = (supportConfig.whatsappCountryCode || '91').replace(/\D/g, '') || '91';
-        const cleanPhone = (supportConfig.whatsappPhoneNumber || '9493512768').replace(/\D/g, '');
-        const formattedWa = `+${cleanCountry} ${cleanPhone}`;
-        const cleanTg = (supportConfig.telegramUsername || 'DHANARAJU0').replace(/^@/, '').trim();
-
-        return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A2118]/35 backdrop-blur-md p-3 sm:p-5 animate-in fade-in duration-200">
-            <div className="bg-[#FFFDF9] rounded-[2rem] max-w-2xl w-full shadow-[0_25px_70px_-15px_rgba(140,105,45,0.22)] border border-[#E6D4B5] flex flex-col max-h-[90vh] overflow-hidden">
-              {/* Header */}
-              <div className="bg-gradient-to-br from-[#FFFDF9] via-[#FAF3E4] to-[#F3E5CA] px-6 sm:px-8 py-5 border-b border-[#E6D4B5] flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-3.5">
-                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#B8860B] to-[#9A6B13] text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
-                    {activeApp.id.includes('tspsc') ? 'TS' : activeApp.id.includes('andhra-pradesh') ? 'AP' : activeApp.name.substring(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-[#8A641B] font-extrabold uppercase tracking-widest block">
-                      {activeApp.name}
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-black text-[#2C2013] font-serif leading-tight">
-                      About {activeApp.name}
-                    </h3>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    setIsAboutModalOpen(false);
-                    setActiveModalSection(null);
-                  }}
-                  className="p-2.5 rounded-2xl bg-[#FFFDF9] hover:bg-[#F5E9D3] text-[#63513D] hover:text-[#2C2013] border border-[#DFC9A3] transition-colors cursor-pointer"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="overflow-y-auto p-6 sm:p-8 custom-scrollbar space-y-6 flex-1 text-sm text-[#4A3A28] leading-relaxed bg-gradient-to-b from-[#FFFDF9] via-[#FAF6EE] to-[#F7F0E4]">
-                <div className="space-y-5">
-                  <div className="bg-[#FFFFFF] rounded-2xl p-6 border border-[#E6D5B8] shadow-2xs space-y-3">
-                    <p className="text-xs sm:text-sm text-[#3A2B1C] font-medium leading-relaxed">
-                      <strong className="text-[#2C2013] font-black">{activeApp.name}</strong> is a comprehensive competitive examination preparation platform crafted to deliver structured syllabus mastery, topic-wise practice MCQs, full-length mock tests, and real-time performance analytics.
-                    </p>
-                    <p className="text-xs sm:text-sm text-[#5C4A38] font-medium leading-relaxed">
-                      Every study module is designed for clarity, accuracy, and exam-aligned practice across official syllabus subjects.
-                    </p>
-                  </div>
-
-                  <div className="bg-[#FFFFFF] rounded-2xl p-6 border border-[#E6D5B8] shadow-2xs space-y-4">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-black text-[#8A641B] uppercase tracking-widest">
-                        Help & Support Desk
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsAboutModalOpen(false);
-                          onOpenSupport?.();
-                        }}
-                        className="text-xs font-extrabold text-[#B8860B] hover:text-[#8A641B] underline cursor-pointer"
-                      >
-                        Open Help & Support →
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold text-[#2C2013]">
-                      <div className="p-3 rounded-xl bg-[#FAF6EE] border border-[#E6D5B8] flex items-center gap-2 truncate">
-                        <WhatsAppBrandIcon className="w-4 h-4 text-[#15803D] shrink-0" />
-                        <span className="truncate">{formattedWa}</span>
-                      </div>
-                      <div className="p-3 rounded-xl bg-[#FAF6EE] border border-[#E6D5B8] flex items-center gap-2 truncate">
-                        <Mail className="w-4 h-4 text-[#B8860B] shrink-0" />
-                        <span className="truncate">{supportConfig.supportEmail}</span>
-                      </div>
-                      <div className="p-3 rounded-xl bg-[#FAF6EE] border border-[#E6D5B8] flex items-center gap-2 truncate">
-                        <TelegramBrandIcon className="w-4 h-4 text-[#0369A1] shrink-0" />
-                        <span className="truncate">@{cleanTg}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-2 text-center">
-                    <p className="text-[11px] font-bold text-[#8C775E] uppercase tracking-widest">
-                      Platform Release 2.4.0 • Verified & Secure
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="px-6 sm:px-8 py-4 bg-[#FAF4E8] border-t border-[#E6D4B5] flex items-center justify-between shrink-0">
-                <span className="text-xs font-semibold text-[#6E5A48]">
-                  {supportConfig.supportEmail}
-                </span>
-                <button
-                  onClick={() => {
-                    setIsAboutModalOpen(false);
-                    setActiveModalSection(null);
-                  }}
-                  className="px-6 py-2.5 bg-[#EFE3CE] hover:bg-[#E5D3B5] text-[#2C2013] border border-[#D8C098] rounded-xl font-extrabold text-xs uppercase tracking-wider transition-all cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* 22 Official Indian Languages & Region Modal */}
-      <LanguageRegionModal
-        isOpen={isLanguageModalOpen}
-        onClose={() => setIsLanguageModalOpen(false)}
-        selectedLanguage={selectedLanguage}
-        onLanguageChange={onLanguageChange}
-        activeAppName={activeApp.name}
+      {/* Full-Screen About the App Experience */}
+      <AboutAppScreen
+        isOpen={isAboutModalOpen}
+        onClose={() => {
+          setIsAboutModalOpen(false);
+          setActiveModalSection(null);
+        }}
+        activeApp={activeApp}
+        supportConfig={supportConfig}
+        onOpenSupport={onOpenSupport}
+        onOpenLegal={onOpenLegal}
       />
 
       {/* All India Exam Apps Network Switcher Modal (Admins only) */}

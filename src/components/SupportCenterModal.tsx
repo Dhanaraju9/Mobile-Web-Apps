@@ -14,7 +14,6 @@ import {
   Send,
   MessageSquare,
   CheckCircle2,
-  PhoneCall,
   BookOpen,
   CreditCard,
   UserCheck,
@@ -50,7 +49,7 @@ export const DEFAULT_SUPPORT_CONFIG: SupportConfig = {
 };
 
 export const SUPPORT_CATEGORIES = [
-  'Login & OTP Verification',
+  'Login & Account Access',
   'Subscription & Premium Access',
   'Payment & Billing Queries',
   'MCQ Content & Explanations',
@@ -61,11 +60,6 @@ export const SUPPORT_CATEGORIES = [
 ];
 
 export const HELP_CENTER_FAQS = [
-  {
-    category: 'Account & Login',
-    question: 'What should I do if I do not receive the mobile SMS OTP?',
-    answer: 'Please ensure your 10-digit Indian mobile number is entered accurately and has active network coverage. If telecom DND filters delay the SMS, you can sign in instantly using Email & Password or Google Sign-In, or message us on WhatsApp for immediate account assistance.'
-  },
   {
     category: 'Subscriptions & Payments',
     question: 'My payment was deducted, when will my Premium Plan activate?',
@@ -103,7 +97,7 @@ export const HELP_CENTER_FAQS = [
   },
   {
     category: 'Account & Login',
-    question: 'Why are my registered email and mobile number read-only in Profile?',
+    question: 'Why is my registered email address read-only in Profile?',
     answer: 'To protect your subscription security and prevent unauthorized account takeovers, verified login identifiers are locked against accidental edits. Contact our support team if you need an official credential update.'
   },
   {
@@ -233,152 +227,127 @@ export default function SupportCenterModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-[#2A2118]/40 backdrop-blur-md overflow-y-auto font-sans">
-      <motion.div 
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="relative w-full max-w-4xl bg-[#FFFDF9] border border-[#E6D4B5] rounded-2xl sm:rounded-[2rem] shadow-[0_25px_70px_-15px_rgba(140,105,45,0.22)] overflow-hidden my-4 sm:my-6 flex flex-col max-h-[94vh] sm:max-h-[90vh]"
-      >
-        {/* ================================================================= */}
-        {/* HEADER                                                            */}
-        {/* ================================================================= */}
-        <div className="relative bg-gradient-to-br from-[#FFFDF9] via-[#FAF3E4] to-[#F3E5CA] px-4 sm:px-8 pt-4 sm:pt-7 pb-4 border-b border-[#E6D4B5] shrink-0">
-          <div className="relative z-10 flex items-start justify-between gap-3">
-            <div className="space-y-1 sm:space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold tracking-widest uppercase text-[#8A641B]">
-                <Sparkles className="w-3.5 h-3.5 text-[#B8860B]" />
-                <span>{appName}</span>
-                <span>·</span>
-                <span>Help & Support</span>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed inset-0 z-50 w-screen h-[100dvh] bg-[#FAF8F4] flex flex-col overflow-hidden font-sans"
+    >
+      {/* COMPACT FULL-SCREEN TOP BAR */}
+      <header className="shrink-0 bg-white/95 backdrop-blur-md border-b border-[#E6DAC2] px-4 sm:px-8 py-2.5 sm:py-3">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#F1E6D2] text-[#2C2013] border border-[#E2D2B4] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                aria-label="Back"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-black tracking-tight text-[#2C2013] leading-tight truncate">
+                  Help & Support
+                </h2>
+                <p className="text-[11px] text-[#7A6650] font-medium truncate">
+                  {appName} · {config.supportAnnouncement || 'Priority Aspirant Support'}
+                </p>
               </div>
-
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[#2C2013] font-serif leading-tight">
-                Help & Support
-              </h2>
-
-              <p className="text-xs text-[#63513D] font-medium max-w-2xl leading-relaxed hidden xs:block">
-                {config.supportDescription}
-              </p>
             </div>
 
-            <button 
+            <button
+              type="button"
               onClick={onClose}
-              className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl bg-[#FFFDF9]/90 hover:bg-[#F5E9D3] text-[#63513D] hover:text-[#2C2013] transition-all cursor-pointer border border-[#DFC9A3] shadow-2xs shrink-0"
-              aria-label="Close Support"
+              className="sm:hidden p-2 rounded-lg text-[#6E5A48] hover:bg-[#F5EBD6] transition-colors cursor-pointer shrink-0"
+              aria-label="Close Help & Support"
             >
-              <X className="w-4 h-4 sm:w-5 sm:h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Navigation Bar */}
-          <div className="relative z-10 mt-3 sm:mt-4 flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[#E6D4B5]/70">
-            {config.supportAnnouncement && (
-              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#7A5612]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#B8860B] shrink-0" />
-                <span>{config.supportAnnouncement}</span>
-              </div>
-            )}
-
-            {/* Segmented View Switcher */}
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F4E9D5] border border-[#E2CCA4] w-full sm:w-auto justify-stretch sm:justify-start">
+          {/* Segmented View Switcher */}
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F3EBDC] border border-[#E4D3B2] w-full sm:w-auto shrink-0">
+            {[
+              { id: 'contact' as const, label: 'Contact' },
+              { id: 'faq' as const, label: 'Help & FAQs' },
+              { id: 'inquiry' as const, label: 'Write to Us' },
+            ].map((tab) => (
               <button
+                key={tab.id}
                 type="button"
-                onClick={() => setActiveTab('contact')}
-                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
-                  activeTab === 'contact'
-                    ? 'bg-[#FFFDF9] text-[#2C2013] shadow-2xs border border-[#DFC89E]'
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === tab.id
+                    ? 'bg-white text-[#2C2013] shadow-2xs'
                     : 'text-[#6E583F] hover:text-[#2C2013]'
                 }`}
               >
-                Contact Support
+                {tab.label}
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('faq')}
-                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
-                  activeTab === 'faq'
-                    ? 'bg-[#FFFDF9] text-[#2C2013] shadow-2xs border border-[#DFC89E]'
-                    : 'text-[#6E583F] hover:text-[#2C2013]'
-                }`}
-              >
-                Help & FAQs
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('inquiry')}
-                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
-                  activeTab === 'inquiry'
-                    ? 'bg-[#FFFDF9] text-[#2C2013] shadow-2xs border border-[#DFC89E]'
-                    : 'text-[#6E583F] hover:text-[#2C2013]'
-                }`}
-              >
-                Write to Us
-              </button>
-            </div>
+            ))}
           </div>
         </div>
+      </header>
 
-        {/* ================================================================= */}
-        {/* BODY                                                              */}
-        {/* ================================================================= */}
-        <div className="p-4 sm:p-7 space-y-5 sm:space-y-6 overflow-y-auto custom-scrollbar bg-gradient-to-b from-[#FFFDF9] via-[#FAF6EE] to-[#F7F0E4] flex-1">
-          
+      {/* FULL-SCREEN SCROLLABLE WORKSPACE */}
+      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-4 sm:py-6 custom-scrollbar">
+        <div className="max-w-5xl mx-auto space-y-5">
+
           {activeTab === 'contact' && (
-            <div className="space-y-5 animate-in fade-in duration-200">
+            <div className="space-y-5 animate-in fade-in duration-150">
+              {/* Direct Official Channels */}
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-[11px] font-black uppercase tracking-widest text-[#7A5A1E]">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-extrabold tracking-wide text-[#7A5A1E]">
                     Direct Official Channels
                   </h3>
-                  <span className="text-[11px] text-[#7D6B57] font-medium flex items-center gap-1">
+                  <span className="text-[11px] text-[#7D6B57] font-medium flex items-center gap-1.5 tabular-nums">
                     <Clock className="w-3.5 h-3.5 text-[#B8860B]" />
-                    <span>Response within 15–60 mins</span>
+                    <span>Typical response 15–60 mins</span>
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                   {/* Card 1: WhatsApp */}
                   {config.whatsappEnabled && (
-                    <div className="bg-[#FFFFFF] rounded-2xl p-4 sm:p-5 border border-[#E6D5B8] hover:border-[#C59B27] shadow-2xs flex flex-col justify-between space-y-4 transition-all">
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="w-10 h-10 rounded-xl bg-[#F3FAF6] border border-[#C6E7D4] text-[#15803D] flex items-center justify-center">
-                            <WhatsAppBrandIcon className="w-5 h-5" />
+                    <div className="bg-white rounded-xl p-4 border border-[#E6DAC2] hover:border-[#C59B27] flex flex-col justify-between gap-3.5 transition-colors">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-lg bg-[#F1FAF5] border border-[#C6E7D4] text-[#15803D] flex items-center justify-center shrink-0">
+                              <WhatsAppBrandIcon className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <h4 className="text-sm font-bold text-[#2C2013] truncate">WhatsApp Support</h4>
+                              <p className="text-[11px] text-[#6E5A48] truncate">Fast help for login & payments</p>
+                            </div>
                           </div>
-                          <span className="text-[10px] font-extrabold text-[#15803D] uppercase tracking-wider">
-                            Instant Chat
-                          </span>
                         </div>
 
-                        <div>
-                          <h4 className="text-sm font-black text-[#2C2013]">WhatsApp Support</h4>
-                          <p className="text-[11px] text-[#6E5A48] font-medium mt-0.5">
-                            Fast help for OTP, login & payments
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FAF6EE] border border-[#E6D5B8] text-xs font-bold text-[#3A2B1C] font-mono">
+                        <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#FAF6EE] border border-[#EAE0CC] text-xs font-semibold text-[#3A2B1C] font-mono tabular-nums">
                           <span className="truncate">{formattedPhoneDisplay}</span>
-                          <button 
+                          <button
                             type="button"
                             onClick={() => handleCopy(formattedPhoneDisplay, 'whatsapp')}
-                            className="text-[#8C6D32] hover:text-[#15803D] cursor-pointer ml-1.5 shrink-0"
-                            title="Copy number"
+                            className="text-[#8C6D32] hover:text-[#15803D] cursor-pointer ml-2 shrink-0"
+                            title="Copy contact"
                           >
                             {copiedField === 'whatsapp' ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                       </div>
 
-                      <a 
+                      <a
                         href={waLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#1E8E52] to-[#157A43] text-white text-xs font-extrabold tracking-wider uppercase flex items-center justify-center gap-1.5 shadow-2xs"
+                        className="w-full py-2 px-3 rounded-lg bg-[#167942] hover:bg-[#126436] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <WhatsAppBrandIcon className="w-4 h-4" />
+                        <WhatsAppBrandIcon className="w-3.5 h-3.5" />
                         <span>Chat on WhatsApp</span>
                       </a>
                     </div>
@@ -386,30 +355,24 @@ export default function SupportCenterModal({
 
                   {/* Card 2: Email */}
                   {config.emailEnabled && (
-                    <div className="bg-[#FFFFFF] rounded-2xl p-4 sm:p-5 border border-[#E6D5B8] hover:border-[#C59B27] shadow-2xs flex flex-col justify-between space-y-4 transition-all">
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="w-10 h-10 rounded-xl bg-[#FDF6E7] border border-[#E5CA8F] text-[#9A6B13] flex items-center justify-center">
-                            <Mail className="w-5 h-5" />
+                    <div className="bg-white rounded-xl p-4 border border-[#E6DAC2] hover:border-[#C59B27] flex flex-col justify-between gap-3.5 transition-colors">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-[#FDF6E7] border border-[#E5CA8F] text-[#9A6B13] flex items-center justify-center shrink-0">
+                            <Mail className="w-4 h-4" />
                           </div>
-                          <span className="text-[10px] font-extrabold text-[#9A6B13] uppercase tracking-wider">
-                            Official Email
-                          </span>
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-bold text-[#2C2013] truncate">Email Support</h4>
+                            <p className="text-[11px] text-[#6E5A48] truncate">Account, syllabus & billing</p>
+                          </div>
                         </div>
 
-                        <div>
-                          <h4 className="text-sm font-black text-[#2C2013]">Email Support</h4>
-                          <p className="text-[11px] text-[#6E5A48] font-medium mt-0.5">
-                            Account, syllabus & billing queries
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FAF6EE] border border-[#E6D5B8] text-xs font-bold text-[#3A2B1C] font-mono">
+                        <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#FAF6EE] border border-[#EAE0CC] text-xs font-semibold text-[#3A2B1C] font-mono">
                           <span className="truncate" title={config.supportEmail}>{config.supportEmail}</span>
-                          <button 
+                          <button
                             type="button"
                             onClick={() => handleCopy(config.supportEmail, 'email')}
-                            className="text-[#8C6D32] hover:text-[#9A6B13] cursor-pointer ml-1.5 shrink-0"
+                            className="text-[#8C6D32] hover:text-[#9A6B13] cursor-pointer ml-2 shrink-0"
                             title="Copy email"
                           >
                             {copiedField === 'email' ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5" />}
@@ -417,11 +380,11 @@ export default function SupportCenterModal({
                         </div>
                       </div>
 
-                      <a 
+                      <a
                         href={emailLink}
-                        className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#B8860B] via-[#C99722] to-[#A37408] text-white text-xs font-extrabold tracking-wider uppercase flex items-center justify-center gap-1.5 shadow-2xs"
+                        className="w-full py-2 px-3 rounded-lg bg-[#9A6B13] hover:bg-[#82580E] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Mail className="w-4 h-4" />
+                        <Mail className="w-3.5 h-3.5" />
                         <span>Send Email</span>
                       </a>
                     </div>
@@ -429,30 +392,24 @@ export default function SupportCenterModal({
 
                   {/* Card 3: Telegram */}
                   {config.telegramEnabled && (
-                    <div className="bg-[#FFFFFF] rounded-2xl p-4 sm:p-5 border border-[#E6D5B8] hover:border-[#C59B27] shadow-2xs flex flex-col justify-between space-y-4 transition-all">
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="w-10 h-10 rounded-xl bg-[#F2F8FD] border border-[#C5E0F5] text-[#0369A1] flex items-center justify-center">
-                            <TelegramBrandIcon className="w-5 h-5" />
+                    <div className="bg-white rounded-xl p-4 border border-[#E6DAC2] hover:border-[#C59B27] flex flex-col justify-between gap-3.5 transition-colors">
+                      <div className="space-y-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-[#F1F8FD] border border-[#C5E0F5] text-[#0369A1] flex items-center justify-center shrink-0">
+                            <TelegramBrandIcon className="w-4 h-4" />
                           </div>
-                          <span className="text-[10px] font-extrabold text-[#0369A1] uppercase tracking-wider">
-                            Direct Channel
-                          </span>
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-bold text-[#2C2013] truncate">Telegram Support</h4>
+                            <p className="text-[11px] text-[#6E5A48] truncate">Study updates & quick help</p>
+                          </div>
                         </div>
 
-                        <div>
-                          <h4 className="text-sm font-black text-[#2C2013]">Telegram Support</h4>
-                          <p className="text-[11px] text-[#6E5A48] font-medium mt-0.5">
-                            Study updates & quick help
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-[#FAF6EE] border border-[#E6D5B8] text-xs font-bold text-[#3A2B1C] font-mono">
+                        <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#FAF6EE] border border-[#EAE0CC] text-xs font-semibold text-[#3A2B1C] font-mono">
                           <span className="truncate">@{cleanTelegram}</span>
-                          <button 
+                          <button
                             type="button"
                             onClick={() => handleCopy(`@${cleanTelegram}`, 'telegram')}
-                            className="text-[#8C6D32] hover:text-[#0369A1] cursor-pointer ml-1.5 shrink-0"
+                            className="text-[#8C6D32] hover:text-[#0369A1] cursor-pointer ml-2 shrink-0"
                             title="Copy username"
                           >
                             {copiedField === 'telegram' ? <Check className="w-3.5 h-3.5 text-[#15803D]" /> : <Copy className="w-3.5 h-3.5" />}
@@ -460,13 +417,13 @@ export default function SupportCenterModal({
                         </div>
                       </div>
 
-                      <a 
+                      <a
                         href={telegramLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white text-xs font-extrabold tracking-wider uppercase flex items-center justify-center gap-1.5 shadow-2xs"
+                        className="w-full py-2 px-3 rounded-lg bg-[#0369A1] hover:bg-[#025582] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <TelegramBrandIcon className="w-4 h-4" />
+                        <TelegramBrandIcon className="w-3.5 h-3.5" />
                         <span>Open Telegram</span>
                       </a>
                     </div>
@@ -474,30 +431,29 @@ export default function SupportCenterModal({
                 </div>
               </div>
 
-              {/* Inquiry Topic Selection */}
-              <div className="bg-[#FFFFFF] rounded-2xl p-4 sm:p-5 border border-[#E6D5B8] shadow-2xs space-y-4">
-                <div>
-                  <h4 className="text-xs sm:text-sm font-black text-[#2C2013] flex items-center gap-1.5">
-                    <HelpCircle className="w-4 h-4 text-[#B8860B]" />
-                    <span>Pre-fill Your Support Message</span>
+              {/* Compact Pre-fill Message Composer */}
+              <div className="bg-white rounded-xl p-4 sm:p-5 border border-[#E6DAC2] space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <h4 className="text-sm font-bold text-[#2C2013]">
+                    Pre-fill Your Support Message
                   </h4>
-                  <p className="text-[11px] text-[#6E5A48] font-medium mt-0.5">
-                    Select a topic below to auto-fill your message before opening WhatsApp or Email
-                  </p>
+                  <span className="text-[11px] text-[#7A6650] font-medium">
+                    Choose a topic to auto-fill WhatsApp or Email
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-                  {SUPPORT_CATEGORIES.map(cat => {
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  {SUPPORT_CATEGORIES.map((cat) => {
                     const isSelected = selectedCategory === cat;
                     return (
                       <button
                         key={cat}
                         type="button"
                         onClick={() => setSelectedCategory(cat)}
-                        className={`px-2.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold text-left transition-all border cursor-pointer truncate ${
+                        className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold text-left transition-colors border cursor-pointer truncate ${
                           isSelected
-                            ? 'bg-[#FDF4E1] text-[#6B480A] border-[#C99A2E] ring-1 ring-[#DFC075]'
-                            : 'bg-[#FAF6EE]/70 text-[#5C4A38] border-[#E6D5B8] hover:bg-[#FAF3E4]'
+                            ? 'bg-[#2C2013] text-white border-[#2C2013]'
+                            : 'bg-[#FAF7F2] text-[#4F3F2E] border-[#E6DAC2] hover:bg-[#F3EBDC]'
                         }`}
                         title={cat}
                       >
@@ -511,85 +467,105 @@ export default function SupportCenterModal({
                   rows={2}
                   value={customMessage}
                   onChange={(e) => setCustomMessage(e.target.value)}
-                  placeholder="Mention your mobile number, email, question topic, or issue details..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF6EE]/80 border border-[#DFC9A3] text-xs font-semibold text-[#2C2013] placeholder:text-[#96836E] focus:outline-none focus:bg-white focus:border-[#B8860B] resize-none"
+                  placeholder="Mention your email address, question topic, or issue details..."
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF7F2] border border-[#E2D2B4] text-xs font-medium text-[#2C2013] placeholder:text-[#96836E] focus:outline-none focus:bg-white focus:border-[#9A6B13] resize-none"
                 />
-              </div>
 
-              {/* Trust Guarantee */}
-              <div className="bg-[#FDF8EC] border border-[#E5CE9C] rounded-2xl p-3.5 sm:p-4 flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-[#B8860B] shrink-0 mt-0.5" />
-                <div className="text-xs text-[#594324] space-y-0.5">
-                  <span className="font-black text-[#2C2013] block">Official Aspirant Privacy Protection</span>
-                  <p className="font-medium leading-relaxed text-[11px]">
-                    Share your registered mobile or email address for quick verification. Support will never ask for your password, PIN, or confidential OTP.
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-[#F0E6D2]">
+                  <p className="text-[11px] text-[#6E5A48] font-medium flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#9A6B13] shrink-0" />
+                    <span>Share your registered email for quick verification. Support will never ask for your password or PIN.</span>
                   </p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {config.whatsappEnabled && (
+                      <a
+                        href={waLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-1.5 rounded-lg bg-[#167942] hover:bg-[#126436] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                      >
+                        <WhatsAppBrandIcon className="w-3.5 h-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                    )}
+                    {config.emailEnabled && (
+                      <a
+                        href={emailLink}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#9A6B13] hover:bg-[#82580E] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        <span>Email</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
           {activeTab === 'faq' && (
-            <div className="space-y-4 animate-in fade-in duration-200">
+            <div className="space-y-4 animate-in fade-in duration-150">
               <div className="relative">
                 <Search className="w-4 h-4 text-[#8C6D32] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={faqSearch}
                   onChange={(e) => setFaqSearch(e.target.value)}
-                  placeholder="Search questions (e.g. OTP, payment, mock test, negative marking, font)..."
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#FFFFFF] border border-[#E2CDA6] text-xs font-semibold text-[#2C2013] placeholder:text-[#948069] focus:outline-none focus:border-[#B8860B] shadow-2xs"
+                  placeholder="Search questions (e.g. login, payment, mock test, negative marking, font)..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-[#E2D2B4] text-xs font-medium text-[#2C2013] placeholder:text-[#948069] focus:outline-none focus:border-[#9A6B13]"
                 />
               </div>
 
-              <div className="space-y-2.5">
+              <div className="bg-white rounded-xl border border-[#E6DAC2] divide-y divide-[#F0E6D2] overflow-hidden">
                 {filteredFaqs.map((faq, idx) => {
                   const isOpenFaq = openFaqIdx === idx;
                   return (
-                    <div
-                      key={idx}
-                      className="bg-[#FFFFFF] rounded-xl sm:rounded-2xl border border-[#E6D5B8] overflow-hidden transition-all shadow-2xs"
-                    >
+                    <div key={idx}>
                       <button
                         type="button"
                         onClick={() => setOpenFaqIdx(isOpenFaq ? null : idx)}
-                        className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-[#FAF6EE]/60 transition-colors cursor-pointer"
+                        className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-[#FAF7F2] transition-colors cursor-pointer"
                       >
-                        <div className="space-y-0.5">
-                          <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-[#9A6B13] block">
+                        <div className="min-w-0 space-y-0.5">
+                          <span className="text-[10px] font-bold text-[#9A6B13] block">
                             {faq.category}
                           </span>
-                          <h4 className="text-xs sm:text-sm font-black text-[#2C2013]">
+                          <h4 className="text-xs sm:text-sm font-bold text-[#2C2013]">
                             {faq.question}
                           </h4>
                         </div>
                         <ChevronDown
-                          className={`w-4 h-4 text-[#8C6D32] shrink-0 transition-transform duration-200 ${
+                          className={`w-4 h-4 text-[#8C6D32] shrink-0 transition-transform duration-150 ${
                             isOpenFaq ? 'rotate-180' : ''
                           }`}
                         />
                       </button>
                       {isOpenFaq && (
-                        <div className="px-4 pb-3.5 pt-1 text-xs text-[#594736] font-medium leading-relaxed border-t border-[#F2E8D5] bg-[#FFFDF9]">
+                        <div className="px-4 pb-3.5 pt-1 text-xs text-[#594736] font-normal leading-relaxed bg-[#FDFBF7]">
                           {faq.answer}
                         </div>
                       )}
                     </div>
                   );
                 })}
+                {filteredFaqs.length === 0 && (
+                  <div className="p-6 text-center text-xs text-[#7A6650] font-medium">
+                    No matching FAQs found. Switch to Contact or Write to Us for direct help.
+                  </div>
+                )}
               </div>
 
-              <div className="bg-[#FDF8EC] border border-[#E5CE9C] rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="bg-white border border-[#E6DAC2] rounded-xl px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div>
-                  <h4 className="text-xs sm:text-sm font-black text-[#2C2013]">Need further help?</h4>
+                  <h4 className="text-xs sm:text-sm font-bold text-[#2C2013]">Still need help?</h4>
                   <p className="text-[11px] text-[#6E5A48] font-medium">
-                    Reach out directly via WhatsApp, Email, or Telegram.
+                    Reach our official support desk via WhatsApp, Email, or Telegram.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('contact')}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#B8860B] to-[#9E7006] text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer shadow-xs shrink-0"
+                  className="px-4 py-2 rounded-lg bg-[#2C2013] hover:bg-[#1E150C] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
                   View Contact Channels
                 </button>
@@ -598,13 +574,13 @@ export default function SupportCenterModal({
           )}
 
           {activeTab === 'inquiry' && (
-            <div className="bg-[#FFFFFF] rounded-2xl p-4 sm:p-6 border border-[#E6D5B8] shadow-2xs space-y-4 animate-in fade-in duration-200">
-              <div className="border-b border-[#EFE3CE] pb-3">
-                <h3 className="text-sm sm:text-base font-black text-[#2C2013]">
+            <div className="bg-white rounded-xl p-4 sm:p-6 border border-[#E6DAC2] space-y-4 animate-in fade-in duration-150">
+              <div className="border-b border-[#F0E6D2] pb-3">
+                <h3 className="text-sm sm:text-base font-bold text-[#2C2013]">
                   Submit a Support Request
                 </h3>
-                <p className="text-[11px] sm:text-xs text-[#6E5A48] font-medium mt-0.5">
-                  Select a category and describe your issue or question details below.
+                <p className="text-xs text-[#6E5A48] font-medium mt-0.5">
+                  Select a category and describe your question or issue below.
                 </p>
               </div>
 
@@ -614,38 +590,36 @@ export default function SupportCenterModal({
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="text-sm font-black text-[#1E3A2B]">
-                      Support Request Ready!
-                    </h4>
+                    <h4 className="text-sm font-bold text-[#1E3A2B]">Support Request Ready</h4>
                     <p className="text-xs text-[#3B5E4B] font-medium max-w-md mx-auto">
                       Choose your preferred channel below to send your request directly to our team:
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                     {config.whatsappEnabled && (
                       <a
                         href={waLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-4 py-2 rounded-xl bg-[#168045] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5"
+                        className="px-4 py-2 rounded-lg bg-[#167942] text-white text-xs font-bold flex items-center gap-1.5"
                       >
-                        <WhatsAppBrandIcon className="w-4 h-4" />
+                        <WhatsAppBrandIcon className="w-3.5 h-3.5" />
                         <span>Send via WhatsApp</span>
                       </a>
                     )}
                     {config.emailEnabled && (
                       <a
                         href={emailLink}
-                        className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#B8860B] to-[#9A6B13] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5"
+                        className="px-4 py-2 rounded-lg bg-[#9A6B13] text-white text-xs font-bold flex items-center gap-1.5"
                       >
-                        <Mail className="w-4 h-4" />
+                        <Mail className="w-3.5 h-3.5" />
                         <span>Send via Email</span>
                       </a>
                     )}
                     <button
                       type="button"
                       onClick={() => setInquirySubmitted(false)}
-                      className="px-3 py-2 rounded-xl bg-[#FAF6EE] border border-[#E6D5B8] text-[#4A3A28] text-xs font-bold cursor-pointer"
+                      className="px-3.5 py-2 rounded-lg bg-[#FAF6EE] border border-[#E6DAC2] text-[#4A3A28] text-xs font-bold cursor-pointer"
                     >
                       Edit Request
                     </button>
@@ -654,19 +628,19 @@ export default function SupportCenterModal({
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-xs font-bold text-[#4A3A28] block mb-1.5">
-                      Select Request Category
+                    <label className="text-xs font-bold text-[#4A3A28] block mb-2">
+                      Request Category
                     </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-                      {SUPPORT_CATEGORIES.map(cat => (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      {SUPPORT_CATEGORIES.map((cat) => (
                         <button
                           key={cat}
                           type="button"
                           onClick={() => setSelectedCategory(cat)}
-                          className={`px-2.5 py-2 rounded-xl text-[11px] font-bold text-left border cursor-pointer truncate ${
+                          className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold text-left border cursor-pointer truncate transition-colors ${
                             selectedCategory === cat
-                              ? 'bg-[#FDF4E1] text-[#6B480A] border-[#C99A2E]'
-                              : 'bg-[#FAF6EE] text-[#5C4A38] border-[#E6D5B8] hover:bg-[#F5EBD6]'
+                              ? 'bg-[#2C2013] text-white border-[#2C2013]'
+                              : 'bg-[#FAF7F2] text-[#4F3F2E] border-[#E6DAC2] hover:bg-[#F3EBDC]'
                           }`}
                         >
                           {cat}
@@ -680,11 +654,11 @@ export default function SupportCenterModal({
                       Details / Issue Description
                     </label>
                     <textarea
-                      rows={3}
+                      rows={4}
                       value={customMessage}
                       onChange={(e) => setCustomMessage(e.target.value)}
                       placeholder="Describe your question, payment reference, or technical issue..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF6EE]/80 border border-[#DFC9A3] text-xs font-semibold text-[#2C2013] placeholder:text-[#96836E] focus:outline-none focus:bg-white focus:border-[#B8860B] resize-none"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF7F2] border border-[#E2D2B4] text-xs font-medium text-[#2C2013] placeholder:text-[#96836E] focus:outline-none focus:bg-white focus:border-[#9A6B13] resize-none"
                     />
                   </div>
 
@@ -694,18 +668,18 @@ export default function SupportCenterModal({
                         href={waLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-4 py-2.5 rounded-xl bg-[#168045] hover:bg-[#126B39] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-xs"
+                        className="px-4 py-2 rounded-lg bg-[#167942] hover:bg-[#126436] text-white text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <WhatsAppBrandIcon className="w-4 h-4" />
+                        <WhatsAppBrandIcon className="w-3.5 h-3.5" />
                         <span>Send via WhatsApp</span>
                       </a>
                     )}
                     {config.emailEnabled && (
                       <a
                         href={emailLink}
-                        className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#B8860B] via-[#C99722] to-[#A37408] text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 shadow-xs"
+                        className="px-4 py-2 rounded-lg bg-[#9A6B13] hover:bg-[#82580E] text-white text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap"
                       >
-                        <Mail className="w-4 h-4" />
+                        <Mail className="w-3.5 h-3.5" />
                         <span>Send via Email</span>
                       </a>
                     )}
@@ -716,24 +690,24 @@ export default function SupportCenterModal({
           )}
 
         </div>
+      </div>
 
-        {/* ================================================================= */}
-        {/* FOOTER                                                            */}
-        {/* ================================================================= */}
-        <div className="px-4 sm:px-8 py-3 bg-[#FAF4E8] border-t border-[#E6D4B5] flex items-center justify-between gap-2 shrink-0">
-          <div className="text-xs text-[#6E5A48] font-semibold truncate">
+      {/* COMPACT FOOTER */}
+      <footer className="shrink-0 bg-white border-t border-[#E6DAC2] px-4 sm:px-8 py-2.5">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+          <span className="text-xs text-[#6E5A48] font-medium truncate">
             {config.supportEmail}
-          </div>
+          </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-[#EFE3CE] hover:bg-[#E5D3B5] text-[#2C2013] border border-[#D8C098] text-xs font-extrabold tracking-wider uppercase transition-colors cursor-pointer"
+            className="px-4 py-1.5 rounded-lg bg-[#2C2013] hover:bg-[#1C140B] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
           >
-            Close
+            Done
           </button>
         </div>
-      </motion.div>
-    </div>
+      </footer>
+    </motion.div>
   );
 }
 

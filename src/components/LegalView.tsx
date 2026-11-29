@@ -111,7 +111,6 @@ export default function LegalView({ activeApp, onBack, type }: LegalViewProps) {
         <ul className="list-disc pl-6 space-y-2 font-medium">
           <li>Name.</li>
           <li>Email address.</li>
-          <li>Mobile number.</li>
           <li>User ID.</li>
           <li>Profile picture.</li>
           <li>Device information.</li>

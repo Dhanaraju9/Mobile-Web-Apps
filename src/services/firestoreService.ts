@@ -961,3 +961,125 @@ export function getResolvedCarouselConfig(
   }
   return resolveCarouselConfig(appId, list || []);
 }
+
+// ---------------------------------------------------------------------------
+// 11. Live Content Versions (Cloudflare R2 Manifest Pointers)
+// ---------------------------------------------------------------------------
+export interface ContentVersionRecord {
+  id: string;
+  appId: string;
+  version: number;
+  mcqJsonKey: string;
+  mcqJsonUrl: string;
+  questionCount?: number;
+  assetsManifestUrl?: string;
+  notes?: string;
+  isActive: boolean;
+  updatedBy: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export async function fetchContentVersionFromFirestore(
+  appId: string
+): Promise<ContentVersionRecord | null> {
+  if (!auth.currentUser) return null;
+  const cleanAppId = sanitizeId(appId, 'app');
+  const path = `content_versions/${cleanAppId}`;
+  try {
+    const snap = await getDoc(doc(db, 'content_versions', cleanAppId));
+    if (!snap.exists()) return null;
+    const row = snap.data() as any;
+    return {
+      id: snap.id,
+      appId: row.appId || cleanAppId,
+      version: Number(row.version) || 1,
+      mcqJsonKey: String(row.mcqJsonKey || ''),
+      mcqJsonUrl: String(row.mcqJsonUrl || ''),
+      questionCount: typeof row.questionCount === 'number' ? row.questionCount : undefined,
+      assetsManifestUrl: row.assetsManifestUrl ? String(row.assetsManifestUrl) : undefined,
+      notes: row.notes ? String(row.notes) : undefined,
+      isActive: row.isActive !== false,
+      updatedBy: String(row.updatedBy || ''),
+      createdAt:
+        typeof row.createdAt === 'string'
+          ? row.createdAt
+          : row.createdAt?.toDate?.()?.toISOString?.(),
+      updatedAt:
+        typeof row.updatedAt === 'string'
+          ? row.updatedAt
+          : row.updatedAt?.toDate?.()?.toISOString?.(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveContentVersionToFirestore(params: {
+  appId: string;
+  version: number;
+  mcqJsonKey: string;
+  mcqJsonUrl: string;
+  questionCount?: number;
+  assetsManifestUrl?: string;
+  notes?: string;
+  isActive?: boolean;
+}): Promise<ContentVersionRecord | null> {
+  if (!auth.currentUser || !isCurrentUserVerifiedAdmin()) return null;
+  const cleanAppId = sanitizeId(params.appId, 'app');
+  const path = `content_versions/${cleanAppId}`;
+  const ref = doc(db, 'content_versions', cleanAppId);
+
+  try {
+    const existing = await getDoc(ref);
+    const existingVersion = existing.exists() ? Number(existing.data()?.version || 0) : 0;
+    const nextVersion = Math.max(1, Number(params.version) || 1, existingVersion);
+    const updatedBy = clampStr(
+      auth.currentUser.email || AUTHORIZED_ADMIN_EMAIL,
+      254
+    );
+
+    const payload: Record<string, any> = {
+      id: cleanAppId,
+      appId: cleanAppId,
+      version: nextVersion,
+      mcqJsonKey: clampStr(params.mcqJsonKey, 256),
+      mcqJsonUrl: clampStr(params.mcqJsonUrl, 1000),
+      isActive: params.isActive !== false,
+      updatedBy,
+      updatedAt: serverTimestamp(),
+    };
+
+    if (typeof params.questionCount === 'number' && params.questionCount >= 0) {
+      payload.questionCount = Math.floor(params.questionCount);
+    }
+    if (params.assetsManifestUrl) {
+      payload.assetsManifestUrl = clampStr(params.assetsManifestUrl, 1000);
+    }
+    if (params.notes) {
+      payload.notes = clampStr(params.notes, 500);
+    }
+
+    if (existing.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+
+    return {
+      id: cleanAppId,
+      appId: cleanAppId,
+      version: nextVersion,
+      mcqJsonKey: payload.mcqJsonKey,
+      mcqJsonUrl: payload.mcqJsonUrl,
+      questionCount: payload.questionCount,
+      assetsManifestUrl: payload.assetsManifestUrl,
+      notes: payload.notes,
+      isActive: payload.isActive,
+      updatedBy,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}

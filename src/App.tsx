@@ -76,20 +76,13 @@ export default function App() {
   const [activeAppId, setActiveAppId] = useState<string>(TARGET_STUDENT_APP_ID);
 
 
-  const [selectedLanguage, setSelectedLanguage] = useState<LanguageCode>(() => {
-    const saved = localStorage.getItem('selectedLanguage');
-    if (saved === 'te' || !saved) {
-      localStorage.setItem('selectedLanguage', 'en');
-      return 'en';
-    }
-    return (saved as LanguageCode) || 'en';
-  });
+  const selectedLanguage: LanguageCode = 'en';
 
   useEffect(() => {
-    localStorage.setItem('selectedLanguage', selectedLanguage);
-    document.documentElement.dir = isRTL(selectedLanguage) ? 'rtl' : 'ltr';
-    document.documentElement.lang = selectedLanguage;
-  }, [selectedLanguage]);
+    localStorage.setItem('selectedLanguage', 'en');
+    document.documentElement.dir = isRTL('en') ? 'rtl' : 'ltr';
+    document.documentElement.lang = 'en';
+  }, []);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     return localStorage.getItem(`aspirant_user_logged_in_${activeAppId}`) === 'true' ||
            localStorage.getItem('aspirant_user_logged_in') === 'true';
@@ -518,9 +511,18 @@ export default function App() {
         data.apps = mergeExamNetworkWithExistingDb(data.apps);
       }
       if (!data.currentAffairs) data.currentAffairs = [];
+      if (!data.caFacts) data.caFacts = [];
+      if (!data.caMcqPacks) data.caMcqPacks = [];
+      if (!data.caMagazines) data.caMagazines = [];
       if (!data.questions) data.questions = [];
       if (!data.posters) data.posters = [];
       if (!data.subscriptions) data.subscriptions = [];
+      if (!data.paymentGatewayConfig) {
+        data.paymentGatewayConfig = {
+          defaults: { razorpay: true, cashfree: true, google_play: true },
+          appOverrides: {},
+        };
+      }
       if (!data.notifications) data.notifications = [];
       
       setState(data);
@@ -797,47 +799,56 @@ export default function App() {
 
   return (
       <div 
-        className="min-h-screen w-full overflow-x-hidden flex flex-col antialiased font-sans relative bg-slate-100 py-0 sm:py-2 md:py-4 px-0 sm:px-2 md:px-4 lg:px-6"
+        className="min-h-screen w-full overflow-x-clip flex flex-col antialiased font-sans relative bg-slate-100 py-0 sm:py-2 md:py-4 px-0 sm:px-2 md:px-4 lg:px-6"
         style={{
           backgroundImage: `linear-gradient(to bottom, rgba(248, 250, 252, 0.94), rgba(241, 245, 249, 0.92)), url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=2000&auto=format&fit=crop')`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
       >
-        <div className="w-full max-w-full md:max-w-5xl lg:max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1600px] mx-auto md:rounded-3xl lg:rounded-[2.5rem] md:shadow-2xl md:border md:border-slate-300/80 bg-white flex flex-col relative overflow-x-hidden min-h-screen md:min-h-[95vh]">
-          {/* 1. Header Navigation Bar with Left Hamburger Menu */}
-          {!activePracticeSession && (
-            <Header
-              apps={state.apps}
-              activeApp={activeApp}
-              setActiveAppId={(id) => {
-                setActiveAppId(id);
-                setActivePracticeSession(null);
-                setCurrentStudentView('home');
-              }}
-              onRefresh={fetchState}
-              isSaving={isSaving}
-              isAdminLoggedIn={isAdminLoggedIn}
-              onOpenAdmin={handleOpenAdminTrigger}
-              onOpenLegal={(type) => handleOpenLegal(type)}
-              onOpenSubscriptions={() => {
-                setIsSubscriptionPlansModalOpen(true);
-              }}
-              onOpenSettings={() => {
-                window.history.pushState({ settings: true }, '');
-                setIsSettingsModalOpen(true);
-              }}
-              onLogout={handleUserLogout}
-              currentView={currentStudentView}
-              onSelectView={(view) => handleNavigateView(view)}
-              selectedLanguage={selectedLanguage}
-              onLanguageChange={setSelectedLanguage}
-              onOpenSupport={() => setIsSupportModalOpen(true)}
-            />
-          )}
+        <div className="w-full max-w-full md:max-w-5xl lg:max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1600px] mx-auto md:rounded-3xl lg:rounded-[2.5rem] md:shadow-2xl md:border md:border-slate-300/80 bg-white flex flex-col relative overflow-x-clip min-h-screen md:min-h-[95vh]">
+          {/* 1. Full Top Bar Header ONLY on Home subjects screen; Common Main Side Navigation Drawer button on EVERY screen */}
+          <Header
+            apps={state.apps}
+            activeApp={activeApp}
+            setActiveAppId={(id) => {
+              setActiveAppId(id);
+              setActivePracticeSession(null);
+              setCurrentStudentView('home');
+            }}
+            onRefresh={fetchState}
+            isSaving={isSaving}
+            isAdminLoggedIn={isAdminLoggedIn}
+            onOpenAdmin={handleOpenAdminTrigger}
+            onOpenLegal={(type) => handleOpenLegal(type)}
+            onOpenSubscriptions={() => {
+              setIsSubscriptionPlansModalOpen(true);
+            }}
+            onOpenSettings={() => {
+              window.history.pushState({ settings: true }, '');
+              setIsSettingsModalOpen(true);
+            }}
+            onLogout={handleUserLogout}
+            currentView={currentStudentView}
+            onSelectView={(view) => handleNavigateView(view)}
+            selectedLanguage={selectedLanguage}
+            onOpenSupport={() => setIsSupportModalOpen(true)}
+            showFullHeader={!activePracticeSession && currentStudentView === 'home'}
+            isPracticeMode={!!activePracticeSession}
+          />
 
         {/* Main Content Container with Compact Mobile Spacing */}
-        <main className={`flex-1 mx-auto w-full max-w-full ${activePracticeSession ? 'px-2 sm:px-3 py-2' : 'px-3 sm:px-4 pt-3 pb-6'} overflow-x-hidden`}>
+        <main
+          className={`flex-1 mx-auto w-full max-w-full ${
+            activePracticeSession
+              ? 'px-2 sm:px-3 pt-1 pb-2'
+              : currentStudentView === 'current-affairs'
+                ? 'px-0 pt-0 pb-0'
+                : currentStudentView === 'home'
+                  ? 'px-3 sm:px-4 pt-3 pb-6'
+                  : 'px-3 sm:px-4 pt-1.5 pb-6'
+          } overflow-x-hidden`}
+        >
           <ErrorBoundary>
             <div className="w-full">
             {activePracticeSession ? (
@@ -999,6 +1010,9 @@ export default function App() {
                     <CurrentAffairsView
                       activeApp={activeApp}
                       currentAffairs={state.currentAffairs || []}
+                      caFacts={state.caFacts || []}
+                      caMcqPacks={state.caMcqPacks || []}
+                      caMagazines={state.caMagazines || []}
                       onBackToHome={() => handleNavigateView('home')}
                       selectedLanguage={selectedLanguage}
                     />

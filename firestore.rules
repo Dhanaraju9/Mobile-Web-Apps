@@ -470,5 +470,44 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidId(logId) && isValidAuditLog(incoming()) && incoming().adminUid == request.auth.uid && incoming().createdAt == request.time;
       allow update, delete: if false;
     }
+
+    // 13. Live Content Versions (Cloudflare R2 Manifest Pointers)
+    function isValidContentVersion(data) {
+      return data.keys().hasAll(['id', 'appId', 'version', 'mcqJsonKey', 'mcqJsonUrl', 'isActive', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'appId', 'version', 'mcqJsonKey', 'mcqJsonUrl', 'questionCount', 'assetsManifestUrl', 'notes', 'isActive', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.appId) &&
+        data.version is number && data.version >= 1 &&
+        data.mcqJsonKey is string && data.mcqJsonKey.size() >= 1 && data.mcqJsonKey.size() <= 256 &&
+        data.mcqJsonUrl is string && data.mcqJsonUrl.size() >= 1 && data.mcqJsonUrl.size() <= 1000 &&
+        (!('questionCount' in data) || (data.questionCount is number && data.questionCount >= 0)) &&
+        (!('assetsManifestUrl' in data) || (data.assetsManifestUrl is string && data.assetsManifestUrl.size() <= 1000)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.isActive is bool &&
+        data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 254 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /content_versions/{appId} {
+      allow get: if isSignedIn() && isValidId(appId) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdminToken());
+      allow create: if isAdmin() &&
+        isValidId(appId) &&
+        isValidContentVersion(incoming()) &&
+        incoming().id == appId &&
+        incoming().appId == appId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(appId) &&
+        isValidContentVersion(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().appId == existing().appId &&
+        incoming().version >= existing().version &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(appId);
+    }
   }
 }

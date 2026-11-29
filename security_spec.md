@@ -6,10 +6,11 @@
 3. **PII Isolation (`users`)**: User documents contain email and phone PII; only the owning user (`uid == request.auth.uid`) or a verified Admin may `get` a user profile. Self-registration is strictly locked to `role == 'student'` and `isPremium == false`.
 4. **Owner Integrity & Immutability**: User-owned records (`mock_tests`, `mock_test_attempts`, `bookmarks`, `purchases`) must set `userId`/`creatorUserId` to `request.auth.uid` on creation and cannot transfer ownership or modify `createdAt` on updates.
 5. **Temporal Integrity**: `createdAt` must equal `request.time` on document creation; `updatedAt` must equal `request.time` on creation and update.
-6. **Official Content Protection**: Only verified Administrators (`admins/{uid}` or verified `sobhadhanaraju1@gmail.com`) may publish or mutate official content (`apps`, `questions`, `current_affairs`, `posters`, `login_carousel_configs`, official `mock_tests`, `admins`).
+6. **Official Content Protection**: Only verified Administrators (`admins/{uid}` or verified `sobhadhanaraju1@gmail.com`) may publish or mutate official content (`apps`, `questions`, `current_affairs`, `posters`, `login_carousel_configs`, `content_versions`, official `mock_tests`, `admins`).
 7. **Terminal State Locking**: Submitted/completed `mock_test_attempts` and `purchases` cannot be mutated by non-admin users once finalized.
 8. **Immutable Audit Logs**: `audit_logs` are append-only for admins and deny all updates and deletes.
 9. **Zero-Cost Bounded List Queries**: All `allow list` rules explicitly evaluate `resource.data` against `request.auth.uid` or published status without `get()` or `exists()` lookups.
+10. **Live Content Version Integrity (`content_versions`)**: Only verified Admins can create, update, or delete live R2 bundle version manifests; versions must be monotonic (`>= existing().version`) on update, and students can only read `isActive == true` manifests.
 
 ## Phase 0: The "Dirty Dozen" Adversarial Payloads
 1. **Shadow Field Injection (Users)**: `{ uid, email, displayName, role: "student", isPremium: false, isVerified: true, createdAt: request.time, updatedAt: request.time }` -> Expected: `PERMISSION_DENIED` (`hasOnly` rejects ghost key `isVerified`).

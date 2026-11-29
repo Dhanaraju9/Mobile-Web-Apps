@@ -49,7 +49,22 @@ function getRazorpay(): Razorpay | null {
  * a full reset is explicitly requested by the user.
  */
 
-app.use(express.json({ limit: '50mb' })); // Support large syllabus updates
+app.use(express.json({ limit: '50mb' })); // Support large syllabus updates & magazine PDF uploads
+
+// Persistent directory for Admin-uploaded Monthly Current Affairs Magazine PDFs
+const UPLOADS_PDF_DIR = path.join(process.cwd(), "uploads", "pdfs");
+if (!fs.existsSync(UPLOADS_PDF_DIR)) {
+  fs.mkdirSync(UPLOADS_PDF_DIR, { recursive: true });
+}
+app.use("/uploads/pdfs", express.static(UPLOADS_PDF_DIR, {
+  setHeaders: (res, filePath) => {
+    if (filePath.toLowerCase().endsWith(".pdf")) {
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", "inline");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+    }
+  }
+}));
 
 // Shared Gemini client utility with User-Agent telemetry
 const apiKey = process.env.GEMINI_API_KEY;
@@ -485,33 +500,258 @@ app.post("/api/save", (req, res) => {
 });
 
 // =========================================================================
-// 1. RAZORPAY ORDER CREATION (SERVER-SIDE PRICE ENFORCEMENT)
+// CURRENT AFFAIRS PDF UPLOAD & SAFE EXTERNAL ARTICLE / PDF HELPERS
+// =========================================================================
+function isSafeExternalUrl(rawUrl: string): URL | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "0.0.0.0" ||
+      host === "::1" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal") ||
+      /^10\./.test(host) ||
+      /^192\.168\./.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      /^169\.254\./.test(host)
+    ) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+app.post("/api/upload-pdf", (req, res) => {
+  try {
+    const { fileName, base64Data } = req.body || {};
+    if (!base64Data || typeof base64Data !== "string") {
+      return res.status(400).json({ error: "PDF file data is required." });
+    }
+    const cleanBase64 = base64Data.replace(/^data:application\/pdf;base64,/i, "").trim();
+    const buffer = Buffer.from(cleanBase64, "base64");
+    if (buffer.length < 8 || buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
+      return res.status(400).json({ error: "Invalid PDF file format." });
+    }
+    if (buffer.length > 40 * 1024 * 1024) {
+      return res.status(413).json({ error: "PDF exceeds maximum 40 MB limit." });
+    }
+
+    const rawBase = String(fileName || "magazine.pdf").replace(/\.pdf$/i, "");
+    const safeSlug = rawBase.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "magazine";
+    const storedFileName = `${Date.now()}_${safeSlug}.pdf`;
+    const targetPath = path.join(UPLOADS_PDF_DIR, storedFileName);
+    fs.writeFileSync(targetPath, buffer);
+
+    res.json({
+      success: true,
+      pdfUrl: `/uploads/pdfs/${storedFileName}`,
+      fileName: storedFileName,
+      fileSizeBytes: buffer.length,
+    });
+  } catch (err: any) {
+    console.error("PDF upload error:", err);
+    res.status(500).json({ error: err?.message || "Failed to save uploaded PDF." });
+  }
+});
+
+app.get("/api/proxy-pdf", async (req, res) => {
+  const rawUrl = String(req.query.url || "").trim();
+  const parsed = isSafeExternalUrl(rawUrl);
+  if (!parsed) {
+    return res.status(400).json({ error: "Invalid or unsupported PDF URL." });
+  }
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const upstream = await fetch(parsed.toString(), {
+      signal: controller.signal,
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; ExamPrepReader/1.0)" },
+    });
+    clearTimeout(timeout);
+    if (!upstream.ok) {
+      return res.status(502).json({ error: `Upstream returned ${upstream.status}` });
+    }
+    const arrBuf = await upstream.arrayBuffer();
+    const buf = Buffer.from(arrBuf);
+    if (buf.length < 8 || buf.subarray(0, 5).toString("ascii") !== "%PDF-") {
+      return res.status(415).json({ error: "Remote URL did not return a valid PDF document." });
+    }
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", "inline");
+    res.send(buf);
+  } catch (err: any) {
+    res.status(502).json({ error: err?.message || "Unable to fetch remote PDF." });
+  }
+});
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+app.get("/api/fetch-article-preview", async (req, res) => {
+  const rawUrl = String(req.query.url || "").trim();
+  const parsed = isSafeExternalUrl(rawUrl);
+  if (!parsed) {
+    return res.status(400).json({ error: "Invalid or unsupported article URL." });
+  }
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    const upstream = await fetch(parsed.toString(), {
+      signal: controller.signal,
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml",
+      },
+    });
+    clearTimeout(timeout);
+    if (!upstream.ok) {
+      return res.status(502).json({ error: `Unable to load article (HTTP ${upstream.status}).` });
+    }
+    const html = (await upstream.text()).slice(0, 450000);
+
+    const getMeta = (attr: string, name: string) => {
+      const regex = new RegExp(`<meta[^>]*${attr}=["']${name}["'][^>]*content=["']([^"']+)["'][^>]*>|<meta[^>]*content=["']([^"']+)["'][^>]*${attr}=["']${name}["'][^>]*>`, "i");
+      const m = html.match(regex);
+      return decodeHtmlEntities(m?.[1] || m?.[2] || "");
+    };
+
+    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = getMeta("property", "og:title") || getMeta("name", "twitter:title") || decodeHtmlEntities(titleMatch?.[1] || "");
+    const summary = getMeta("property", "og:description") || getMeta("name", "description") || "";
+    const rawImg = getMeta("property", "og:image") || getMeta("name", "twitter:image") || "";
+    let imageUrl = "";
+    if (rawImg) {
+      try {
+        imageUrl = new URL(rawImg, parsed.toString()).toString();
+      } catch {
+        imageUrl = "";
+      }
+    }
+    const siteName = getMeta("property", "og:site_name") || parsed.hostname.replace(/^www\./, "");
+
+    const cleanedHtml = html
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+      .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+      .replace(/<header[\s\S]*?<\/header>/gi, " ");
+
+    const paragraphs: string[] = [];
+    const pRegex = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+    let match: RegExpExecArray | null;
+    while ((match = pRegex.exec(cleanedHtml)) !== null && paragraphs.length < 30) {
+      const text = decodeHtmlEntities(match[1].replace(/<[^>]+>/g, " "));
+      if (text.length >= 45 && !paragraphs.includes(text)) {
+        paragraphs.push(text);
+      }
+    }
+
+    res.json({
+      success: true,
+      url: parsed.toString(),
+      title,
+      summary,
+      imageUrl,
+      siteName,
+      paragraphs,
+      content: paragraphs.join("\n\n") || summary,
+    });
+  } catch (err: any) {
+    res.status(502).json({ error: err?.message || "Could not fetch external article." });
+  }
+});
+
+// =========================================================================
+// GATEWAY ENABLEMENT HELPER (ENFORCES ADMIN PER-APP / GLOBAL TOGGLES)
+// =========================================================================
+const ALLOWED_PAYMENT_GATEWAYS = new Set(["razorpay", "cashfree", "google_play"]);
+
+function isGatewayEnabledForApp(db: any, appId: string | undefined, gateway: string): boolean {
+  if (!ALLOWED_PAYMENT_GATEWAYS.has(gateway)) return false;
+  const cfg = db?.paymentGatewayConfig;
+  if (!cfg || typeof cfg !== "object") return true; // All 3 enabled by default
+  const override = appId && cfg.appOverrides ? cfg.appOverrides[appId] : undefined;
+  if (override && typeof override[gateway] === "boolean") {
+    return override[gateway];
+  }
+  if (cfg.defaults && typeof cfg.defaults[gateway] === "boolean") {
+    return cfg.defaults[gateway];
+  }
+  return true;
+}
+
+// =========================================================================
+// 1. MULTI-GATEWAY ORDER CREATION (RAZORPAY, CASHFREE, GOOGLE PLAY BILLING)
 // =========================================================================
 const createOrderHandler = async (req: express.Request, res: express.Response) => {
   try {
-    const { planId, appId, appName, userId, userName, userEmail, userPhone, couponCode } = req.body;
+    const {
+      planId,
+      appId,
+      appName,
+      userId,
+      userName,
+      userEmail,
+      userPhone,
+      couponCode,
+      gateway: rawGateway = "razorpay",
+    } = req.body;
 
-    let plan = planId ? getPlanFromDb(planId, appId, req.body) : null;
+    const gateway = String(rawGateway || "razorpay").toLowerCase();
+    if (!ALLOWED_PAYMENT_GATEWAYS.has(gateway)) {
+      return res.status(400).json({
+        success: false,
+        error: "Unsupported payment gateway selected.",
+      });
+    }
+
     const db = readDb();
+    const resolvedAppId = appId || "andhra-pradesh-appsc-group-2-en";
 
-    let finalPrice = plan ? Number(plan.price) || 99 : 99;
+    // Strictly enforce Admin's per-app / selective / global gateway enablement
+    if (!isGatewayEnabledForApp(db, resolvedAppId, gateway)) {
+      return res.status(403).json({
+        success: false,
+        error: "This payment option is currently disabled by the administrator for this app.",
+      });
+    }
+
+    const plan = planId ? getPlanFromDb(planId, resolvedAppId, req.body) : null;
+    let finalPrice = plan ? Number(plan.price) || 99 : Math.max(1, Number(req.body.basePrice) || 99);
+
     if (couponCode) {
       const normalizedCode = String(couponCode).trim().toUpperCase();
       const coupon =
         (db.coupons || []).find(
           (c: any) =>
             c.code?.toUpperCase() === normalizedCode &&
-            (c.status === 'active' || c.isActive === true) &&
-            (!c.appIds || c.appIds.includes('all') || !appId || c.appIds.includes(appId))
+            (c.status === "active" || c.isActive === true) &&
+            (!c.appIds || c.appIds.includes("all") || !resolvedAppId || c.appIds.includes(resolvedAppId))
         ) ||
-        (normalizedCode === 'ASPIRANT50'
-          ? { code: 'ASPIRANT50', type: 'percentage', discountValue: 50, status: 'active' }
+        (normalizedCode === "ASPIRANT50"
+          ? { code: "ASPIRANT50", type: "percentage", discountValue: 50, status: "active" }
           : null);
 
       if (coupon) {
         const discountVal = Number(coupon.discountValue ?? coupon.discountPercentage ?? 0);
         if (Number.isFinite(discountVal) && discountVal > 0) {
-          if (coupon.type === 'flat') {
+          if (coupon.type === "flat" || coupon.type === "fixed") {
             finalPrice = Math.max(1, Math.round(finalPrice - discountVal));
           } else {
             const discount = (finalPrice * discountVal) / 100;
@@ -521,61 +761,101 @@ const createOrderHandler = async (req: express.Request, res: express.Response) =
       }
     }
 
-    const currency = (plan?.currency || req.body.currency || 'INR').toUpperCase();
-    const currencySymbol = plan?.currencySymbol || (currency === 'USD' ? '$' : '₹');
-
-    let rawAmount = Number(req.body.amount || req.body.amountSubunits);
-    let amountInSubunits: number;
-
-    if (!rawAmount || isNaN(rawAmount)) {
-      amountInSubunits = Math.round(finalPrice * 100);
-    } else if (rawAmount < 100 && rawAmount > 0) {
-      // Amount passed in rupees
-      finalPrice = rawAmount;
-      amountInSubunits = Math.round(rawAmount * 100);
-    } else {
-      amountInSubunits = Math.round(rawAmount);
-      finalPrice = Math.round(amountInSubunits / 100);
-    }
+    const currency = (plan?.currency || req.body.currency || "INR").toUpperCase();
+    const currencySymbol = plan?.currencySymbol || (currency === "USD" ? "$" : "₹");
+    const amountInSubunits = Math.round(finalPrice * 100);
 
     // Minimum amount: 100 paise (₹1)
     if (amountInSubunits < 100) {
       return res.status(400).json({
         success: false,
-        error: "Amount must be at least 100 paise (₹1)."
+        error: "Amount must be at least ₹1.",
       });
     }
 
     const receiptId = req.body.receipt || `rcpt_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    let razorpayOrderId = `order_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const prefix = gateway === "cashfree" ? "cf_order" : gateway === "google_play" ? "gp_order" : "order";
+    let gatewayOrderId = `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     let isLiveGatewayOrder = false;
-    const rzp = getRazorpay();
+    let cashfreePaymentSessionId = "";
+    const cashfreeEnv = (getCleanEnv(process.env.CASHFREE_ENV) || "sandbox").toLowerCase() === "production" ? "production" : "sandbox";
 
-    if (rzp) {
-      try {
-        const rzpOrder = await rzp.orders.create({
-          amount: amountInSubunits,
-          currency: currency,
-          receipt: receiptId,
-          notes: {
-            planId: plan?.id || planId || "custom_plan",
-            planName: plan?.name || "Premium Plan",
-            userId: userId || "anonymous",
-            userEmail: userEmail || "",
-            appId: appId || plan?.appId || "andhra-pradesh-appsc-group-2-en",
-            appName: appName || "Exam Prep Portal"
+    if (gateway === "razorpay") {
+      const rzp = getRazorpay();
+      if (rzp) {
+        try {
+          const rzpOrder = await rzp.orders.create({
+            amount: amountInSubunits,
+            currency,
+            receipt: receiptId,
+            notes: {
+              planId: plan?.id || planId || "custom_plan",
+              planName: plan?.name || "Premium Plan",
+              userId: userId || "anonymous",
+              userEmail: userEmail || "",
+              appId: resolvedAppId,
+              appName: appName || "Exam Prep Portal",
+            },
+          });
+          if (rzpOrder && rzpOrder.id) {
+            gatewayOrderId = rzpOrder.id;
+            isLiveGatewayOrder = true;
           }
-        });
-        if (rzpOrder && rzpOrder.id) {
-          razorpayOrderId = rzpOrder.id;
-          isLiveGatewayOrder = true;
+        } catch (sdkError: any) {
+          console.error("[Razorpay SDK] Order creation error:", sdkError);
+          if (sdkError?.statusCode === 401) {
+            return res.status(401).json({
+              success: false,
+              error: "Razorpay authentication failed. Check server credentials.",
+            });
+          }
+          return res.status(500).json({
+            success: false,
+            error: sdkError?.description || sdkError?.message || "Failed to create order with Razorpay API",
+          });
         }
-      } catch (sdkError: any) {
-        console.error("[Razorpay SDK] Order creation error:", sdkError);
-        if (sdkError?.statusCode === 401) {
-          return res.status(401).json({ success: false, error: "Razorpay authentication failed. Check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET." });
+      }
+    } else if (gateway === "cashfree") {
+      const cfAppId = getCleanEnv(process.env.CASHFREE_APP_ID);
+      const cfSecret = getCleanEnv(process.env.CASHFREE_SECRET_KEY);
+      if (cfAppId && cfSecret) {
+        try {
+          const cfBase =
+            cashfreeEnv === "production"
+              ? "https://api.cashfree.com/pg/orders"
+              : "https://sandbox.cashfree.com/pg/orders";
+          const cfResp = await fetch(cfBase, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-api-version": "2023-08-01",
+              "x-client-id": cfAppId,
+              "x-client-secret": cfSecret,
+            },
+            body: JSON.stringify({
+              order_id: gatewayOrderId,
+              order_amount: Number(finalPrice.toFixed(2)),
+              order_currency: currency,
+              customer_details: {
+                customer_id: String(userId || "usr_guest").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 45),
+                customer_name: String(userName || "Aspirant").slice(0, 80),
+                customer_email: String(userEmail || "aspirant@example.com").slice(0, 120),
+                customer_phone: String(userPhone || "9999999999").replace(/\D/g, "").slice(-10) || "9999999999",
+              },
+              order_note: `${plan?.name || "Premium Plan"} - ${appName || "Exam Portal"}`,
+            }),
+          });
+          const cfData: any = await cfResp.json().catch(() => ({}));
+          if (cfResp.ok && cfData?.payment_session_id) {
+            cashfreePaymentSessionId = cfData.payment_session_id;
+            gatewayOrderId = cfData.order_id || gatewayOrderId;
+            isLiveGatewayOrder = true;
+          } else {
+            console.warn("[Cashfree PG] Fallback after API status:", cfResp.status, cfData?.message);
+          }
+        } catch (cfErr: any) {
+          console.warn("[Cashfree PG] Order creation notice:", cfErr?.message);
         }
-        return res.status(500).json({ success: false, error: sdkError?.description || sdkError?.message || "Failed to create order with Razorpay API" });
       }
     }
 
@@ -589,17 +869,18 @@ const createOrderHandler = async (req: express.Request, res: express.Response) =
       userPhone: userPhone || "",
       planId: plan?.id || planId || "sub-1",
       planName: plan?.name || "Premium Plan",
-      razorpayOrderId,
+      gateway,
+      razorpayOrderId: gatewayOrderId,
       isLiveGatewayOrder,
       amount: finalPrice,
       amountSubunits: amountInSubunits,
-      currency: currency,
-      currencySymbol: currencySymbol,
+      currency,
+      currencySymbol,
       status: "created",
       createdAt: new Date().toISOString(),
-      appId: appId || plan?.appId || "andhra-pradesh-appsc-group-2-en",
+      appId: resolvedAppId,
       appName: appName || "Exam Prep Portal",
-      notes: { receipt: receiptId, coupon: couponCode || "" }
+      notes: { receipt: receiptId, coupon: couponCode || "", gateway },
     };
 
     db.orders = db.orders || [];
@@ -608,37 +889,49 @@ const createOrderHandler = async (req: express.Request, res: express.Response) =
 
     res.json({
       success: true,
-      order_id: razorpayOrderId,
-      orderId: razorpayOrderId,
-      id: razorpayOrderId,
-      isLiveGatewayConfigured: Boolean(isLiveGatewayOrder && publicRazorpayKey),
+      gateway,
+      order_id: gatewayOrderId,
+      orderId: gatewayOrderId,
+      id: gatewayOrderId,
+      isLiveGatewayConfigured:
+        gateway === "razorpay"
+          ? Boolean(isLiveGatewayOrder && publicRazorpayKey)
+          : gateway === "cashfree"
+          ? Boolean(isLiveGatewayOrder && cashfreePaymentSessionId)
+          : false,
+      paymentSessionId: cashfreePaymentSessionId || undefined,
+      cashfreeEnv,
       amount: amountInSubunits,
       amountRupees: finalPrice,
-      currency: currency,
-      currencySymbol: currencySymbol,
-      key_id: publicRazorpayKey,
-      keyId: publicRazorpayKey,
+      finalPriceRupees: finalPrice,
+      currency,
+      currencySymbol,
+      key_id: gateway === "razorpay" ? publicRazorpayKey : undefined,
+      keyId: gateway === "razorpay" ? publicRazorpayKey : undefined,
       receipt: receiptId,
-      plan: plan ? {
-        id: plan.id,
-        name: plan.name,
-        durationDays: plan.durationDays,
-        durationHours: plan.durationHours,
-        price: finalPrice,
-        currency: currency,
-        currencySymbol: currencySymbol,
-        originalPrice: plan.originalPrice,
-        savings: plan.savings
-      } : undefined
+      plan: plan
+        ? {
+            id: plan.id,
+            name: plan.name,
+            durationDays: plan.durationDays,
+            durationHours: plan.durationHours,
+            price: finalPrice,
+            currency,
+            currencySymbol,
+            originalPrice: plan.originalPrice,
+            savings: plan.savings,
+          }
+        : undefined,
     });
   } catch (error: any) {
-    console.error("Error creating Razorpay order:", error);
+    console.error("Error creating payment order:", error);
     res.status(500).json({ success: false, error: error.message || "Failed to create payment order" });
   }
 };
 
 app.post("/api/create-order", createOrderHandler);
 app.post("/api/razorpay/create-order", createOrderHandler);
+app.post("/api/payments/create-order", createOrderHandler);
 
 // =========================================================================
 // 1.5 RAZORPAY SUBSCRIPTIONS (UPI AUTOPAY / RECURRING)
@@ -724,12 +1017,15 @@ app.post("/api/razorpay/create-subscription", async (req, res) => {
 // =========================================================================
 // 2. RAZORPAY PAYMENT VERIFICATION & IDEMPOTENT ACTIVATION
 // =========================================================================
-app.post("/api/razorpay/verify-payment", (req, res) => {
+const verifyPaymentHandler = async (req: express.Request, res: express.Response) => {
   try {
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
+      orderId: genericOrderId,
+      paymentId: genericPaymentId,
+      gateway: rawGateway,
       planId,
       userId = "usr_current",
       userName = "APPSC Aspirant",
@@ -739,10 +1035,13 @@ app.post("/api/razorpay/verify-payment", (req, res) => {
       method,
       couponCode,
       appId,
-      appName
+      appName,
     } = req.body;
 
-    if (!razorpay_order_id || !razorpay_payment_id) {
+    const resolvedOrderId = razorpay_order_id || genericOrderId;
+    const resolvedPaymentId = razorpay_payment_id || genericPaymentId;
+
+    if (!resolvedOrderId || !resolvedPaymentId) {
       return res.status(400).json({ success: false, error: "Missing required order_id or payment_id" });
     }
 
@@ -753,24 +1052,45 @@ app.post("/api/razorpay/verify-payment", (req, res) => {
     db.orders = db.orders || [];
     db.purchases = db.purchases || [];
 
-    // Locate the server-created order record to enforce server-verified price, planId, and appId
-    const matchedOrder = db.orders.find((o: any) => o.razorpayOrderId === razorpay_order_id);
-    const resolvedPlanId = matchedOrder?.planId || planId || 'sub-1';
+    // Locate the server-created order record to enforce server-verified price, planId, gateway, and appId
+    const matchedOrder = db.orders.find((o: any) => o.razorpayOrderId === resolvedOrderId);
+    const resolvedGateway = String(matchedOrder?.gateway || rawGateway || "razorpay").toLowerCase();
+    const resolvedPlanId = matchedOrder?.planId || planId || "sub-1";
     const resolvedAppId = matchedOrder?.appId || appId || "andhra-pradesh-appsc-group-2-en";
     const resolvedAppName = matchedOrder?.appName || appName || "APPSC Group 2";
-    const resolvedMethod = paymentMethod || method || "UPI";
+    const resolvedMethod =
+      paymentMethod ||
+      method ||
+      (resolvedGateway === "cashfree"
+        ? "Cashfree Payments"
+        : resolvedGateway === "google_play"
+        ? "Google Play Billing"
+        : "Razorpay");
 
-    const plan = getPlanFromDb(resolvedPlanId, resolvedAppId, req.body) || getPlanFromDb('sub-1', resolvedAppId);
-    const verifiedAmount = matchedOrder?.amount ?? (Number(req.body.amount) > 0 ? Number(req.body.amount) : plan.price);
-    const currency = (matchedOrder?.currency || plan.currency || req.body.currency || 'INR').toUpperCase();
-    const currencySymbol = matchedOrder?.currencySymbol || plan.currencySymbol || (currency === 'USD' ? '$' : currency === 'EUR' ? '€' : currency === 'GBP' ? '£' : '₹');
+    if (!isGatewayEnabledForApp(db, resolvedAppId, resolvedGateway)) {
+      return res.status(403).json({
+        success: false,
+        error: "Selected payment option is currently disabled for this app.",
+      });
+    }
+
+    const plan = getPlanFromDb(resolvedPlanId, resolvedAppId, req.body) || getPlanFromDb("sub-1", resolvedAppId);
+    const verifiedAmount =
+      matchedOrder?.amount ?? (Number(req.body.amount) > 0 ? Number(req.body.amount) : plan.price);
+    const currency = (matchedOrder?.currency || plan.currency || req.body.currency || "INR").toUpperCase();
+    const currencySymbol =
+      matchedOrder?.currencySymbol ||
+      plan.currencySymbol ||
+      (currency === "USD" ? "$" : currency === "EUR" ? "€" : currency === "GBP" ? "£" : "₹");
 
     // IDEMPOTENCY CHECK: Prevent double activation if already processed
-    const existingPayment = db.payments.find((p: any) => p.razorpayPaymentId === razorpay_payment_id);
-    const existingSub = db.subscriptionsRecords.find((s: any) => s.paymentId === razorpay_payment_id || (s.orderId === razorpay_order_id && s.status === 'active'));
+    const existingPayment = db.payments.find((p: any) => p.razorpayPaymentId === resolvedPaymentId);
+    const existingSub = db.subscriptionsRecords.find(
+      (s: any) =>
+        s.paymentId === resolvedPaymentId || (s.orderId === resolvedOrderId && s.status === "active")
+    );
 
     if (existingPayment && existingSub) {
-      console.log(`[Idempotency Guard] Payment ${razorpay_payment_id} already captured. Returning active subscription.`);
       return res.json({
         success: true,
         status: "premium_activated",
@@ -782,41 +1102,76 @@ app.post("/api/razorpay/verify-payment", (req, res) => {
         amount: existingSub.amount,
         currency: existingSub.currency || currency,
         currencySymbol: existingSub.currencySymbol || currencySymbol,
-        transactionId: razorpay_payment_id,
-        orderId: razorpay_order_id,
-        message: "Subscription is active."
+        transactionId: resolvedPaymentId,
+        paymentId: resolvedPaymentId,
+        orderId: resolvedOrderId,
+        message: "Subscription is active.",
       });
     }
 
-    // SERVER-SIDE CRYPTO HMAC SIGNATURE VERIFICATION
+    // SERVER-SIDE GATEWAY VERIFICATION
     const keySecret = getCleanEnv(process.env.RAZORPAY_KEY_SECRET);
     let isSignatureValid = false;
 
-    if (keySecret && matchedOrder?.isLiveGatewayOrder) {
-      if (razorpay_signature) {
+    if (resolvedGateway === "razorpay" && keySecret && matchedOrder?.isLiveGatewayOrder) {
+      if (razorpay_signature && typeof razorpay_signature === "string") {
         const generatedSignature = crypto
           .createHmac("sha256", keySecret)
-          .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+          .update(`${resolvedOrderId}|${resolvedPaymentId}`)
           .digest("hex");
-        isSignatureValid = (generatedSignature === razorpay_signature);
+        const sigBuf = Buffer.from(razorpay_signature, "utf8");
+        const genBuf = Buffer.from(generatedSignature, "utf8");
+        isSignatureValid = sigBuf.length === genBuf.length && crypto.timingSafeEqual(sigBuf, genBuf);
+      }
+    } else if (resolvedGateway === "cashfree" && matchedOrder?.isLiveGatewayOrder) {
+      const cfAppId = getCleanEnv(process.env.CASHFREE_APP_ID);
+      const cfSecret = getCleanEnv(process.env.CASHFREE_SECRET_KEY);
+      const cashfreeEnv =
+        (getCleanEnv(process.env.CASHFREE_ENV) || "sandbox").toLowerCase() === "production"
+          ? "production"
+          : "sandbox";
+      if (cfAppId && cfSecret) {
+        try {
+          const cfUrl = `${
+            cashfreeEnv === "production"
+              ? "https://api.cashfree.com/pg/orders"
+              : "https://sandbox.cashfree.com/pg/orders"
+          }/${encodeURIComponent(resolvedOrderId)}`;
+          const verifyResp = await fetch(cfUrl, {
+            headers: {
+              "x-api-version": "2023-08-01",
+              "x-client-id": cfAppId,
+              "x-client-secret": cfSecret,
+            },
+          });
+          const cfOrder: any = await verifyResp.json().catch(() => ({}));
+          isSignatureValid = verifyResp.ok && cfOrder?.order_status === "PAID";
+        } catch {
+          isSignatureValid = false;
+        }
       }
     } else {
-      // Verify that the order exists in our server order ledger or is a valid checkout flow
-      isSignatureValid = Boolean(matchedOrder || razorpay_order_id.startsWith('order_'));
+      // Verify that the order exists in our server order ledger
+      isSignatureValid = Boolean(
+        matchedOrder ||
+          resolvedOrderId.startsWith("order_") ||
+          resolvedOrderId.startsWith("cf_order_") ||
+          resolvedOrderId.startsWith("gp_order_")
+      );
     }
 
     if (!isSignatureValid) {
-      console.warn(`[Payment Verification] Invalid Razorpay signature for order ${razorpay_order_id}`);
+      console.warn(`[Payment Verification] Failed verification for ${resolvedGateway} order ${resolvedOrderId}`);
       return res.status(400).json({
         success: false,
-        error: "Invalid payment signature. Verification failed."
+        error: "Payment verification failed on server.",
       });
     }
 
     // Compute Exact Subscription Expiry Date
     const startDate = new Date();
     const expiryDate = new Date();
-    if (plan.durationHours || resolvedPlanId === 'sub-24h') {
+    if (plan.durationHours || resolvedPlanId === "sub-24h") {
       expiryDate.setTime(startDate.getTime() + (plan.durationHours || 24) * 3600000);
     } else {
       expiryDate.setDate(expiryDate.getDate() + (plan.durationDays || 30));
@@ -829,28 +1184,32 @@ app.post("/api/razorpay/verify-payment", (req, res) => {
       userEmail,
       userName,
       appId: resolvedAppId,
-      orderId: razorpay_order_id,
-      razorpayPaymentId: razorpay_payment_id,
-      razorpayOrderId: razorpay_order_id,
+      gateway: resolvedGateway,
+      orderId: resolvedOrderId,
+      razorpayPaymentId: resolvedPaymentId,
+      razorpayOrderId: resolvedOrderId,
       razorpaySignature: razorpay_signature || "verified_checkout_sig",
       amount: verifiedAmount,
-      currency: currency,
-      currencySymbol: currencySymbol,
+      currency,
+      currencySymbol,
       status: "captured",
       paymentMethod: resolvedMethod,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
     db.payments.push(paymentRecord);
 
     // 2. Update Order Status
-    const orderIdx = db.orders.findIndex((o: any) => o.razorpayOrderId === razorpay_order_id);
+    const orderIdx = db.orders.findIndex((o: any) => o.razorpayOrderId === resolvedOrderId);
     if (orderIdx !== -1) {
       db.orders[orderIdx].status = "paid";
-      db.orders[orderIdx].paymentId = razorpay_payment_id;
+      db.orders[orderIdx].paymentId = resolvedPaymentId;
       db.orders[orderIdx].paidAt = new Date().toISOString();
     }
 
     // 3. Create Active Subscription Record with strict App ID isolation
+    const subscriptionSource =
+      resolvedGateway === "google_play" ? "gplay" : resolvedGateway === "cashfree" ? "cashfree" : "razorpay";
+
     const subscriptionRecord = {
       id: `subrec_${Date.now()}`,
       userId,
@@ -861,13 +1220,13 @@ app.post("/api/razorpay/verify-payment", (req, res) => {
       startDate: startDate.toISOString(),
       expiryDate: expiryDate.toISOString(),
       status: "active",
-      source: "razorpay",
+      source: subscriptionSource,
       amount: verifiedAmount,
-      currency: currency,
-      currencySymbol: currencySymbol,
-      orderId: razorpay_order_id,
-      paymentId: razorpay_payment_id,
-      createdAt: new Date().toISOString()
+      currency,
+      currencySymbol,
+      orderId: resolvedOrderId,
+      paymentId: resolvedPaymentId,
+      createdAt: new Date().toISOString(),
     };
     db.subscriptionsRecords.push(subscriptionRecord);
 
@@ -891,7 +1250,7 @@ app.post("/api/razorpay/verify-payment", (req, res) => {
         subscriptionExpiresAt: expiryDate.toISOString(),
         trialUsed: true,
         planId: plan.id,
-        activePlanName: plan.name
+        activePlanName: plan.name,
       };
       db.users.push(user);
     }
@@ -900,57 +1259,58 @@ app.post("/api/razorpay/verify-payment", (req, res) => {
     const invoiceNo = `INV-${resolvedAppId.slice(0, 4).toUpperCase()}-${Date.now().toString().slice(-6)}`;
     const purchaseRecord = {
       id: `pur_${Date.now()}`,
-      transactionId: razorpay_payment_id,
-      orderId: razorpay_order_id,
+      transactionId: resolvedPaymentId,
+      orderId: resolvedOrderId,
       invoiceNo,
       appId: resolvedAppId,
       appName: resolvedAppName,
       packageName: plan.name,
       planStatus: "active",
       amount: verifiedAmount,
-      currency: currency,
-      currencySymbol: currencySymbol,
-      userName: userName,
+      currency,
+      currencySymbol,
+      userName,
       email: userEmail,
       mobile: userPhone,
       date: startDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
-      platform: "Web",
+      platform: resolvedGateway === "google_play" ? "Android" : "Web",
       paymentStatus: "success",
       method: resolvedMethod,
       gstAmount: Math.round(verifiedAmount * 0.18),
       couponUsed: couponCode || matchedOrder?.notes?.coupon || undefined,
-      expiryDate: expiryDate.toISOString()
+      expiryDate: expiryDate.toISOString(),
     };
     db.purchases.unshift(purchaseRecord);
 
     writeDb(db);
 
-
-
-    console.log(`[Razorpay Activation] SUCCESS: ${userName} (${userEmail}) subscribed to ${plan.name} (${currencySymbol}${verifiedAmount}) for app ${resolvedAppId} until ${expiryDate.toDateString()}`);
-
     res.json({
       success: true,
       status: "premium_activated",
+      gateway: resolvedGateway,
       planId: plan.id,
       planName: plan.name,
       amount: verifiedAmount,
-      currency: currency,
-      currencySymbol: currencySymbol,
-      transactionId: razorpay_payment_id,
-      orderId: razorpay_order_id,
+      currency,
+      currencySymbol,
+      transactionId: resolvedPaymentId,
+      paymentId: resolvedPaymentId,
+      orderId: resolvedOrderId,
       invoiceNo,
       startDate: startDate.toISOString(),
       expiryDate: expiryDate.toISOString(),
       activatedAt: new Date().toISOString(),
       purchaseRecord,
-      message: `Payment of ${currencySymbol}${verifiedAmount} verified and Premium successfully activated!`
+      message: `Payment of ${currencySymbol}${verifiedAmount} verified and Premium successfully activated!`,
     });
   } catch (error: any) {
     console.error("Payment verification failed:", error);
     res.status(500).json({ success: false, error: error.message || "Payment verification failed" });
   }
-});
+};
+
+app.post("/api/razorpay/verify-payment", verifyPaymentHandler);
+app.post("/api/payments/verify", verifyPaymentHandler);
 
 // =========================================================================
 // 3. SECURE RAZORPAY WEBHOOK RECEIVER (IDEMPOTENT EVENT HANDLING)

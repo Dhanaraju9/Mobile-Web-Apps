@@ -2,6 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { AppState, AppConfig, Question, Poster, SubscriptionPackage, CouponCode, NotificationItem, Subject, Unit, Topic, CurrentAffairsItem, ImportBatch, AuditLog } from '../types';
 import { defaultCuratedPosters } from '../lib/defaultData';
 import { SupportConfig, DEFAULT_SUPPORT_CONFIG, getStoredSupportConfig, saveSupportConfig } from './SupportCenterModal';
+import { CloudflareR2SyncCard } from './admin/CloudflareR2SyncCard';
+import AdminCurrentAffairsStudio from './AdminCurrentAffairsStudio';
+import AdminPaymentGatewaysPanel from './AdminPaymentGatewaysPanel';
 import { 
   ShieldCheck, 
   Plus, 
@@ -70,7 +73,7 @@ import { useMcqFontSize } from '../lib/mcqFontStore';
 import AdminTheoryEditorModal from './AdminTheoryEditorModal';
 import { mergeExamNetworkWithExistingDb } from '../lib/allIndiaExamRegistry';
 import { McqFontControls } from './McqFontControls';
-import { LANGUAGES, LanguageOption, LanguageCode, TRANSLATIONS, getTranslation, isRTL } from '../lib/i18n';
+import { LANGUAGES } from '../lib/i18n';
 import { AdminMockTestManager } from './AdminMockTestManager';
 import FileUploadStatusModal from './FileUploadStatusModal';
 import FileDeleteConfirmModal from './FileDeleteConfirmModal';
@@ -226,26 +229,22 @@ export default function AdminPanel({
   const [selectedAppId, setSelectedAppId] = useState<string>(activeApp.id);
   const selectedAdminApp = state.apps.find(a => a.id === selectedAppId) || activeApp;
 
-  const [activeTab, setActiveTab] = useState<'content' | 'syllabus' | 'coupons' | 'subscriptions' | 'posters' | 'notifications' | 'current-affairs' | 'revenue' | 'reports' | 'dashboard' | 'app-settings' | 'mock-tests' | 'app-network' | 'translations' | 'support-settings' | 'carousel-transitions'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'content' | 'syllabus' | 'coupons' | 'subscriptions' | 'payment-gateways' | 'posters' | 'notifications' | 'current-affairs' | 'revenue' | 'reports' | 'dashboard' | 'app-settings' | 'mock-tests' | 'app-network' | 'support-settings' | 'carousel-transitions'>('dashboard');
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   // Support & Contact Details Admin State
   const [supportForm, setSupportForm] = useState<SupportConfig>(getStoredSupportConfig);
   const [isRestoreConfirmOpen, setIsRestoreConfirmOpen] = useState(false);
 
-  // App Network & Multilingual Localization Admin State
+  // App Network Admin State
   const [appNetworkSearch, setAppNetworkSearch] = useState('');
-  const [translationAdminLang, setTranslationAdminLang] = useState<LanguageCode>('te');
-  const [translationSearch, setTranslationSearch] = useState('');
-  const [translationZone, setTranslationZone] = useState<string>('All');
-  const [languageStatusOverrides, setLanguageStatusOverrides] = useState<Record<string, 'Published' | 'In Review' | 'Draft'>>({});
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [couponSearch, setCouponSearch] = useState('');
   const [posterSearch, setPosterSearch] = useState('');
   const [caSearch, setCaSearch] = useState('');
-  const [searchField, setSearchField] = useState<'mobile' | 'email' | 'transactionId' | 'orderId' | 'packageName' | 'paymentStatus' | 'platform'>('mobile');
+  const [searchField, setSearchField] = useState<'email' | 'transactionId' | 'orderId' | 'packageName' | 'paymentStatus' | 'platform'>('email');
   const [filterExam, setFilterExam] = useState('all');
   const [filterPlanStatus, setFilterPlanStatus] = useState('all');
   const [filterDate, setFilterDate] = useState('');
@@ -341,8 +340,8 @@ export default function AdminPanel({
       items: [
         { id: 'app-settings', label: 'App Configuration', icon: Smartphone, adminOnly: true },
         { id: 'app-network', label: 'App Network Switcher', icon: Globe, adminOnly: true, count: state.apps.length },
-        { id: 'translations', label: '22 Languages Localization', icon: FileText, adminOnly: true, count: LANGUAGES.length },
         { id: 'subscriptions', label: 'Subscription Plans', icon: CreditCard, adminOnly: true, count: state.subscriptions.length },
+        { id: 'payment-gateways', label: 'Payment Gateways', icon: Wallet, adminOnly: true, count: 3 },
         { id: 'carousel-transitions', label: 'Login Carousel Studio', icon: Sparkles, adminOnly: true },
         { id: 'support-settings', label: 'Support & Contact Details', icon: HelpCircle, adminOnly: true },
       ]
@@ -1032,7 +1031,7 @@ export default function AdminPanel({
   const handleManualGrantSubscription = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!grantUserIdentifier.trim()) {
-      alert('Please enter user Mobile Number or Gmail ID.');
+      alert('Please enter user Email / Gmail ID.');
       return;
     }
     const targetApp = state.apps.find(a => a.id === grantTargetAppId) || selectedAdminApp;
@@ -1051,9 +1050,9 @@ export default function AdminPanel({
       planStatus: 'active' as const,
       amount: selectedPkg.price || 999,
       currencySymbol: selectedPkg.currencySymbol || '₹',
-      userName: grantUserIdentifier.trim().includes('@') ? grantUserIdentifier.split('@')[0] : 'Elite Student',
-      email: grantUserIdentifier.trim().includes('@') ? grantUserIdentifier.trim() : 'student@example.com',
-      mobile: grantUserIdentifier.trim().includes('@') ? '0000000000' : grantUserIdentifier.trim(),
+      userName: grantUserIdentifier.trim().includes('@') ? grantUserIdentifier.trim().split('@')[0] : grantUserIdentifier.trim(),
+      email: grantUserIdentifier.trim(),
+      mobile: '',
       date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       platform: 'Web' as const,
       paymentStatus: 'success' as const,
@@ -3133,7 +3132,6 @@ export default function AdminPanel({
 
       return {
         ...base,
-        'Mobile': p.mobile,
         'Email': p.email,
         'Platform': p.platform
       };
@@ -3670,7 +3668,6 @@ export default function AdminPanel({
                       onChange={(e) => setSearchField(e.target.value as any)}
                       className="absolute right-2 top-2 bottom-2 px-3 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-800 uppercase tracking-wider outline-none cursor-pointer"
                     >
-                      <option value="mobile">Mobile</option>
                       <option value="email">Email</option>
                       <option value="transactionId">Txn ID</option>
                       <option value="orderId">Order ID</option>
@@ -5433,9 +5430,32 @@ export default function AdminPanel({
             );
           })()}
 
+          {/* TAB: PAYMENT GATEWAYS CONTROL (RAZORPAY, CASHFREE, GOOGLE PLAY BILLING) */}
+          {activeTab === 'payment-gateways' && (
+            <AdminPaymentGatewaysPanel state={state} onSaveState={onSaveState} />
+          )}
+
           {/* TAB 4: SUBSCRIPTION MANAGEMENT */}
           {activeTab === 'subscriptions' && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                    <Wallet className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-white">Payment Gateways (Razorpay · Cashfree · Google Play)</h4>
+                    <p className="text-xs text-slate-400">Enable or disable payment options for all apps, selective apps, or a single app.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('payment-gateways')}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  Manage Payment Gateways
+                </button>
+              </div>
               <div className="bg-white text-slate-900 p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                   <div className="flex items-center gap-3">
@@ -6091,214 +6111,11 @@ export default function AdminPanel({
           )}
 
           {/* TAB 7: CURRENT AFFAIRS MANAGEMENT */}
-          {activeTab === 'current-affairs' && (() => {
-            const filteredCa = (state.currentAffairs || []).filter(item => 
-              !caSearch || 
-              item.title.toLowerCase().includes(caSearch.toLowerCase()) || 
-              (item.summary && item.summary.toLowerCase().includes(caSearch.toLowerCase())) || 
-              (item.category && item.category.toLowerCase().includes(caSearch.toLowerCase()))
-            );
-
-            return (
-              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <div className="bg-white text-slate-900 p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="p-3 bg-indigo-50 rounded-2xl">
-                        <Globe className="w-6 h-6 text-indigo-600" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-black text-slate-900">Current Affairs Studio</h3>
-                        <p className="text-xs text-slate-500 font-medium">Manage news capsules and daily exam notes across your network.</p>
-                      </div>
-                    </div>
-                    {editingCa && (
-                      <button 
-                        onClick={() => { setEditingCa(null); setCaTitle(''); setCaContent(''); setCaSummary(''); }}
-                        className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer"
-                      >
-                        <X className="w-4 h-4" /> Cancel Edit
-                      </button>
-                    )}
-                  </div>
-
-                  <form onSubmit={handleSaveCurrentAffairs} className="space-y-6">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      <div className="space-y-4">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Article Headline *</label>
-                          <input 
-                            type="text" 
-                            value={caTitle} 
-                            onChange={(e) => setCaTitle(e.target.value)}
-                            placeholder="e.g. India's G20 Presidency Achievements"
-                            className="w-full p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
-                            required
-                          />
-                        </div>
-                        
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Language</label>
-                            <select value={caLanguage} onChange={(e) => setCaLanguage(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer">
-                              <option value="en" className="text-slate-900 bg-white">English</option>
-                              <option value="hi" className="text-slate-900 bg-white">Hindi</option>
-                              <option value="te" className="text-slate-900 bg-white">Telugu</option>
-                              <option value="ur" className="text-slate-900 bg-white">Urdu</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Category</label>
-                            <select value={caCategory} onChange={(e) => setCaCategory(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer">
-                              <option value="National" className="text-slate-900 bg-white">National</option>
-                              <option value="International" className="text-slate-900 bg-white">International</option>
-                              <option value="State" className="text-slate-900 bg-white">State Specific</option>
-                              <option value="Economy" className="text-slate-900 bg-white">Economy</option>
-                              <option value="Science" className="text-slate-900 bg-white">Science & Tech</option>
-                              <option value="Sports" className="text-slate-900 bg-white">Sports</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Short Summary</label>
-                          <textarea 
-                            rows={2} 
-                            value={caSummary} 
-                            onChange={(e) => setCaSummary(e.target.value)}
-                            placeholder="Brief 1-2 sentence overview..."
-                            className="w-full p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        <AppTargetingSelector 
-                          apps={state.apps}
-                          selectedIds={selectedTargetAppIds}
-                          onToggle={toggleAppSelection}
-                          onSelectAll={selectAllApps}
-                          onClear={clearAppSelection}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Detailed Content (Markdown Supported)</label>
-                        <textarea 
-                          rows={8} 
-                          value={caContent} 
-                          onChange={(e) => setCaContent(e.target.value)}
-                          placeholder="Explain the event in detail..."
-                          className="w-full p-4 bg-slate-50 border border-slate-300 rounded-2xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none leading-relaxed"
-                          required
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Activation Date</label>
-                          <input type="datetime-local" value={caStartDate} onChange={(e) => setCaStartDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Expiry Date (Optional)</label>
-                          <input type="datetime-local" value={caEndDate} onChange={(e) => setCaEndDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Initial Status</label>
-                          <select value={caStatus} onChange={(e) => setCaStatus(e.target.value as any)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer">
-                            <option value="draft" className="text-slate-900 bg-white">Draft</option>
-                            <option value="scheduled" className="text-slate-900 bg-white">Scheduled</option>
-                            <option value="published" className="text-slate-900 bg-white">Active / Published</option>
-                            <option value="disabled" className="text-slate-900 bg-white">Disabled</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-4 gap-3">
-                      <button 
-                        type="button" 
-                        onClick={() => {
-                          const sample = JSON.stringify([{
-                            title: "Sample News",
-                            language: "en",
-                            category: "National",
-                            summary: "Short summary",
-                            content: "Detailed content",
-                            status: "scheduled",
-                            startDate: new Date().toISOString()
-                          }], null, 2);
-                          setJsonInputText(sample);
-                          setUploadMode('bulk');
-                          setActiveTab('content');
-                        }}
-                        className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer"
-                      >
-                        <FileJson className="w-4 h-4" /> Import via JSON
-                      </button>
-                      <button 
-                        type="submit"
-                        className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 cursor-pointer"
-                      >
-                        <Save className="w-4 h-4" /> {editingCa ? 'Update News' : 'Publish News Article'}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h4 className="text-xs font-black text-slate-200 uppercase tracking-widest">Recent Publications ({filteredCa.length})</h4>
-                    <div className="relative flex-1 max-w-xs">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                      <input 
-                        type="text" 
-                        placeholder="Search current affairs..." 
-                        value={caSearch} 
-                        onChange={(e) => setCaSearch(e.target.value)} 
-                        className="w-full pl-10 pr-4 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 shadow-2xs" 
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4">
-                    {filteredCa.map(item => (
-                      <div key={item.id} className="bg-slate-900 border border-slate-800 p-5 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                        <div className="space-y-1.5 flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
-                              item.status === 'published' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 
-                              item.status === 'scheduled' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-slate-800 text-slate-400'
-                            }`}>
-                              {item.status}
-                            </span>
-                            <span className="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded text-[9px] font-black uppercase">{item.category}</span>
-                            <span className="text-xs text-slate-400 font-bold ml-2">Targeting {item.appIds?.length || 0} apps</span>
-                          </div>
-                          <h4 className="text-sm font-bold text-white truncate">{item.title}</h4>
-                          <p className="text-xs text-slate-300 font-medium line-clamp-1">{item.summary || item.content.slice(0, 100)}</p>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button onClick={() => handleEditCa(item)} className="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition-all cursor-pointer">
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => handleDeleteCa(item.id, item.title)} className="p-2.5 bg-rose-900/20 hover:bg-rose-900/40 text-rose-400 rounded-xl transition-all cursor-pointer">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                    {filteredCa.length === 0 && (
-                      <div className="p-12 text-center text-slate-400 text-xs italic bg-slate-900/30 rounded-3xl border border-dashed border-slate-800 font-bold">
-                        {caSearch ? 'No current affairs articles matched your search.' : 'No current affairs articles found.'}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
+          {activeTab === 'current-affairs' && (
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+              <AdminCurrentAffairsStudio state={state} onSaveState={onSaveState} />
+            </div>
+          )}
 
           {/* TAB: MOCK TESTS MANAGER */}
           {activeTab === 'mock-tests' && (
@@ -6743,6 +6560,12 @@ export default function AdminPanel({
                   </motion.div>
                 </div>
               )}
+
+              <CloudflareR2SyncCard
+                appId={selectedAdminApp.id}
+                appName={selectedAdminApp.name}
+                questions={state.questions}
+              />
             </div>
           )}
 
@@ -6794,7 +6617,7 @@ export default function AdminPanel({
                     </div>
                     <div>
                       <h4 className="text-sm font-black text-slate-900">Allot Premium Subscription Manually</h4>
-                      <p className="text-xs text-slate-500">Grant Elite access instantly by entering aspirant's Mobile Number or Gmail ID.</p>
+                      <p className="text-xs text-slate-500">Grant Elite access instantly by entering aspirant's Email / Gmail ID.</p>
                     </div>
                   </div>
 
@@ -6807,11 +6630,11 @@ export default function AdminPanel({
                   <form onSubmit={handleManualGrantSubscription} className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                     <div>
                       <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1.5">
-                        User Mobile Number or Gmail ID *
+                        User Email / Gmail ID *
                       </label>
                       <input
-                        type="text"
-                        placeholder="e.g. 9876543210 or user@gmail.com"
+                        type="email"
+                        placeholder="e.g. user@gmail.com"
                         value={grantUserIdentifier}
                         onChange={(e) => setGrantUserIdentifier(e.target.value)}
                         className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none"
@@ -7157,260 +6980,6 @@ export default function AdminPanel({
                   </div>
                 </div>
               </div>
-            </div>
-          )}
-
-          {/* TAB 12: ALL 22 OFFICIAL INDIAN LANGUAGES & LOCALIZATION MANAGEMENT */}
-          {activeTab === 'translations' && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              {/* Header Overview Banner */}
-              <div className="bg-gradient-to-r from-orange-950 via-slate-900 to-indigo-950 p-6 sm:p-8 rounded-3xl text-white shadow-xl border border-orange-800/40 relative overflow-hidden">
-                <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-500/20 text-orange-300 border border-orange-400/30">
-                        Eighth Schedule of the Constitution of India
-                      </span>
-                      <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                        22 Languages + English Base
-                      </span>
-                    </div>
-                    <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                      Multilingual Localization Engine & Key Governance
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-                      Comprehensive localization infrastructure supporting all 22 official constitutional languages.
-                      Interface controls, navigation labels, and user messages are centrally keyed with automatic English fallback and RTL support.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 shrink-0">
-                    <div className="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800 text-center">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Total Languages</p>
-                      <p className="text-2xl font-black text-amber-400 mt-1">{LANGUAGES.length}</p>
-                      <p className="text-[9px] text-slate-500 font-bold">Official + Base</p>
-                    </div>
-                    <div className="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-800 text-center">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Core UI Coverage</p>
-                      <p className="text-2xl font-black text-emerald-400 mt-1">100%</p>
-                      <p className="text-[9px] text-slate-500 font-bold">Zero Missing Keys</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Zone Filter Chips & Search Bar */}
-              <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {['All', 'South', 'North', 'East', 'West', 'North-East', 'National'].map((zone) => (
-                      <button
-                        key={zone}
-                        onClick={() => setTranslationZone(zone)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                          translationZone === zone
-                            ? 'bg-indigo-600 text-white shadow-md'
-                            : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white'
-                        }`}
-                      >
-                        {zone} {zone !== 'All' && 'Zone'}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="relative w-full sm:w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input
-                      type="text"
-                      value={translationSearch}
-                      onChange={(e) => setTranslationSearch(e.target.value)}
-                      placeholder="Search language or script..."
-                      className="w-full pl-9 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Languages Grid with Status & Preview Trigger */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {LANGUAGES
-                  .filter(l => {
-                    if (translationZone !== 'All' && l.zone !== translationZone) return false;
-                    if (!translationSearch) return true;
-                    const q = translationSearch.toLowerCase();
-                    return l.label.toLowerCase().includes(q) || l.nativeLabel.toLowerCase().includes(q) || l.script.toLowerCase().includes(q) || l.region.toLowerCase().includes(q);
-                  })
-                  .map((lang) => {
-                    const currentStatus = languageStatusOverrides[lang.code] || lang.status;
-                    const isSelectedForPreview = translationAdminLang === lang.code;
-
-                    return (
-                      <div
-                        key={lang.code}
-                        className={`p-4 rounded-2xl border transition-all duration-150 flex flex-col justify-between space-y-3 ${
-                          isSelectedForPreview
-                            ? 'bg-slate-900 border-indigo-500 ring-2 ring-indigo-500/30'
-                            : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xl">{lang.flag}</span>
-                              <span className="text-xs font-mono font-bold uppercase text-indigo-400 bg-indigo-950/60 px-1.5 py-0.5 rounded border border-indigo-800/40">
-                                {lang.code}
-                              </span>
-                            </div>
-                            
-                            {/* Status Selector */}
-                            <select
-                              value={currentStatus}
-                              onChange={(e) => {
-                                const newStatus = e.target.value as 'Published' | 'In Review' | 'Draft';
-                                setLanguageStatusOverrides(prev => ({ ...prev, [lang.code]: newStatus }));
-                                logAuditAction(
-                                  'UPDATE_LANGUAGE_STATUS',
-                                  lang.code,
-                                  'app',
-                                  `Administrator updated ${lang.label} status to ${newStatus}`
-                                );
-                              }}
-                              className={`text-[10px] font-black px-2 py-1 rounded-lg border cursor-pointer focus:outline-none ${
-                                currentStatus === 'Published' 
-                                  ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60' 
-                                  : currentStatus === 'In Review'
-                                  ? 'bg-amber-950/80 text-amber-300 border-amber-700/60'
-                                  : 'bg-slate-800 text-slate-400 border-slate-700'
-                              }`}
-                            >
-                              <option value="Published" className="bg-slate-900 text-emerald-400">Published</option>
-                              <option value="In Review" className="bg-slate-900 text-amber-400">In Review</option>
-                              <option value="Draft" className="bg-slate-900 text-slate-400">Draft</option>
-                            </select>
-                          </div>
-
-                          <div>
-                            <h4 className="text-base font-black text-white">{lang.nativeLabel}</h4>
-                            <p className="text-xs font-semibold text-slate-400">{lang.label}</p>
-                          </div>
-
-                          <div className="space-y-1 text-[11px] text-slate-400 border-t border-slate-800/80 pt-2">
-                            <div className="flex justify-between">
-                              <span className="text-slate-500">Script:</span>
-                              <span className="font-bold text-slate-300">{lang.script}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-slate-500">Region:</span>
-                              <span className="font-medium text-slate-300 truncate max-w-[130px]">{lang.region}</span>
-                            </div>
-                            {lang.isRTL && (
-                              <div className="flex justify-between text-indigo-400 font-bold">
-                                <span>Text Direction:</span>
-                                <span>Right-to-Left (RTL)</span>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <button
-                          onClick={() => setTranslationAdminLang(lang.code)}
-                          className={`w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                            isSelectedForPreview
-                              ? 'bg-indigo-600 text-white shadow-md'
-                              : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
-                          }`}
-                        >
-                          <BookOpen className="w-3.5 h-3.5" />
-                          {isSelectedForPreview ? 'Currently In Preview' : 'Inspect UI Translations'}
-                        </button>
-                      </div>
-                    );
-                  })}
-              </div>
-
-              {/* Active Language Live Dictionary & Key Inspector */}
-              {(() => {
-                const targetLangObj = LANGUAGES.find(l => l.code === translationAdminLang) || LANGUAGES[0];
-                const transObj = getTranslation(translationAdminLang);
-                const sampleEntries = Object.entries(transObj);
-
-                return (
-                  <div className="bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-6">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-                      <div className="flex items-center gap-4">
-                        <span className="text-4xl">{targetLangObj.flag}</span>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-xl font-black text-white">{targetLangObj.nativeLabel} ({targetLangObj.label})</h4>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-indigo-950 text-indigo-300 border border-indigo-800">
-                              {targetLangObj.script}
-                            </span>
-                            {targetLangObj.isRTL && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-purple-950 text-purple-300 border border-purple-800">
-                                RTL Mode
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-slate-400 mt-1">
-                            Primary Regions: {targetLangObj.region} • Zone: {targetLangObj.zone}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-black">
-                          ✓ Key Coverage: 100% Complete
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Content & Accuracy Notice (Requirement 4 & 5) */}
-                    <div className="bg-amber-950/40 border border-amber-800/60 p-4 rounded-2xl flex items-start gap-3 text-xs text-amber-200">
-                      <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-bold">Exam Content & Official Questions Policy:</p>
-                        <p className="text-amber-300/80 mt-0.5 leading-relaxed">
-                          Application interface text (navigation, headers, settings, timer, scoring, buttons, and system alerts) is localized across all 22 official languages.
-                          Official exam MCQs, statutory notifications, and syllabi are curated separately to guarantee strict academic accuracy without unreviewed automated translations.
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Localized Keys Table Preview */}
-                    <div className="space-y-3">
-                      <h5 className="text-xs font-black text-slate-300 uppercase tracking-wider flex items-center justify-between">
-                        <span>Sample Localized UI Strings ({sampleEntries.length} Keys Registered)</span>
-                        <span className="text-slate-500 font-mono text-[11px]">Universal English Fallback Active</span>
-                      </h5>
-
-                      <div className="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden">
-                        <div className="overflow-x-auto max-h-96 custom-scrollbar">
-                          <table className="w-full text-left border-collapse">
-                            <thead className="sticky top-0 bg-slate-900 border-b border-slate-800 text-[11px] font-black uppercase text-slate-400">
-                              <tr>
-                                <th className="p-3 w-1/4">Key Identifier</th>
-                                <th className="p-3 w-1/3">English (Base)</th>
-                                <th className="p-3">Localized ({targetLangObj.label})</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-800/60 text-xs font-mono">
-                              {sampleEntries.map(([key, val]) => (
-                                <tr key={key} className="hover:bg-slate-900/50">
-                                  <td className="p-3 text-indigo-400 font-semibold">{key}</td>
-                                  <td className="p-3 text-slate-300 font-sans">{TRANSLATIONS.en[key as keyof typeof TRANSLATIONS.en] || '—'}</td>
-                                  <td className={`p-3 text-white font-sans font-bold ${targetLangObj.isRTL ? 'text-right' : ''}`}>
-                                    {val}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
           )}
 

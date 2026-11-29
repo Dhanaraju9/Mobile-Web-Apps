@@ -127,6 +127,69 @@ export interface CurrentAffairsItem {
   createdAt?: string;
 }
 
+export interface CurrentAffairsFact {
+  id: string;
+  appIds: string[];
+  title: string;
+  points: string[];
+  category: string;
+  month: string;
+  publishedDate: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  imageUrl?: string;
+  examFocus?: string;
+  status: 'published' | 'draft';
+  createdAt?: string;
+}
+
+export interface CurrentAffairsMcqQuestion {
+  id: string;
+  questionText: string;
+  options: {
+    A: string;
+    B: string;
+    C: string;
+    D: string;
+  };
+  correctOption: 'A' | 'B' | 'C' | 'D';
+  explanation?: string;
+  category?: string;
+}
+
+export interface CurrentAffairsMcqPack {
+  id: string;
+  appIds: string[];
+  title: string;
+  month: string;
+  year: string;
+  category?: string;
+  description?: string;
+  questions: CurrentAffairsMcqQuestion[];
+  publishedDate: string;
+  status: 'published' | 'draft';
+  createdAt?: string;
+}
+
+export interface CurrentAffairsMagazinePdf {
+  id: string;
+  appIds: string[];
+  title: string;
+  subtitle?: string;
+  editionBadge?: string;
+  month: string;
+  year: string;
+  pdfUrl: string;
+  fileName?: string;
+  fileSizeBytes?: number;
+  pageCount?: number;
+  coverImageUrl?: string;
+  isFeaturedPoster?: boolean;
+  publishedDate: string;
+  status: 'published' | 'draft';
+  createdAt?: string;
+}
+
 export interface NewsSourceConfig {
   id: string;
   name: string;
@@ -495,13 +558,31 @@ export interface BookmarkItem {
   createdAt: string;
 }
 
+export type PaymentGatewayId = 'razorpay' | 'cashfree' | 'google_play';
+
+export interface PaymentGatewayAppRule {
+  razorpay: boolean;
+  cashfree: boolean;
+  google_play: boolean;
+}
+
+export interface PaymentGatewayConfig {
+  defaults: PaymentGatewayAppRule;
+  appOverrides: Record<string, Partial<PaymentGatewayAppRule>>;
+  updatedAt?: string;
+}
+
 export interface AppState {
   apps: AppConfig[];
   questions: Question[];
   currentAffairs: CurrentAffairsItem[];
+  caFacts?: CurrentAffairsFact[];
+  caMcqPacks?: CurrentAffairsMcqPack[];
+  caMagazines?: CurrentAffairsMagazinePdf[];
   posters: Poster[];
   subscriptions: SubscriptionPackage[];
   coupons: CouponCode[];
+  paymentGatewayConfig?: PaymentGatewayConfig;
   notifications?: NotificationItem[];
   purchases?: SubscriptionPurchase[];
   paymentHistory?: PaymentHistoryItem[];

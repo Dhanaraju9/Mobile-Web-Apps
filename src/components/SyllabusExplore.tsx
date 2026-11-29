@@ -350,6 +350,26 @@ export default function SyllabusExplore({
     return getUnitQuestionsCount(currentSubject.id, selectedUnit);
   }, [selectedUnit, currentSubject?.id, questions, activeApp?.id]);
 
+  const totalSubjectSetsCount = useMemo(() => {
+    if (!currentSubject) return 0;
+    const directSubjectQs = (appQuestions || []).filter(
+      q => q && q.subjectId === currentSubject.id && !q.unitId && !q.topicId
+    );
+    let total = computeSetsFromQuestions(directSubjectQs);
+    (currentSubject.units || []).forEach(u => {
+      if (u) total += getUnitSetsCount(currentSubject.id, u);
+    });
+    if (total === 0 && totalSubjectQuestionsCount > 0) {
+      total = Math.ceil(totalSubjectQuestionsCount / 10);
+    }
+    return total;
+  }, [currentSubject, appQuestions, totalSubjectQuestionsCount, unitDirectQuestionsListMap, topicQuestionsListMap, unitQuestionsCountMap]);
+
+  const selectedUnitSetsCount = useMemo(() => {
+    if (!selectedUnit) return 0;
+    return getUnitSetsCount(currentSubject.id, selectedUnit);
+  }, [selectedUnit, currentSubject?.id, unitDirectQuestionsListMap, topicQuestionsListMap, unitQuestionsCountMap]);
+
   const displaySubjectMcqs = useMemo(() => {
     if (selectedUnit) {
       if (selectedUnitQuestionsCount > 0) {
@@ -508,61 +528,87 @@ export default function SyllabusExplore({
     : getSubjectImage(currentSubject);
 
   return (
-    <div className="space-y-6 pb-6 md:pb-8 font-sans w-full max-w-full">
-      {/* 1. Bright Daylight Unit / Topic Dashboard Banner — Exact Same Dimensions as Subjects Dashboard */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 text-[#1E1B4B] shadow-lg bg-[#FFF8E7] border-2 border-sky-200/90">
+    <div className="space-y-4 pb-6 md:pb-8 font-sans w-full max-w-full">
+      {/* 1. Compact Subject / Unit Dashboard Banner (~50% reduced footprint) */}
+      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-[#1E1B4B] shadow-md bg-[#FFF8E7] border border-sky-200/90">
         {/* Related Subject / Unit Background Image with Bright Daylight Blend */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <SmartCardImage
             src={currentHeroImage}
             alt={currentSubject.name}
             fallbackLabel={currentSubject.name}
-            className="w-full h-full object-cover object-center opacity-45 sm:opacity-55 scale-100 transition-transform duration-1000"
+            className="w-full h-full object-cover object-center opacity-40 sm:opacity-50 scale-100 transition-transform duration-1000"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-[#FFF8E7]/95 via-[#FFF8E7]/85 to-[#DCEBFF]/65"></div>
           <div className="absolute inset-0 bg-gradient-to-t from-[#FFF8E7]/95 via-[#FFF8E7]/50 to-transparent"></div>
         </div>
 
-        <div className="relative z-10 space-y-3 sm:space-y-4">
-          <button
-            onClick={() => {
-              if (selectedUnitId) {
-                setSelectedUnitId(null);
-              } else {
-                onBackToHome();
-              }
-            }}
-            className="px-3 sm:px-4 py-1.5 sm:py-2 bg-white/90 hover:bg-white backdrop-blur-md rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer w-fit text-[#1E1B4B] border border-sky-200 shadow-xs active:scale-95"
-          >
-            ← {selectedUnitId ? `Back to ${currentSubject.name}` : 'Back to Dashboard'}
-          </button>
+        <div className="relative z-10 space-y-1.5 sm:space-y-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <button
+              onClick={() => {
+                if (selectedUnitId) {
+                  setSelectedUnitId(null);
+                } else {
+                  onBackToHome();
+                }
+              }}
+              className="px-2.5 py-1 bg-white/90 hover:bg-white backdrop-blur-md rounded-lg text-[10px] sm:text-[11px] font-black transition-all flex items-center gap-1 cursor-pointer w-fit text-[#1E1B4B] border border-sky-200 shadow-2xs active:scale-95"
+            >
+              ← {selectedUnitId ? `Back to ${currentSubject.name}` : 'Back to Dashboard'}
+            </button>
 
-          <div className="space-y-1 sm:space-y-1.5 max-w-xl">
-            <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/90 text-[#1E1B4B] text-[10px] sm:text-[11px] font-black uppercase tracking-widest border border-sky-200 inline-block">
+            <span className="px-2 py-0.5 rounded-full bg-white/90 text-[#1E1B4B] text-[9px] sm:text-[10px] font-black uppercase tracking-wider border border-sky-200 truncate max-w-[65%]">
               {selectedUnit
-                ? `${currentSubject.name} • ${(selectedUnit.topics?.length || 0)} Topics`
-                : `${currentSubject.category === 'mains' ? 'Main Examination' : 'Prelims & Mains'} • ${subjectUnits.length} Units`}
+                ? currentSubject.name
+                : (currentSubject.category === 'mains' ? 'Main Examination' : 'Prelims & Mains')}
             </span>
-            <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#1E1B4B] leading-tight truncate">
-              {selectedUnit ? selectedUnit.name : currentSubject.name}
-            </h2>
-            <p className="text-[11px] sm:text-xs md:text-sm text-slate-700 leading-relaxed line-clamp-2">
-              {selectedUnit
-                ? `Explore structured topics, practice sets, and exam-focused MCQs under ${selectedUnit.name}.`
-                : `Explore all high-scoring units, topic-wise practice sets, and exam MCQs for ${currentSubject.name}.`}
-            </p>
           </div>
 
-          <div className="pt-2 sm:pt-3 border-t border-sky-200/80 flex items-center justify-between text-[11px] sm:text-xs font-bold text-[#1E1B4B]/90">
-            <span>
-              {selectedUnit
-                ? `Total Topics: ${selectedUnit.topics?.length || 0}`
-                : `Total Units: ${subjectUnits.length} • Topics: ${totalSubjectTopicsCount}`}
-            </span>
-            <span className="bg-white/90 border border-sky-200 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full">
-              Total MCQs: {(selectedUnit ? selectedUnitQuestionsCount : totalSubjectQuestionsCount).toLocaleString()}
-            </span>
-          </div>
+          <h2 className="text-base sm:text-lg md:text-xl font-black text-[#1E1B4B] leading-tight truncate">
+            {selectedUnit ? selectedUnit.name : currentSubject.name}
+          </h2>
+
+          {selectedUnit ? (
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2 pt-1.5 border-t border-sky-200/70">
+              <span className="justify-self-start inline-flex items-center gap-1 bg-white/90 border border-sky-200 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">Topics:</span>
+                <span>{selectedUnit.topics?.length || 0}</span>
+              </span>
+
+              <span className="justify-self-center inline-flex items-center gap-1 bg-white/90 border border-sky-200 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">Sets:</span>
+                <span>{selectedUnitSetsCount}</span>
+              </span>
+
+              <span className="justify-self-end inline-flex items-center gap-1 bg-white/90 border border-sky-200 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">MCQs:</span>
+                <span>{selectedUnitQuestionsCount.toLocaleString()}</span>
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-1.5 sm:gap-2 pt-1.5 border-t border-sky-200/70">
+              <span className="inline-flex items-center gap-1 bg-white/90 border border-sky-200 px-1.5 sm:px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">Units:</span>
+                <span>{subjectUnits.length}</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1 bg-white/90 border border-sky-200 px-1.5 sm:px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">Topics:</span>
+                <span>{totalSubjectTopicsCount}</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1 bg-white/90 border border-sky-200 px-1.5 sm:px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">Sets:</span>
+                <span>{totalSubjectSetsCount}</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1 bg-white/90 border border-sky-200 px-1.5 sm:px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">MCQs:</span>
+                <span>{totalSubjectQuestionsCount.toLocaleString()}</span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

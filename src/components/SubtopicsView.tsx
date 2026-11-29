@@ -407,49 +407,57 @@ export default function SubtopicsView({
   };
 
   return (
-    <div className="space-y-6 pb-6 md:pb-8 font-sans w-full max-w-full">
+    <div className="space-y-4 pb-6 md:pb-8 font-sans w-full max-w-full">
       {/* Main Container */}
-      <div className="relative z-10 w-full max-w-full space-y-6">
+      <div className="relative z-10 w-full max-w-full space-y-4">
 
-        {/* 1. Bright Daylight Topic Dashboard Banner Card — Exact Same Dimensions as Subjects Dashboard */}
-        <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 text-[#1E1B4B] shadow-lg bg-[#FFF8E7] border-2 border-amber-300/90">
+        {/* 1. Compact Topic Dashboard Banner (~50% reduced footprint) */}
+        <div className="relative overflow-hidden rounded-xl sm:rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-[#1E1B4B] shadow-md bg-[#FFF8E7] border border-amber-300/90">
           {/* Bright Daylight Topic Background Image */}
           <div className="absolute inset-0 pointer-events-none z-0">
             <SmartCardImage
               src={getCuratedTopicImage(topic, { name: unitName }, subjectName, Number(topicNumber) || 0)}
               alt={topic?.name || 'Study Topic'}
               fallbackLabel={topic?.name || subjectName}
-              className="w-full h-full object-cover opacity-45 sm:opacity-55"
+              className="w-full h-full object-cover opacity-40 sm:opacity-50"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#FFF8E7]/95 via-[#FFF1CC]/90 to-[#DCEBFF]/70" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#FFF8E7]/95 via-[#FFF8E7]/50 to-transparent" />
           </div>
 
-          <div className="relative z-10 space-y-3 sm:space-y-4">
-            <button
-              type="button"
-              onClick={onBack}
-              className="px-3 sm:px-4 py-1.5 sm:py-2 bg-white/90 hover:bg-white backdrop-blur-md rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-black transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer w-fit text-[#1E1B4B] border border-amber-300 shadow-xs active:scale-95"
-            >
-              ← Back to Topics
-            </button>
+          <div className="relative z-10 space-y-1.5 sm:space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={onBack}
+                className="px-2.5 py-1 bg-white/90 hover:bg-white backdrop-blur-md rounded-lg text-[10px] sm:text-[11px] font-black transition-all flex items-center gap-1 cursor-pointer w-fit text-[#1E1B4B] border border-amber-300 shadow-2xs active:scale-95"
+              >
+                ← Back to Topics
+              </button>
 
-            <div className="space-y-1 sm:space-y-1.5 max-w-xl">
-              <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full bg-white/90 text-[#1E1B4B] text-[10px] sm:text-[11px] font-black uppercase tracking-widest border border-amber-300 inline-block">
+              <span className="px-2 py-0.5 rounded-full bg-white/90 text-[#1E1B4B] text-[9px] sm:text-[10px] font-black uppercase tracking-wider border border-amber-300 truncate max-w-[65%]">
                 {unitName || subjectName || 'Syllabus Unit'} • Topic {topicNumber || 1}
               </span>
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-black text-[#1E1B4B] leading-tight truncate">
-                {topic?.name || 'Syllabus Topic Practice'}
-              </h2>
-              <p className="text-[11px] sm:text-xs md:text-sm text-slate-700 leading-relaxed line-clamp-2">
-                {topic?.description || `Practice curated MCQ sets and subtopic-wise questions for ${topic?.name || 'this topic'}.`}
-              </p>
             </div>
 
-            <div className="pt-2 sm:pt-3 border-t border-amber-300/70 flex items-center justify-between text-[11px] sm:text-xs font-bold text-[#1E1B4B]/90">
-              <span>Total Sets: {setCardsList.length || 0}</span>
-              <span className="bg-white/90 border border-amber-300 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full">
-                Total MCQs: {allUsableQuestions.length.toLocaleString()}
+            <h2 className="text-base sm:text-lg md:text-xl font-black text-[#1E1B4B] leading-tight truncate">
+              {topic?.name || 'Syllabus Topic Practice'}
+            </h2>
+
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2 pt-1.5 border-t border-amber-300/70">
+              <span className="justify-self-start inline-flex items-center gap-1 bg-white/90 border border-amber-300 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">Sets:</span>
+                <span>{setCardsList.length || 0}</span>
+              </span>
+
+              <span className="justify-self-center inline-flex items-center gap-1 bg-white/90 border border-amber-300 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">Subtopics:</span>
+                <span>{subtopicsList.length || 0}</span>
+              </span>
+
+              <span className="justify-self-end inline-flex items-center gap-1 bg-white/90 border border-amber-300 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-black text-[#1E1B4B] tabular-nums whitespace-nowrap">
+                <span className="text-[#1E1B4B]/65 font-bold">MCQs:</span>
+                <span>{allUsableQuestions.length.toLocaleString()}</span>
               </span>
             </div>
           </div>
@@ -760,29 +768,6 @@ export default function SubtopicsView({
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* 4. White Rounded Bottom Status Legend Bar (Three evenly spaced indicators) */}
-        <div className="pt-2 pb-8">
-          <div className="rounded-2xl bg-white border border-stone-200/80 p-3.5 shadow-xs flex items-center justify-around text-center divide-x divide-stone-200/60">
-            {/* Not Started Legend */}
-            <div className="flex items-center justify-center gap-2 px-2 flex-1">
-              <span className="h-3 w-3 rounded-full bg-stone-300 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-stone-800">Not Started</span>
-            </div>
-
-            {/* In Progress Legend */}
-            <div className="flex items-center justify-center gap-2 px-2 flex-1">
-              <span className="h-3 w-3 rounded-full bg-amber-500 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-stone-800">In Progress</span>
-            </div>
-
-            {/* Completed Legend */}
-            <div className="flex items-center justify-center gap-2 px-2 flex-1">
-              <span className="h-3 w-3 rounded-full bg-emerald-500 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-stone-800">Completed</span>
-            </div>
-          </div>
-        </div>
 
         {/* Gorgeous Premium Lock Screen Modal */}
         {isLockModalOpen && (

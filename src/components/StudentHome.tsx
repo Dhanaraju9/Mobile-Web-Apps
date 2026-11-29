@@ -54,8 +54,65 @@ export default function StudentHome({
   const examPrefix = (activeApp?.name || 'Exam').split(' ')[0] || 'Exam';
   const syllabusList = activeApp?.syllabus || [];
 
-  // Track images that failed to load over network or CORS
+  // Curated vibrant high-resolution fallback photography so every slide has a distinct premium image
+  const PREMIUM_POSTER_FALLBACK_IMAGES = React.useMemo(
+    () => [
+      'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1513258496099-48168024aec0?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=1400&q=85',
+    ],
+    []
+  );
+
+  // Distinct luxury editorial color-grading palettes per slide (bright, vivid, never dull black)
+  const PREMIUM_POSTER_THEMES = React.useMemo(
+    () => [
+      {
+        baseBg: 'from-[#162456] via-[#1E3A8A] to-[#0E7490]',
+        scrimClass: 'bg-gradient-to-t from-[#0F1B4C]/90 via-[#172B6B]/58 to-transparent sm:bg-gradient-to-r sm:from-[#0F1B4C]/90 sm:via-[#1E3A8A]/52 sm:to-[#0F1B4C]/10',
+        badge: 'from-amber-300 via-amber-400 to-yellow-400 text-slate-950',
+        glow: 'bg-amber-400/25',
+      },
+      {
+        baseBg: 'from-[#064E3B] via-[#0F766E] to-[#0284C7]',
+        scrimClass: 'bg-gradient-to-t from-[#053B30]/90 via-[#095346]/58 to-transparent sm:bg-gradient-to-r sm:from-[#053B30]/90 sm:via-[#0A5C4D]/52 sm:to-[#0F766E]/10',
+        badge: 'from-emerald-200 via-amber-300 to-yellow-300 text-emerald-950',
+        glow: 'bg-emerald-300/25',
+      },
+      {
+        baseBg: 'from-[#1E1B4B] via-[#3730A3] to-[#2563EB]',
+        scrimClass: 'bg-gradient-to-t from-[#161547]/90 via-[#27266E]/58 to-transparent sm:bg-gradient-to-r sm:from-[#161547]/90 sm:via-[#2B2A7A]/52 sm:to-[#2563EB]/10',
+        badge: 'from-sky-300 via-cyan-300 to-amber-300 text-slate-950',
+        glow: 'bg-sky-400/25',
+      },
+      {
+        baseBg: 'from-[#4C1D24] via-[#7F1D3A] to-[#B45309]',
+        scrimClass: 'bg-gradient-to-t from-[#3D1220]/90 via-[#5E1A30]/58 to-transparent sm:bg-gradient-to-r sm:from-[#3D1220]/90 sm:via-[#6B1D36]/52 sm:to-[#B45309]/10',
+        badge: 'from-amber-200 via-amber-300 to-orange-300 text-rose-950',
+        glow: 'bg-orange-400/25',
+      },
+      {
+        baseBg: 'from-[#3B0764] via-[#6D28D9] to-[#D97706]',
+        scrimClass: 'bg-gradient-to-t from-[#2C0A4F]/90 via-[#481B90]/58 to-transparent sm:bg-gradient-to-r sm:from-[#2C0A4F]/90 sm:via-[#531FA8]/52 sm:to-[#D97706]/12',
+        badge: 'from-yellow-200 via-amber-300 to-amber-400 text-purple-950',
+        glow: 'bg-fuchsia-400/25',
+      },
+      {
+        baseBg: 'from-[#0C4A6E] via-[#0E7490] to-[#CA8A04]',
+        scrimClass: 'bg-gradient-to-t from-[#08334A]/90 via-[#0C4C63]/58 to-transparent sm:bg-gradient-to-r sm:from-[#08334A]/90 sm:via-[#0E5973]/52 sm:to-[#0E7490]/10',
+        badge: 'from-amber-300 via-yellow-300 to-amber-400 text-slate-950',
+        glow: 'bg-cyan-300/25',
+      },
+    ],
+    []
+  );
+
+  // Track images that failed to load over network or CORS (and fallback failures)
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [failedFallbackImages, setFailedFallbackImages] = useState<Record<string, boolean>>({});
 
   // Robust poster list resolution with graceful default curated fallback
   const appPosters = React.useMemo(() => {
@@ -95,12 +152,55 @@ export default function StudentHome({
     return fallbackList.length > 0 ? fallbackList : defaultCuratedPosters || [];
   }, [posters, activeApp?.id]);
 
-  const [subjectFilter, setSubjectFilter] = useState<'all' | 'prelims' | 'mains'>('all');
+  // Eagerly preload all poster & fallback images into browser cache so sliding NEVER flashes blank
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const urls = new Set<string>();
+    appPosters.forEach((p, idx) => {
+      if (p?.imageUrl) urls.add(p.imageUrl);
+      urls.add(PREMIUM_POSTER_FALLBACK_IMAGES[idx % PREMIUM_POSTER_FALLBACK_IMAGES.length]);
+    });
+    urls.forEach((src) => {
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      img.src = src;
+    });
+  }, [appPosters, PREMIUM_POSTER_FALLBACK_IMAGES]);
 
-  // Auto sliding poster index state with bounds clamping
-  const [currentPosterIndex, setCurrentPosterIndex] = useState(0);
+  const [subjectFilter, setSubjectFilter] = useState<'prelims' | 'mains'>('prelims');
+  const subjectsSectionRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Seamless directional poster slide state [monotoneStep, direction] — eliminates dark gap & rewind
+  const [[posterStep, slideDirection], setPosterSlide] = useState<[number, number]>([0, 1]);
   const [isCarouselHovered, setIsCarouselHovered] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  const activePosterIdx = appPosters.length > 0
+    ? ((posterStep % appPosters.length) + appPosters.length) % appPosters.length
+    : 0;
+
+  const goToNextPoster = React.useCallback(() => {
+    if (appPosters.length <= 1) return;
+    setPosterSlide(([prev]) => [prev + 1, 1]);
+  }, [appPosters.length]);
+
+  const goToPrevPoster = React.useCallback(() => {
+    if (appPosters.length <= 1) return;
+    setPosterSlide(([prev]) => [prev - 1, -1]);
+  }, [appPosters.length]);
+
+  const goToPosterIndex = React.useCallback(
+    (targetIdx: number) => {
+      if (appPosters.length <= 1) return;
+      setPosterSlide(([prev]) => {
+        const currentIdx = ((prev % appPosters.length) + appPosters.length) % appPosters.length;
+        if (targetIdx === currentIdx) return [prev, 1];
+        const dir = targetIdx > currentIdx ? 1 : -1;
+        return [prev + (targetIdx - currentIdx), dir];
+      });
+    },
+    [appPosters.length]
+  );
 
   // Touch gesture state for native mobile swipe
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
@@ -122,11 +222,9 @@ export default function StudentHome({
     const distance = touchStartX - touchEndX;
     const minSwipeDistance = 45;
     if (distance > minSwipeDistance && appPosters.length > 1) {
-      // Swiped left -> next
-      setCurrentPosterIndex(prev => (prev + 1) % appPosters.length);
+      goToNextPoster();
     } else if (distance < -minSwipeDistance && appPosters.length > 1) {
-      // Swiped right -> prev
-      setCurrentPosterIndex(prev => (prev - 1 + appPosters.length) % appPosters.length);
+      goToPrevPoster();
     }
     setTouchStartX(null);
     setTouchEndX(null);
@@ -150,17 +248,36 @@ export default function StudentHome({
   React.useEffect(() => {
     if (appPosters.length <= 1 || isCarouselHovered) return;
     const interval = setInterval(() => {
-      setCurrentPosterIndex((prev) => (prev + 1) % appPosters.length);
+      setPosterSlide(([prev]) => [prev + 1, 1]);
     }, 5000);
     return () => clearInterval(interval);
   }, [appPosters.length, isCarouselHovered]);
 
-  const filteredSubjects = syllabusList.filter(subj => {
-    if (!subj) return false;
-    if (subjectFilter === 'prelims') return subj.category === 'prelims' || subj.category === 'both' || !subj.category;
-    if (subjectFilter === 'mains') return subj.category === 'mains' || subj.category === 'both';
-    return true;
-  });
+  const prelimsSubjects = React.useMemo(
+    () => syllabusList.filter(subj => subj && (subj.category === 'prelims' || subj.category === 'both' || !subj.category)),
+    [syllabusList]
+  );
+
+  const mainsSubjects = React.useMemo(
+    () => syllabusList.filter(subj => subj && (subj.category === 'mains' || subj.category === 'both')),
+    [syllabusList]
+  );
+
+  // If switched to an app that only has Mains subjects, auto-select Mains
+  React.useEffect(() => {
+    if (prelimsSubjects.length === 0 && mainsSubjects.length > 0) {
+      setSubjectFilter('mains');
+    } else if (prelimsSubjects.length > 0 && subjectFilter === 'mains' && mainsSubjects.length === 0) {
+      setSubjectFilter('prelims');
+    }
+  }, [activeApp?.id, prelimsSubjects.length, mainsSubjects.length]);
+
+  const filteredSubjects = subjectFilter === 'prelims' ? prelimsSubjects : mainsSubjects;
+
+  const focusSubjectsStage = (stage: 'prelims' | 'mains') => {
+    setSubjectFilter(stage);
+    subjectsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Helper to get bright daylight, domain-specific subject images
   const getSubjectImage = (subj: any, index: number = 0) => {
@@ -304,14 +421,12 @@ export default function StudentHome({
 
     // 1. Explicit targetType routing
     if (poster.targetType === 'prelims') {
-      setSubjectFilter('prelims');
-      window.scrollTo({ top: 100, behavior: 'smooth' });
+      focusSubjectsStage('prelims');
       return;
     }
 
     if (poster.targetType === 'mains') {
-      setSubjectFilter('mains');
-      window.scrollTo({ top: 100, behavior: 'smooth' });
+      focusSubjectsStage('mains');
       return;
     }
 
@@ -456,17 +571,17 @@ export default function StudentHome({
 
     // Prelims vs Mains detection
     if (text.includes('prelim') || text.includes('screening') || text.includes('test series') || text.includes('pyqs')) {
-      setSubjectFilter('prelims');
+      focusSubjectsStage('prelims');
       return;
     }
 
     if (text.includes('main') || text.includes('strategy') || text.includes('mentorship') || text.includes('guidance')) {
-      setSubjectFilter('mains');
+      focusSubjectsStage('mains');
       return;
     }
 
     // Default fallback
-    setSubjectFilter('prelims');
+    focusSubjectsStage('prelims');
   };
 
   const getPosterCtaLabel = (poster: Poster) => {
@@ -494,167 +609,26 @@ export default function StudentHome({
   return (
     <div className="space-y-6 pb-6 md:pb-8 font-sans">
       
-      {/* HEADER BAR (Visible on Home Screen Top Right) */}
-      {subjectFilter === 'all' && (
-        <div className="flex items-center justify-between px-1">
-          <div>
-            <h1 className="text-xl font-black text-slate-900 leading-tight">Welcome back!</h1>
-            <p className="text-[11px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">Your Success Partner for {activeApp.name}</p>
-          </div>
-          <button
-            onClick={() => setIsNotificationsOpen(true)}
-            className="relative h-11 w-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 hover:bg-slate-50 transition-all cursor-pointer group"
-          >
-            <Bell className="h-5 w-5 group-hover:scale-110 transition-transform" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow-md border-2 border-white animate-pulse">
-                {unreadCount}
-              </span>
-            )}
-          </button>
+      {/* HEADER BAR (Always Visible on Home Screen) */}
+      <div className="flex items-center justify-between px-1">
+        <div>
+          <h1 className="text-xl font-black text-slate-900 leading-tight">Welcome back!</h1>
+          <p className="text-[11px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">Your Success Partner for {activeApp.name}</p>
         </div>
-      )}
-      
-      {/* SUBJECTS SECTION (Shown ONLY when Prelims or Mains is opened) */}
-      {subjectFilter !== 'all' ? (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className="space-y-6 transform-gpu"
+        <button
+          onClick={() => setIsNotificationsOpen(true)}
+          className="relative h-11 w-11 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-700 hover:bg-slate-50 transition-all cursor-pointer group"
         >
-          {/* Back Navigation Bar & Gorgeous Banner (Mobile Compact & Native Feel) */}
-          <div className="relative overflow-hidden rounded-2xl p-3 sm:p-5 text-white shadow-md bg-gradient-to-br from-orange-500 via-orange-600 to-amber-700 border border-orange-400/40">
-            <div className="absolute right-3 top-2 opacity-15 text-5xl sm:text-7xl pointer-events-none">
-              {subjectFilter === 'prelims' ? '🎯' : '📖'}
-            </div>
-            
-            <div className="relative z-10 space-y-2 sm:space-y-3">
-              <button
-                onClick={() => setSubjectFilter('all')}
-                className="px-2.5 py-1 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-lg text-[10px] sm:text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer w-fit text-white border border-white/25 shadow-xs active:scale-95"
-              >
-                ← Back to Dashboard
-              </button>
+          <Bell className="h-5 w-5 group-hover:scale-110 transition-transform" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow-md border-2 border-white animate-pulse">
+              {unreadCount}
+            </span>
+          )}
+        </button>
+      </div>
 
-              <div className="space-y-1 max-w-xl">
-                <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[9px] sm:text-[10px] font-black uppercase tracking-widest border border-white/25 inline-block">
-                  {subjectFilter === 'prelims' ? 'Screening Test • 150 Marks' : 'Main Examination • 450 Marks'}
-                </span>
-                <h2 className="text-base sm:text-xl md:text-2xl font-black leading-tight truncate">
-                  {subjectFilter === 'prelims' ? `${examPrefix} Group-2 Prelims Syllabus` : `${examPrefix} Group-2 Mains Syllabus`}
-                </h2>
-                <p className="text-[10px] sm:text-xs text-slate-100/90 leading-relaxed line-clamp-2">
-                  {subjectFilter === 'prelims' 
-                    ? 'Explore all high-scoring Prelims subjects loaded with comprehensive units, topic-wise practice, and exam MCQs.' 
-                    : 'Explore complete Mains subjects covering AP History, Polity, Economy & Science Technology with structured study units.'}
-                </p>
-              </div>
-
-              <div className="pt-2 border-t border-white/20 flex items-center justify-between text-[10px] sm:text-xs font-bold text-white/90">
-                <span>Total Subjects: {filteredSubjects.length}</span>
-                <span className="bg-white/20 px-2 py-0.5 rounded-full">Interactive Learning Mode</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Subjects Grid with Beautiful Images (Responsive Grids for Phones & Tablets) */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between px-0.5">
-              <h3 className="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-1.5">
-                <BookOpen className="h-3.5 w-3.5 text-orange-600" /> 
-                {subjectFilter === 'prelims' ? 'Prelims Subjects Grid' : 'Mains Subjects Grid'} ({filteredSubjects.length})
-              </h3>
-              <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                Interactive Grid
-              </span>
-            </div>
-
-            {filteredSubjects.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {filteredSubjects.map((subj, idx) => {
-                  const subjectImg = getSubjectImage(subj, idx);
-                  const cardTheme = getBrightCardTheme(`${subj.id || ''} ${subj.name || ''}`, idx);
-                  const units = subj.units || [];
-                  const totalTopics = units.reduce((acc, u) => acc + (u?.topics?.length || 0), 0);
-                  const totalMcqsDisplay = getSubjectMcqsDisplay(subj, totalTopics);
-                  const subjStats = subjectStatsMap[subj.id] || { mcqsCount: 0, setsCount: 0, completionPct: 0 };
-
-                  return (
-                    <motion.div
-                      key={subj.id}
-                      whileHover={{ y: -2, scale: 1.002 }}
-                      whileTap={{ scale: 0.99 }}
-                      onClick={() => handleStartCard(subj.id)}
-                      className={`${cardTheme.cardBgClass} rounded-2xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col group relative p-1.5`}
-                    >
-                      {/* Compact Prominent Bright Subject Image */}
-                      <div className="relative h-40 sm:h-48 md:h-52 w-full overflow-hidden rounded-xl bg-sky-100 z-10 shrink-0">
-                        <SmartCardImage
-                          src={subjectImg}
-                          alt={subj.name}
-                          fallbackLabel={subj.name}
-                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                        />
-
-                        {/* Top Bar: PRELIMS/MAINS Badge & Total MCQ Badge */}
-                        <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1.5 z-10">
-                          <span className={`px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black uppercase tracking-wider shadow-sm border ${cardTheme.badgeBgClass} flex items-center gap-1`}>
-                            <span>🎯</span>
-                            <span>{subj.category === 'mains' ? 'MAINS' : subj.category === 'both' ? 'DUAL' : 'PRELIMS'}</span>
-                          </span>
-
-                          <span className="px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-black shadow-sm bg-white/95 text-[#1E1B4B] border flex items-center gap-1 tracking-tight shrink-0">
-                            <span className="text-[10px]">📝</span>
-                            <span className="font-extrabold">{totalMcqsDisplay}</span>
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Compact Single-Row Bottom Bar */}
-                      <div className={`px-2 py-1.5 min-h-[52px] relative z-10 flex flex-row items-center justify-between gap-2 ${cardTheme.bodyBgClass} rounded-b-xl shrink-0`}>
-                        <div className="min-w-0 flex-1">
-                          <div className={`h-1 w-8 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-0.5`} />
-                          <h4 className="text-[11px] sm:text-xs font-black text-[#1E1B4B] leading-snug line-clamp-2">
-                            {subj.name}
-                          </h4>
-                        </div>
-
-                        <ReferenceStatStrip
-                          themeId={cardTheme.id}
-                          percentage={subjStats.completionPct}
-                          tiles={[
-                            { type: 'units', count: units.length, label: 'Units' },
-                            { type: 'topics', count: totalTopics, label: 'Topics' },
-                            { type: 'sets', count: subjStats.setsCount, label: 'Sets' },
-                            { type: 'mcqs', count: subjStats.mcqsCount, label: "MCQs" },
-                          ]}
-                        />
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="bg-white rounded-3xl p-12 text-center border border-dashed border-slate-300 space-y-3 shadow-2xs">
-                <div className="h-14 w-14 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center mx-auto text-2xl font-black">
-                  📭
-                </div>
-                <div className="space-y-1">
-                  <h4 className="text-base font-black text-slate-900">No Subjects Found ({subjectFilter})</h4>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                    No subjects found matching this category. You can add subjects anytime in the Admin Panel.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      ) : (
-<>
-
-          {/* Posters & Promotional Banner Section (Touch-Optimized for Mobile, Tablet & Desktop) */}
+          {/* Posters & Promotional Banner Section (Zero-Gap Seamless Premium Carousel) */}
           <div className="space-y-3 my-3 sm:my-4">
             {appPosters.length > 0 ? (
               <div
@@ -667,134 +641,204 @@ export default function StudentHome({
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowLeft') {
                     e.preventDefault();
-                    setCurrentPosterIndex((prev) => (prev - 1 + appPosters.length) % appPosters.length);
+                    goToPrevPoster();
                   } else if (e.key === 'ArrowRight') {
                     e.preventDefault();
-                    setCurrentPosterIndex((prev) => (prev + 1) % appPosters.length);
+                    goToNextPoster();
                   }
                 }}
                 className="relative group w-full focus:outline-none focus:ring-2 focus:ring-amber-500/50 rounded-3xl"
                 aria-label="Promotional Carousel"
               >
-                <div className="relative h-[180px] sm:h-[220px] md:h-[260px] lg:h-[280px] w-full overflow-hidden rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-950/20 border border-slate-200/80 dark:border-slate-800 bg-slate-950 select-none">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={currentPosterIndex % appPosters.length}
-                      initial={{ opacity: 0, x: 24, scale: 0.99 }}
-                      animate={{ opacity: 1, x: 0, scale: 1 }}
-                      exit={{ opacity: 0, x: -24, scale: 0.99 }}
-                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 w-full h-full"
+                {/* Hidden decoded image preloader so incoming slides are 100% painted on frame 0 */}
+                <div className="pointer-events-none opacity-0 absolute w-px h-px overflow-hidden" aria-hidden="true">
+                  {appPosters.map((p, idx) => {
+                    const fallbackImg = PREMIUM_POSTER_FALLBACK_IMAGES[idx % PREMIUM_POSTER_FALLBACK_IMAGES.length];
+                    const preloadSrc = p.imageUrl && !failedImages[p.id] ? p.imageUrl : fallbackImg;
+                    return (
+                      <img
+                        key={`preload-${p.id || idx}`}
+                        src={preloadSrc}
+                        alt=""
+                        loading="eager"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                      />
+                    );
+                  })}
+                </div>
+
+                {(() => {
+                  const activeTheme = PREMIUM_POSTER_THEMES[activePosterIdx % PREMIUM_POSTER_THEMES.length];
+                  return (
+                    <div
+                      className={`relative h-[184px] sm:h-[224px] md:h-[264px] lg:h-[284px] w-full overflow-hidden rounded-2xl sm:rounded-3xl shadow-xl shadow-indigo-950/15 border border-white/25 ring-1 ring-slate-200/80 bg-gradient-to-r ${activeTheme.baseBg} select-none`}
                     >
-                      {(() => {
-                        const activePoster = appPosters[currentPosterIndex % appPosters.length];
-                        const ctaText = getPosterCtaLabel(activePoster);
-                        const hasFailedImage = !activePoster.imageUrl || failedImages[activePoster.id];
-                        
-                        return (
-                          <div 
-                            onClick={() => handlePosterClick(activePoster)}
-                            className="w-full h-full relative p-4 sm:p-6 md:p-8 text-white flex flex-col justify-between cursor-pointer touch-manipulation group/banner"
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                handlePosterClick(activePoster);
-                              }
-                            }}
-                          >
-                            {/* Poster Image Background or High-Fidelity Themed Gradient Fallback */}
-                            {!hasFailedImage ? (
-                              <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
-                                <img 
-                                  src={activePoster.imageUrl} 
-                                  alt={activePoster.title} 
-                                  referrerPolicy="no-referrer"
-                                  onError={() => {
-                                    setFailedImages(prev => ({ ...prev, [activePoster.id]: true }));
-                                  }}
-                                  className="w-full h-full object-cover object-center transform group-hover/banner:scale-105 transition-transform duration-700 ease-out" 
-                                />
-                                {/* Dual-directional protective gradient overlays for crystal-clear contrast */}
-                                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/75 to-slate-950/25 sm:bg-gradient-to-r sm:from-slate-950 sm:via-slate-950/70 sm:to-black/30" />
-                              </div>
-                            ) : (
-                              <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 pointer-events-none overflow-hidden">
-                                {/* Decorative grid pattern and ambient glow */}
-                                <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#f59e0b_1px,transparent_1px)] [background-size:16px_16px]" />
-                                <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/20 blur-3xl" />
-                                <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-indigo-500/20 blur-3xl" />
-                              </div>
-                            )}
+                      {/* Simultaneous edge-to-edge push transition (NO mode="wait", opacity stays 1 — ZERO blank dark gap!) */}
+                      <AnimatePresence initial={false} custom={slideDirection}>
+                        <motion.div
+                          key={posterStep}
+                          custom={slideDirection}
+                          variants={{
+                            enter: (dir: number) => ({
+                              x: dir >= 0 ? '100%' : '-100%',
+                              opacity: 1,
+                            }),
+                            center: {
+                              x: '0%',
+                              opacity: 1,
+                            },
+                            exit: (dir: number) => ({
+                              x: dir >= 0 ? '-100%' : '100%',
+                              opacity: 1,
+                            }),
+                          }}
+                          initial="enter"
+                          animate="center"
+                          exit="exit"
+                          transition={{
+                            x: { duration: 0.56, ease: [0.22, 1, 0.36, 1] },
+                          }}
+                          className="absolute inset-0 w-full h-full will-change-transform"
+                        >
+                          {(() => {
+                            const slideIdx = ((posterStep % appPosters.length) + appPosters.length) % appPosters.length;
+                            const activePoster = appPosters[slideIdx];
+                            const slideTheme = PREMIUM_POSTER_THEMES[slideIdx % PREMIUM_POSTER_THEMES.length];
+                            const ctaText = getPosterCtaLabel(activePoster);
+                            const fallbackUrl = PREMIUM_POSTER_FALLBACK_IMAGES[slideIdx % PREMIUM_POSTER_FALLBACK_IMAGES.length];
+                            const primaryAvailable = Boolean(activePoster.imageUrl) && !failedImages[activePoster.id];
+                            const resolvedImgUrl = primaryAvailable ? activePoster.imageUrl : fallbackUrl;
+                            const showImage = primaryAvailable || !failedFallbackImages[activePoster.id];
 
-                            {/* Top Row: Badge & Progress Indicators */}
-                            <div className="relative z-10 flex items-start justify-between gap-2">
-                              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-[10px] sm:text-xs font-black uppercase tracking-wider shadow-lg shadow-amber-500/20">
-                                <Sparkles className="h-3.5 w-3.5" />
-                                <span>{activePoster.badge || 'Featured'}</span>
-                              </div>
-                              
-                              <div className="flex items-center gap-2">
-                                <span className="bg-black/50 backdrop-blur-md px-3 py-1 rounded-full text-[10px] sm:text-xs font-black text-white/95 border border-white/20 shadow-md">
-                                  {(currentPosterIndex % appPosters.length) + 1} / {appPosters.length}
-                                </span>
-                              </div>
-                            </div>
+                            return (
+                              <div
+                                onClick={() => handlePosterClick(activePoster)}
+                                className={`w-full h-full relative p-4 sm:p-6 md:p-8 text-white flex flex-col justify-between cursor-pointer touch-manipulation group/banner bg-gradient-to-br ${slideTheme.baseBg}`}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    handlePosterClick(activePoster);
+                                  }
+                                }}
+                              >
+                                {/* Vivid Full-Bleed Curated / Admin Poster Photograph with Subtle Ken Burns Zoom */}
+                                <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
+                                  {showImage ? (
+                                    <motion.img
+                                      key={`img-${activePoster.id}-${resolvedImgUrl}`}
+                                      src={resolvedImgUrl}
+                                      alt={activePoster.title}
+                                      loading="eager"
+                                      decoding="async"
+                                      referrerPolicy="no-referrer"
+                                      initial={{ scale: 1.07 }}
+                                      animate={{ scale: 1.0 }}
+                                      transition={{ duration: 5.2, ease: 'easeOut' }}
+                                      onError={() => {
+                                        if (primaryAvailable) {
+                                          setFailedImages(prev => ({ ...prev, [activePoster.id]: true }));
+                                        } else {
+                                          setFailedFallbackImages(prev => ({ ...prev, [activePoster.id]: true }));
+                                        }
+                                      }}
+                                      className="w-full h-full object-cover object-center group-hover/banner:scale-105 transition-transform duration-700 ease-out"
+                                    />
+                                  ) : (
+                                    <>
+                                      <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#fde68a_1.2px,transparent_1.2px)] [background-size:18px_18px]" />
+                                      <div className={`absolute -top-20 -right-16 w-72 h-72 rounded-full ${slideTheme.glow} blur-3xl`} />
+                                      <div className="absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-white/10 blur-3xl" />
+                                    </>
+                                  )}
 
-                            {/* Middle Row: Content Details with Elevated Typography */}
-                            <div className="relative z-10 space-y-1.5 sm:space-y-2 max-w-2xl my-auto">
-                              <h4 className="text-lg sm:text-2xl md:text-3xl font-black text-white leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] tracking-tight">
-                                {activePoster.title}
-                              </h4>
-                              {activePoster.subtitle && (
-                                <p className="text-xs sm:text-sm text-slate-100 font-medium leading-relaxed drop-shadow-md line-clamp-2 max-w-xl opacity-95">
-                                  {activePoster.subtitle}
-                                </p>
-                              )}
-                            </div>
+                                  {/* Asymmetric Luminous Editorial Scrim: protects left typography while keeping right imagery vivid & bright */}
+                                  <div className={`absolute inset-0 ${slideTheme.scrimClass}`} />
+                                  {/* Subtle Top & Bottom Luxury Rim Glow */}
+                                  <div className="absolute inset-0 ring-1 ring-inset ring-white/20 rounded-2xl sm:rounded-3xl" />
+                                </div>
 
-                            {/* Bottom Row: Slide Dots & Action CTA */}
-                            <div className="relative z-10 flex items-center justify-between gap-3 pt-2">
-                              {/* Slide Indicator Dots with Touch Clickability */}
-                              <div className="flex items-center gap-1.5 sm:gap-2">
-                                {appPosters.map((_, idx) => (
+                                {/* Top Row: Premium Badge & Slide Counter */}
+                                <div className="relative z-10 flex items-start justify-between gap-2">
+                                  <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r ${slideTheme.badge} text-[10px] sm:text-xs font-black uppercase tracking-wider shadow-lg shadow-black/15`}>
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                    <span>{activePoster.badge || 'Featured'}</span>
+                                  </div>
+
+                                  <div className="flex items-center gap-2">
+                                    <span className="bg-white/15 backdrop-blur-md px-3 py-1 rounded-full text-[10px] sm:text-xs font-black text-white border border-white/25 shadow-sm tabular-nums">
+                                      {slideIdx + 1} / {appPosters.length}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Middle Row: Editorial Headline & Subtitle */}
+                                <div className="relative z-10 space-y-1.5 sm:space-y-2 max-w-2xl my-auto pr-4 sm:pr-12">
+                                  <h4 className="text-lg sm:text-2xl md:text-3xl font-black text-white leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] tracking-tight">
+                                    {activePoster.title}
+                                  </h4>
+                                  {activePoster.subtitle && (
+                                    <p className="text-xs sm:text-sm text-white/95 font-medium leading-relaxed drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)] line-clamp-2 max-w-xl">
+                                      {activePoster.subtitle}
+                                    </p>
+                                  )}
+                                </div>
+
+                                {/* Bottom Row: Slide Dots & Elevated CTA */}
+                                <div className="relative z-10 flex items-center justify-between gap-3 pt-2">
+                                  <div className="flex items-center gap-1.5 sm:gap-2">
+                                    {appPosters.map((_, idx) => (
+                                      <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          goToPosterIndex(idx);
+                                        }}
+                                        className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                                          slideIdx === idx
+                                            ? 'w-7 sm:w-8 bg-amber-300 shadow-md shadow-amber-300/60'
+                                            : 'w-2 bg-white/45 hover:bg-white/80'
+                                        }`}
+                                        aria-label={`Go to slide ${idx + 1}`}
+                                      />
+                                    ))}
+                                  </div>
+
                                   <button
-                                    key={idx}
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setCurrentPosterIndex(idx);
+                                      handlePosterClick(activePoster);
                                     }}
-                                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                                      (currentPosterIndex % appPosters.length) === idx 
-                                        ? 'w-7 sm:w-8 bg-amber-400 shadow-md shadow-amber-400/50' 
-                                        : 'w-2 bg-white/40 hover:bg-white/70'
-                                    }`}
-                                    aria-label={`Go to slide ${idx + 1}`}
-                                  />
-                                ))}
+                                    className="px-4 sm:px-6 py-2 sm:py-2.5 bg-white hover:bg-amber-300 text-slate-950 font-black rounded-xl sm:rounded-2xl text-xs sm:text-sm transition-all duration-200 shadow-lg shadow-black/25 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer group-hover/banner:bg-amber-300"
+                                  >
+                                    <span>{ctaText}</span>
+                                    <ArrowRight className="h-4 w-4 transition-transform group-hover/banner:translate-x-1" />
+                                  </button>
+                                </div>
                               </div>
+                            );
+                          })()}
+                        </motion.div>
+                      </AnimatePresence>
 
-                              {/* Interactive Call-to-Action Pill */}
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePosterClick(activePoster);
-                                }}
-                                className="px-4 sm:px-6 py-2 sm:py-2.5 bg-white hover:bg-amber-400 text-slate-950 font-black rounded-xl sm:rounded-2xl text-xs sm:text-sm transition-all duration-200 shadow-xl shadow-black/40 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer group-hover/banner:bg-amber-400"
-                              >
-                                <span>{ctaText}</span>
-                                <ArrowRight className="h-4 w-4 transition-transform group-hover/banner:translate-x-1" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
+                      {/* Subtle Luminous Auto-Slide Progress Bar along top edge */}
+                      {appPosters.length > 1 && !isCarouselHovered && (
+                        <motion.div
+                          key={`progress-${posterStep}`}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: 5, ease: 'linear' }}
+                          style={{ transformOrigin: '0% 50%' }}
+                          className="absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-amber-300 via-yellow-200 to-white/90 z-20 pointer-events-none opacity-85"
+                        />
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Left & Right Navigation Arrows */}
                 {appPosters.length > 1 && (
@@ -803,9 +847,9 @@ export default function StudentHome({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setCurrentPosterIndex((prev) => (prev - 1 + appPosters.length) % appPosters.length);
+                        goToPrevPoster();
                       }}
-                      className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-slate-900/60 hover:bg-slate-900/90 text-white backdrop-blur-md border border-white/20 flex items-center justify-center shadow-xl opacity-75 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer z-20 hover:scale-110 active:scale-95"
+                      className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-white/20 hover:bg-white/35 text-white backdrop-blur-md border border-white/30 flex items-center justify-center shadow-lg opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer z-20 hover:scale-110 active:scale-95"
                       aria-label="Previous Slide"
                     >
                       <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
@@ -814,9 +858,9 @@ export default function StudentHome({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setCurrentPosterIndex((prev) => (prev + 1) % appPosters.length);
+                        goToNextPoster();
                       }}
-                      className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-slate-900/60 hover:bg-slate-900/90 text-white backdrop-blur-md border border-white/20 flex items-center justify-center shadow-xl opacity-75 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer z-20 hover:scale-110 active:scale-95"
+                      className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-white/20 hover:bg-white/35 text-white backdrop-blur-md border border-white/30 flex items-center justify-center shadow-lg opacity-80 sm:opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer z-20 hover:scale-110 active:scale-95"
                       aria-label="Next Slide"
                     >
                       <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
@@ -866,290 +910,235 @@ export default function StudentHome({
             )}
           </div>
 
-          {/* SYLLABUS SECTION HEADER */}
-          <div className="pt-6 pb-1">
-            <div className="flex items-center justify-between">
+          {/* DIRECT HOME SCREEN: ONE-TAP PRELIMS / MAINS SWITCHER & SUBJECTS GRID */}
+          <div ref={subjectsSectionRef} className="pt-2 space-y-4 scroll-mt-4">
+            {/* Section Header + One-Tap PRELIMS / MAINS Toggle Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center font-bold">
+                <div className="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center font-bold shrink-0">
                   <BookOpen className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg sm:text-xl font-black text-slate-900 leading-tight">
-                    Syllabus Units
+                  <h3 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
+                    {subjectFilter === 'prelims' ? `${examPrefix} Prelims Subjects` : `${examPrefix} Mains Subjects`}
                   </h3>
-                  <p className="text-xs text-slate-500 font-medium">
-                    {activeApp.syllabus.length > 0 ? 'Select your exam stage to begin syllabus practice' : 'Custom syllabus structure for this exam'}
+                  <p className="text-[11px] text-slate-500 font-semibold">
+                    {filteredSubjects.length} {filteredSubjects.length === 1 ? 'Subject' : 'Subjects'} ready for practice
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
-                {activeApp.syllabus.length > 0 ? `${activeApp.syllabus.length} Subjects` : 'Manual Setup'}
+
+              {/* One-Tap PRELIMS / MAINS Switcher directly above Subjects */}
+              <div
+                role="tablist"
+                aria-label="Exam Stage Switcher"
+                className="grid grid-cols-2 p-1 bg-white rounded-2xl border-2 border-amber-300 shadow-sm w-full sm:w-auto sm:min-w-[290px] gap-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={subjectFilter === 'prelims'}
+                  onClick={() => setSubjectFilter('prelims')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
+                    subjectFilter === 'prelims'
+                      ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-md'
+                      : 'text-slate-700 hover:bg-amber-50'
+                  }`}
+                >
+                  <span>🎯</span>
+                  <span>PRELIMS</span>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                    subjectFilter === 'prelims' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}>
+                    {prelimsSubjects.length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={subjectFilter === 'mains'}
+                  onClick={() => setSubjectFilter('mains')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
+                    subjectFilter === 'mains'
+                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md'
+                      : 'text-slate-700 hover:bg-indigo-50'
+                  }`}
+                >
+                  <span>📖</span>
+                  <span>MAINS</span>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                    subjectFilter === 'mains' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}>
+                    {mainsSubjects.length}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Direct Subjects Grid on Home Screen */}
+            {syllabusList.length === 0 ? (
+              <div className="bg-white rounded-3xl p-8 sm:p-10 border border-dashed border-slate-300 text-center space-y-4 shadow-sm">
+                <div className="h-14 w-14 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center mx-auto text-2xl font-black">
+                  📚
+                </div>
+                <div className="space-y-1.5 max-w-lg mx-auto">
+                  <h4 className="text-lg font-black text-slate-900">Syllabus Not Configured Yet</h4>
+                  <p className="text-xs text-slate-500 leading-relaxed font-medium">
+                    No syllabus structure is present for <span className="font-bold text-slate-800">{activeApp?.name || 'this exam'}</span>. You can manually design subjects, units, topics, and MCQs separately for this exam in the Admin Panel.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    onClick={onNavigateToCurrentAffairs}
+                    className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  >
+                    Explore Current Affairs
+                  </button>
+                  {onOpenSubscriptionPlans && (
+                    <button
+                      onClick={onOpenSubscriptionPlans}
+                      className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+                    >
+                      View Subscription Plans
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : filteredSubjects.length > 0 ? (
+              <motion.div
+                key={subjectFilter}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5"
+              >
+                {filteredSubjects.map((subj, idx) => {
+                  const subjectImg = getSubjectImage(subj, idx);
+                  const cardTheme = getBrightCardTheme(`${subj.id || ''} ${subj.name || ''}`, idx);
+                  const units = subj.units || [];
+                  const totalTopics = units.reduce((acc, u) => acc + (u?.topics?.length || 0), 0);
+                  const totalMcqsDisplay = getSubjectMcqsDisplay(subj, totalTopics);
+                  const subjStats = subjectStatsMap[subj.id] || { mcqsCount: 0, setsCount: 0, completionPct: 0 };
+
+                  return (
+                    <motion.div
+                      key={subj.id}
+                      whileHover={{ y: -3, scale: 1.005 }}
+                      whileTap={{ scale: 0.99 }}
+                      onClick={() => handleStartCard(subj.id)}
+                      className={`${cardTheme.cardBgClass} rounded-2xl sm:rounded-3xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-md hover:shadow-lg transition-all cursor-pointer flex flex-col group relative p-1.5 sm:p-2`}
+                    >
+                      {/* Prominent Bright Daylight Subject Image */}
+                      <div className="relative h-52 sm:h-60 md:h-64 w-full overflow-hidden rounded-xl sm:rounded-2xl bg-sky-100 z-10 shrink-0">
+                        <SmartCardImage
+                          src={subjectImg}
+                          alt={subj.name}
+                          fallbackLabel={subj.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        />
+
+                        {/* Top Bar: PRELIMS/MAINS Badge & Total MCQ Badge */}
+                        <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 z-10">
+                          <span className={`px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider shadow-md border ${cardTheme.badgeBgClass} flex items-center gap-1.5`}>
+                            <span>🎯</span>
+                            <span>{subj.category === 'mains' ? 'MAINS' : subj.category === 'both' ? 'DUAL' : 'PRELIMS'}</span>
+                          </span>
+
+                          <span className="px-3 py-1 rounded-full text-[10px] sm:text-xs font-black shadow-md bg-white/95 text-[#1E1B4B] border flex items-center gap-1.5 tracking-tight shrink-0">
+                            <span className="text-xs">📝</span>
+                            <span className="font-extrabold">{totalMcqsDisplay}</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Compact Single-Row Bottom Bar */}
+                      <div className={`px-2 sm:px-3.5 py-2 min-h-[60px] sm:min-h-[68px] relative z-10 flex flex-row items-center justify-between gap-1.5 sm:gap-2.5 ${cardTheme.bodyBgClass} rounded-b-xl sm:rounded-b-2xl shrink-0`}>
+                        <div className="min-w-0 flex-1">
+                          <div className={`h-1 sm:h-1.5 w-8 sm:w-10 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-1`} />
+                          <h4 className="text-[11px] sm:text-[13px] font-black text-[#1E1B4B] leading-tight line-clamp-2">
+                            {subj.name}
+                          </h4>
+                        </div>
+
+                        <ReferenceStatStrip
+                          themeId={cardTheme.id}
+                          percentage={subjStats.completionPct}
+                          tiles={[
+                            { type: 'units', count: units.length, label: 'Units' },
+                            { type: 'topics', count: totalTopics, label: 'Topics' },
+                            { type: 'sets', count: subjStats.setsCount, label: 'Sets' },
+                            { type: 'mcqs', count: subjStats.mcqsCount, label: "MCQ's" },
+                          ]}
+                        />
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
+            ) : (
+              <div className="bg-white rounded-2xl p-8 text-center space-y-3 border border-dashed border-slate-300 shadow-xs">
+                <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto text-xl font-black">
+                  📚
+                </div>
+                <h4 className="text-sm font-black text-slate-800">
+                  No subjects available in {subjectFilter.toUpperCase()}
+                </h4>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto font-medium">
+                  Switch to {subjectFilter === 'prelims' ? 'MAINS' : 'PRELIMS'} with one tap to view available subjects.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSubjectFilter(subjectFilter === 'prelims' ? 'mains' : 'prelims')}
+                  className="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-all cursor-pointer"
+                >
+                  Switch to {subjectFilter === 'prelims' ? 'MAINS' : 'PRELIMS'}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Mock Test Series Gateway Card */}
+          <div 
+            onClick={() => onNavigateToMockTests?.()}
+            className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 bg-gradient-to-br from-sky-600 via-indigo-600 to-violet-700 text-white shadow-md cursor-pointer border border-sky-400/50 hover:scale-[1.01] transition-all group"
+          >
+            <div className="absolute right-4 top-3 opacity-20 text-5xl sm:text-6xl group-hover:scale-110 transition-transform">🏆</div>
+            <div className="relative z-10 space-y-2 max-w-xl">
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-300 text-[#1E1B4B] text-[10px] font-black uppercase tracking-wider shadow-2xs">
+                ⚡ Mock Test Simulator
               </span>
+              <h3 className="text-lg sm:text-2xl font-black">{examPrefix} Grand Mock Test Series</h3>
+              <div className="h-1 w-16 bg-gradient-to-r from-amber-300 to-yellow-200 rounded-full shadow-xs"></div>
+              <p className="text-xs sm:text-sm text-sky-50 leading-relaxed font-medium">
+                Generate custom full-length, subject-wise, or current affairs mock tests with real negative marking rules, timer, and detailed solution reviews.
+              </p>
+            </div>
+            <div className="relative z-10 mt-4 flex items-center justify-between pt-2.5 border-t border-white/25">
+              <span className="text-xs font-bold text-amber-200 flex items-center gap-1">
+                <Sparkles className="w-3.5 h-3.5" /> Full-Length, Subject & Monthly CA Tests
+              </span>
+              <div className="flex items-center gap-2">
+                {onOpenGenerator && (
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onOpenGenerator(); }}
+                    className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-[#1E1B4B] font-black rounded-xl text-xs shadow-md transition-all active:scale-95"
+                  >
+                    Generate Test ⚡
+                  </button>
+                )}
+                <span className="px-3.5 py-1.5 bg-white text-[#1E1B4B] font-black rounded-xl text-xs flex items-center gap-1 shadow-xs group-hover:bg-amber-100 transition-colors">
+                  Open Test Series <ChevronRight className="h-4 w-4" />
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* PRELIMS & MAINS QUICK ACTION CARDS & ALL SUBJECTS GRID */}
-          {syllabusList.length === 0 ? (
-            <div className="bg-white rounded-3xl p-8 sm:p-10 border border-dashed border-slate-300 text-center space-y-4 shadow-sm">
-              <div className="h-14 w-14 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center mx-auto text-2xl font-black">
-                📚
-              </div>
-              <div className="space-y-1.5 max-w-lg mx-auto">
-                <h4 className="text-lg font-black text-slate-900">Syllabus Not Configured Yet</h4>
-                <p className="text-xs text-slate-500 leading-relaxed font-medium">
-                  No syllabus structure is present for <span className="font-bold text-slate-800">{activeApp?.name || 'this exam'}</span>. You can manually design subjects, units, topics, and MCQs separately for this exam in the Admin Panel.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <button
-                  onClick={onNavigateToCurrentAffairs}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer"
-                >
-                  Explore Current Affairs
-                </button>
-                {onOpenSubscriptionPlans && (
-                  <button
-                    onClick={onOpenSubscriptionPlans}
-                    className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer"
-                  >
-                    View Subscription Plans
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {subjectFilter === 'all' ? (
-                /* Dual Gateways: Prelims & Mains Quick Action Cards on Home Screen */
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-1">
-                  <div 
-                    onClick={() => setSubjectFilter('prelims')}
-                    className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 bg-gradient-to-br from-orange-500 via-orange-600 to-amber-700 text-white shadow-md cursor-pointer border border-orange-400/40 hover:scale-[1.01] transition-all group"
-                  >
-                    <div className="absolute right-2.5 top-2.5 opacity-20 text-4xl sm:text-5xl group-hover:scale-110 transition-transform">🎯</div>
-                    <div className="relative z-10 space-y-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-orange-50 text-[10px] font-bold uppercase tracking-wider border border-white/25">
-                        Screening Test (150 Marks)
-                      </span>
-                      <h3 className="text-lg sm:text-xl font-black">{examPrefix} PRELIMS</h3>
-                      <div className="h-1 w-12 bg-gradient-to-r from-amber-200 to-yellow-300 rounded-full shadow-xs"></div>
-                      <p className="text-xs text-orange-50 leading-relaxed">
-                        General Studies & Mental Ability. Tap to view all Prelims subjects & practice sets.
-                      </p>
-                    </div>
-                    <div className="relative z-10 mt-4 flex items-center justify-between pt-2.5 border-t border-white/20">
-                      <span className="text-xs font-bold text-orange-100">
-                        {syllabusList.filter(s => s && (s.category === 'prelims' || s.category === 'both' || !s.category)).length} Subjects
-                      </span>
-                      <span className="px-3 py-1.5 bg-white text-orange-950 font-black rounded-xl text-xs flex items-center gap-1 shadow-xs group-hover:bg-amber-100 transition-colors">
-                        Open Prelims <ChevronRight className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </div>
-
-                  <div 
-                    onClick={() => setSubjectFilter('mains')}
-                    className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 bg-gradient-to-br from-amber-600 via-orange-700 to-orange-800 text-white shadow-md cursor-pointer border border-orange-500/40 hover:scale-[1.01] transition-all group"
-                  >
-                    <div className="absolute right-2.5 top-2.5 opacity-20 text-4xl sm:text-5xl group-hover:scale-110 transition-transform">📖</div>
-                    <div className="relative z-10 space-y-2">
-                      <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-orange-50 text-[10px] font-bold uppercase tracking-wider border border-white/25">
-                        Main Examination (450 Marks)
-                      </span>
-                      <h3 className="text-lg sm:text-xl font-black">{examPrefix} MAINS</h3>
-                      <div className="h-1 w-12 bg-gradient-to-r from-amber-200 to-yellow-300 rounded-full shadow-xs"></div>
-                      <p className="text-xs text-orange-50 leading-relaxed">
-                        Core subjects, history, polity, economy, science & technology units. Tap to view Mains subjects.
-                      </p>
-                    </div>
-                    <div className="relative z-10 mt-4 flex items-center justify-between pt-2.5 border-t border-white/20">
-                      <span className="text-xs font-bold text-orange-100">
-                        {syllabusList.filter(s => s && (s.category === 'mains' || s.category === 'both')).length} Subjects
-                      </span>
-                      <span className="px-3 py-1.5 bg-white text-orange-950 font-black rounded-xl text-xs flex items-center gap-1 shadow-xs group-hover:bg-amber-100 transition-colors">
-                        Open Mains <ChevronRight className="h-4 w-4" />
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Mock Test Series Gateway Card */}
-                  <div 
-                    onClick={() => onNavigateToMockTests?.()}
-                    className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 bg-gradient-to-br from-sky-600 via-indigo-600 to-violet-700 text-white shadow-md cursor-pointer border border-sky-400/50 hover:scale-[1.01] transition-all group col-span-1 sm:col-span-2"
-                  >
-                    <div className="absolute right-4 top-3 opacity-20 text-5xl sm:text-6xl group-hover:scale-110 transition-transform">🏆</div>
-                    <div className="relative z-10 space-y-2 max-w-xl">
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-300 text-[#1E1B4B] text-[10px] font-black uppercase tracking-wider shadow-2xs">
-                        ⚡ Mock Test Simulator
-                      </span>
-                      <h3 className="text-lg sm:text-2xl font-black">{examPrefix} Grand Mock Test Series</h3>
-                      <div className="h-1 w-16 bg-gradient-to-r from-amber-300 to-yellow-200 rounded-full shadow-xs"></div>
-                      <p className="text-xs sm:text-sm text-sky-50 leading-relaxed font-medium">
-                        Generate custom full-length, subject-wise, or current affairs mock tests with real negative marking rules, timer, and detailed solution reviews.
-                      </p>
-                    </div>
-                    <div className="relative z-10 mt-4 flex items-center justify-between pt-2.5 border-t border-white/25">
-                      <span className="text-xs font-bold text-amber-200 flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5" /> Full-Length, Subject & Monthly CA Tests
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {onOpenGenerator && (
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); onOpenGenerator(); }}
-                            className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-[#1E1B4B] font-black rounded-xl text-xs shadow-md transition-all active:scale-95"
-                          >
-                            Generate Test ⚡
-                          </button>
-                        )}
-                        <span className="px-3.5 py-1.5 bg-white text-[#1E1B4B] font-black rounded-xl text-xs flex items-center gap-1 shadow-xs group-hover:bg-amber-100 transition-colors">
-                          Open Test Series <ChevronRight className="h-4 w-4" />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-              ) : (
-                /* Inside Prelims or Mains View - Display Header & Filtered Subject Cards */
-                <div className="space-y-4 pt-1">
-                  {/* Category Selection Bar with Back Button - Mobile Compact & Responsive */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 bg-white p-2.5 sm:p-3.5 rounded-2xl border border-slate-200 shadow-2xs">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <button
-                        onClick={() => setSubjectFilter('all')}
-                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 rounded-xl text-xs font-black transition-all flex items-center gap-1 cursor-pointer shadow-2xs shrink-0"
-                        title="Back to Dashboard"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5" />
-                        <span>Home</span>
-                      </button>
-                      <div className="min-w-0">
-                        <h4 className="text-xs sm:text-sm font-black text-slate-900 flex items-center gap-1.5 truncate">
-                          <span>{subjectFilter === 'prelims' ? '🎯' : '📖'}</span>
-                          <span className="truncate">{examPrefix} {String(subjectFilter).toUpperCase()} Arena</span>
-                        </h4>
-                        <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">
-                          {filteredSubjects.length} Subjects available for practice
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* TWO SELECTION OPTIONS ONLY: SUBJECTS & CURRENT AFFAIRS */}
-                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl self-stretch sm:self-auto shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (subjectFilter !== 'prelims') setSubjectFilter('prelims');
-                        }}
-                        className="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-2xs flex items-center justify-center gap-1.5"
-                      >
-                        <BookOpen className="w-3.5 h-3.5" />
-                        <span>Subjects ({filteredSubjects.length})</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={onNavigateToCurrentAffairs}
-                        className="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer bg-transparent text-slate-700 hover:text-slate-900 hover:bg-slate-200/70 flex items-center justify-center gap-1.5"
-                      >
-                        <Newspaper className="w-3.5 h-3.5 text-rose-600" />
-                        <span>Current Affairs</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Multi-Column Subject Cards Grid */}
-                  {filteredSubjects.length > 0 ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-                      {filteredSubjects.map((subj, idx) => {
-                        const subjectImg = getSubjectImage(subj, idx);
-                        const cardTheme = getBrightCardTheme(`${subj.id || ''} ${subj.name || ''}`, idx);
-                        const units = subj.units || [];
-                        const totalTopics = units.reduce((acc, u) => acc + (u?.topics?.length || 0), 0);
-                        const totalMcqsDisplay = getSubjectMcqsDisplay(subj, totalTopics);
-                        const subjStats = subjectStatsMap[subj.id] || { mcqsCount: 0, setsCount: 0, completionPct: 0 };
-
-                        return (
-                          <motion.div
-                            key={subj.id}
-                            whileHover={{ y: -3, scale: 1.005 }}
-                            whileTap={{ scale: 0.99 }}
-                            onClick={() => handleStartCard(subj.id)}
-                            className={`${cardTheme.cardBgClass} rounded-2xl sm:rounded-3xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-md hover:shadow-lg transition-all cursor-pointer flex flex-col group relative p-1.5 sm:p-2`}
-                          >
-                            {/* Prominent Bright Daylight Subject Image — Generous Visibility Without Overlapping Text */}
-                            <div className="relative h-56 sm:h-64 md:h-72 w-full overflow-hidden rounded-xl sm:rounded-2xl bg-sky-100 z-10 shrink-0">
-                              <SmartCardImage
-                                src={subjectImg}
-                                alt={subj.name}
-                                fallbackLabel={subj.name}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                              />
-
-                              {/* Top Bar: PRELIMS/MAINS Badge & Total MCQ Badge */}
-                              <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 z-10">
-                                <span className={`px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider shadow-md border ${cardTheme.badgeBgClass} flex items-center gap-1.5`}>
-                                  <span>🎯</span>
-                                  <span>{subj.category === 'mains' ? 'MAINS' : subj.category === 'both' ? 'DUAL' : 'PRELIMS'}</span>
-                                </span>
-
-                                <span className="px-3 py-1 rounded-full text-[10px] sm:text-xs font-black shadow-md bg-white/95 text-[#1E1B4B] border flex items-center gap-1.5 tracking-tight shrink-0">
-                                  <span className="text-xs">📝</span>
-                                  <span className="font-extrabold">{totalMcqsDisplay}</span>
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Compact Single-Row Bottom Bar Matching Approved Reference Design */}
-                            <div className={`px-2 sm:px-3.5 py-2 min-h-[60px] sm:min-h-[68px] relative z-10 flex flex-row items-center justify-between gap-1.5 sm:gap-2.5 ${cardTheme.bodyBgClass} rounded-b-xl sm:rounded-b-2xl shrink-0`}>
-                              <div className="min-w-0 flex-1">
-                                <div className={`h-1 sm:h-1.5 w-8 sm:w-10 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-1`} />
-                                <h4 className="text-[11px] sm:text-[13px] font-black text-[#1E1B4B] leading-tight line-clamp-2">
-                                  {subj.name}
-                                </h4>
-                              </div>
-
-                              <ReferenceStatStrip
-                                themeId={cardTheme.id}
-                                percentage={subjStats.completionPct}
-                                tiles={[
-                                  { type: 'units', count: units.length, label: 'Units' },
-                                  { type: 'topics', count: totalTopics, label: 'Topics' },
-                                  { type: 'sets', count: subjStats.setsCount, label: 'Sets' },
-                                  { type: 'mcqs', count: subjStats.mcqsCount, label: "MCQ's" },
-                                ]}
-                              />
-                            </div>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="bg-white rounded-2xl p-8 text-center space-y-3 border border-slate-200 shadow-xs my-4">
-                      <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto text-xl font-black">
-                        📚
-                      </div>
-                      <h4 className="text-sm font-black text-slate-800">No subjects available in {String(subjectFilter).toUpperCase()}</h4>
-                      <p className="text-xs text-slate-500 max-w-sm mx-auto font-medium">
-                        Check back soon or switch category tabs to view available units.
-                      </p>
-                      <button
-                        onClick={() => setSubjectFilter('all')}
-                        className="px-4 py-2 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-slate-800 transition-all cursor-pointer"
-                      >
-                        Return to Home Screen
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* PREMIUM CURRENT AFFAIRS CARD BANNER (Vibrant emerald/teal daylight luxury theme) */}
+          {/* PREMIUM CURRENT AFFAIRS CARD BANNER */}
           <div 
             onClick={onNavigateToCurrentAffairs}
-            className="w-full relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 p-6 sm:p-8 text-white shadow-xl cursor-pointer border-2 border-emerald-400/60 hover:scale-[1.01] transition-all group mt-6 mb-4"
+            className="w-full relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 p-6 sm:p-8 text-white shadow-xl cursor-pointer border-2 border-emerald-400/60 hover:scale-[1.01] transition-all group mt-4 mb-4"
           >
             <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-25 pointer-events-none">
               <img src="https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80" alt="Current Affairs" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
@@ -1163,7 +1152,6 @@ export default function StudentHome({
                 <h3 className="text-xl sm:text-2xl font-black text-white group-hover:underline">
                   Current Affairs Center
                 </h3>
-                {/* Premium Accent Line */}
                 <div className="h-1.5 w-16 bg-gradient-to-r from-amber-200 to-yellow-300 rounded-full shadow-sm"></div>
                 <p className="text-xs sm:text-sm text-emerald-50 max-w-xl font-medium leading-relaxed">
                   Explore Month-wise & Year-wise current affairs compendiums, {examPrefix} exam alerts, economic survey PDFs, and high-yield study briefs.
@@ -1176,8 +1164,6 @@ export default function StudentHome({
               </div>
             </div>
           </div>
-        </>
-      )}
 
       {/* Notifications Modal */}
       {isNotificationsOpen && (

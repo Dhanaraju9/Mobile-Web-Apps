@@ -64,30 +64,25 @@ export default function MockTestsList({
   };
 
   return (
-    <div className="space-y-6 font-sans">
+    <div className="space-y-4 font-sans">
       
-      {/* Top Banner Header — Bright Royal Champagne, Ivory & Sapphire Sky */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] shadow-lg border-2 border-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
-        <div className="space-y-2 max-w-xl z-10">
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-white/90 text-[#1E1B4B] border border-amber-300 text-xs font-black uppercase tracking-wider shadow-2xs">
-              🏆 {activeApp?.name || 'Exam'} Test Series
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#1E1B4B]">
+      {/* Top Banner Header — Compact (~70% reduced) */}
+      <div className="px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] shadow-sm border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 relative overflow-hidden">
+        <div className="flex flex-wrap items-center gap-2 z-10 min-w-0">
+          <span className="px-2 py-0.5 rounded-md bg-white/90 text-[#1E1B4B] border border-amber-300 text-[10px] font-black uppercase tracking-wider shadow-2xs shrink-0">
+            🏆 {activeApp?.name || 'Exam'}
+          </span>
+          <h1 className="text-sm sm:text-base font-black tracking-tight text-[#1E1B4B] truncate">
             Available Mock Tests & Test Series
           </h1>
-          <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-semibold">
-            Practice full-length grand mocks, subject tests, topic diagnostics, and monthly current affairs with real exam marking rules and instant solution analysis.
-          </p>
         </div>
 
         <button
           type="button"
           onClick={onOpenGenerator}
-          className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-600 hover:brightness-105 text-white font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 shrink-0 z-10"
+          className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-600 hover:brightness-105 text-white font-black text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 shrink-0 z-10"
         >
-          <Zap className="w-5 h-5 fill-current stroke-none text-amber-300" />
+          <Zap className="w-3.5 h-3.5 fill-current stroke-none text-amber-300" />
           <span>Generate Custom Mock Test ⚡</span>
         </button>
       </div>
