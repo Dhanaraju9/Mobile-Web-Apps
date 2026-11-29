@@ -83,6 +83,22 @@ export default function MockTestRunnerModal({
   const questions: Question[] = mockTest?.questions || [];
   const currentQ = questions[currentIdx];
 
+  // Derive custom examination sections when questions carry section tags
+  const sectionGroups = React.useMemo(() => {
+    const groups: Array<{ id: string; name: string; startIndex: number; count: number }> = [];
+    questions.forEach((q, idx) => {
+      if (!q.sectionName) return;
+      const secId = q.sectionId || q.sectionName;
+      const existing = groups.find((g) => g.id === secId);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        groups.push({ id: secId, name: q.sectionName, startIndex: idx, count: 1 });
+      }
+    });
+    return groups;
+  }, [questions]);
+
   // Initialize from existing attempt if resuming or reviewing
   useEffect(() => {
     if (existingAttempt) {
@@ -290,6 +306,36 @@ export default function MockTestRunnerModal({
         )}
       </div>
 
+      {/* CUSTOM EXAMINATION SECTION SWITCHER BAR */}
+      {testState === 'running' && sectionGroups.length > 0 && (
+        <div className="px-4 py-2 bg-white border-b border-slate-200 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+          {sectionGroups.map((sec) => {
+            const isActive =
+              currentIdx >= sec.startIndex && currentIdx < sec.startIndex + sec.count;
+            const answeredInSec = questions
+              .slice(sec.startIndex, sec.startIndex + sec.count)
+              .filter((q) => Boolean(answers[q.id])).length;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setCurrentIdx(sec.startIndex)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  isActive
+                    ? 'bg-indigo-600 text-white border-indigo-700'
+                    : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-indigo-50'
+                }`}
+              >
+                <span>{sec.name}</span>
+                <span className="tabular-nums opacity-85">
+                  ({answeredInSec}/{sec.count})
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* TEST RUNNER MAIN CONTENT */}
       {testState === 'running' && currentQ && (
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
@@ -342,6 +388,7 @@ export default function MockTestRunnerModal({
             {/* Question Text */}
             <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#FFF8E7] via-white to-[#DCEBFF]/40 border-2 border-amber-300 shadow-md space-y-4">
               <span className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-700 block">
+                {currentQ.sectionName ? `${currentQ.sectionName} · ` : ''}
                 {currentQ.subtopic || currentQ.subjectId}
               </span>
               <div className="text-base sm:text-lg lg:text-xl font-bold leading-relaxed text-[#1E1B4B] break-words" style={scaledTextStyle}>
@@ -547,6 +594,42 @@ export default function MockTestRunnerModal({
               </div>
             </div>
           </div>
+
+          {/* Section-Wise Breakdown (when custom sections were used) */}
+          {sectionGroups.length > 0 && (
+            <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 space-y-3">
+              <h3 className="text-sm font-extrabold text-slate-900">Section-Wise Summary</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {sectionGroups.map((sec) => {
+                  const secQs = questions.slice(sec.startIndex, sec.startIndex + sec.count);
+                  let secCorrect = 0;
+                  let secWrong = 0;
+                  secQs.forEach((q) => {
+                    const ans = completedAttempt.answers[q.id];
+                    if (!ans) return;
+                    if (ans === q.correctOption) secCorrect++;
+                    else secWrong++;
+                  });
+                  const secSkipped = secQs.length - secCorrect - secWrong;
+                  return (
+                    <div
+                      key={sec.id}
+                      className="p-3 rounded-xl bg-[#F8FAFC] border border-slate-200 space-y-1"
+                    >
+                      <div className="text-xs font-extrabold text-slate-900 truncate">
+                        {sec.name}
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-600 tabular-nums">
+                        <span className="text-emerald-700">{secCorrect} Correct</span> ·{' '}
+                        <span className="text-rose-700">{secWrong} Wrong</span> ·{' '}
+                        <span>{secSkipped} Skipped</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Detailed Question Review */}
           <div className="space-y-6">

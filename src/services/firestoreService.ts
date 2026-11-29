@@ -292,8 +292,41 @@ export async function saveMockTestToFirestore(mockTest: any) {
         },
         correctOption: ['A', 'B', 'C', 'D'].includes(String(q.correctOption)) ? String(q.correctOption) : 'A',
         explanation: clampStr(q.explanation || '', 4000),
+        ...(q.sectionId ? { sectionId: clampStr(q.sectionId, 128) } : {}),
+        ...(q.sectionName ? { sectionName: clampStr(q.sectionName, 160) } : {}),
       }))
     : [];
+
+  const sanitizeSubjectConfigs = (list: any) =>
+    Array.isArray(list)
+      ? list.slice(0, 50).map((s: any) => ({
+          subjectId: clampStr(s?.subjectId || '', 128),
+          subjectName: clampStr(s?.subjectName || '', 160),
+          unitIds: Array.isArray(s?.unitIds) ? s.unitIds.slice(0, 100).map((id: any) => clampStr(id, 128)) : [],
+          topicIds: Array.isArray(s?.topicIds) ? s.topicIds.slice(0, 200).map((id: any) => clampStr(id, 128)) : [],
+          questionCount: Math.max(1, Number(s?.questionCount || 1)),
+        }))
+      : [];
+
+  const sanitizeCaConfig = (ca: any) =>
+    ca && typeof ca === 'object'
+      ? {
+          months: Array.isArray(ca.months) ? ca.months.slice(0, 36).map((m: any) => clampStr(m, 64)) : [],
+          categories: Array.isArray(ca.categories) ? ca.categories.slice(0, 36).map((c: any) => clampStr(c, 64)) : [],
+          totalCaQuestions: Math.max(0, Number(ca.totalCaQuestions || 0)),
+        }
+      : { months: [], categories: [], totalCaQuestions: 0 };
+
+  const sanitizeSections = (list: any) =>
+    Array.isArray(list)
+      ? list.slice(0, 25).map((sec: any, idx: number) => ({
+          id: clampStr(sec?.id || `sec_${idx + 1}`, 128),
+          sectionName: clampStr(sec?.sectionName || `Section ${idx + 1}`, 160),
+          questionCount: Math.max(1, Number(sec?.questionCount || 1)),
+          subjects: sanitizeSubjectConfigs(sec?.subjects),
+          caConfig: sanitizeCaConfig(sec?.caConfig),
+        }))
+      : [];
 
   const qIds = Array.isArray(mockTest.questionIds)
     ? mockTest.questionIds.slice(0, 200).map((id: any) => sanitizeId(String(id), 'q'))
@@ -333,12 +366,16 @@ export async function saveMockTestToFirestore(mockTest: any) {
         config: mockTest.config && typeof mockTest.config === 'object' ? {
           testType: clampStr(mockTest.config.testType || 'custom_mixed', 64),
           stage: ['prelims', 'mains', 'both'].includes(String(mockTest.config.stage)) ? mockTest.config.stage : 'prelims',
+          useCustomSections: Boolean(mockTest.config.useCustomSections),
           difficulty: ['easy', 'medium', 'hard', 'mixed'].includes(String(mockTest.config.difficulty)) ? mockTest.config.difficulty : 'mixed',
           questionCount: Math.max(1, Number(mockTest.config.questionCount || qIds.length || 1)),
           durationMinutes: Math.max(1, Number(mockTest.config.durationMinutes || 30)),
           totalMarks: Math.max(0, Number(mockTest.config.totalMarks || 0)),
           positiveMarks: Math.max(0, Number(mockTest.config.positiveMarks || 1)),
           negativeMarks: Math.max(0, Number(mockTest.config.negativeMarks || 0)),
+          subjects: sanitizeSubjectConfigs(mockTest.config.subjects),
+          caConfig: sanitizeCaConfig(mockTest.config.caConfig),
+          sections: sanitizeSections(mockTest.config.sections),
         } : {},
         questionIds: qIds,
         questions: sanitizedQuestions,

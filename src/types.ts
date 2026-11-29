@@ -90,6 +90,8 @@ export interface Question {
   importBatchId?: string;
   importFileName?: string;
   language?: string; // e.g. "en", "hi", "bn", "ta", "te", "ur"
+  sectionId?: string; // Optional mock test custom section identifier
+  sectionName?: string; // Optional mock test custom section label
 }
 
 export interface ImportBatch {
@@ -384,6 +386,7 @@ export interface MockTestSubjectConfig {
 
 export interface MockTestCaConfig {
   months: string[]; // e.g., ["August 2026", "July 2026"]
+  categories?: string[]; // e.g., ["state", "national", "international", "education_jobs"]
   questionCountPerMonth?: Record<string, number>;
   totalCaQuestions: number;
 }
@@ -391,15 +394,20 @@ export interface MockTestCaConfig {
 export interface MockTestSectionConfig {
   id: string;
   sectionName: string;
+  // Legacy single-source fields preserved for backward compatibility
   subjectId?: string;
   unitId?: string;
   topicId?: string;
+  // Independent multi-source selection per section
+  subjects?: MockTestSubjectConfig[];
+  caConfig?: MockTestCaConfig;
   questionCount: number;
 }
 
 export interface MockTestConfig {
   testType: 'full_length' | 'unit_wise' | 'subject_wise' | 'topic_wise' | 'practice' | 'previous_papers' | 'current_affairs' | 'custom_mixed' | 'custom';
   stage?: 'prelims' | 'mains' | 'both';
+  useCustomSections?: boolean;
   subjects?: MockTestSubjectConfig[];
   sections?: MockTestSectionConfig[];
   caConfig?: MockTestCaConfig;

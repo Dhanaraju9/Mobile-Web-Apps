@@ -196,6 +196,14 @@ export default function MockTestsList({
                         {test.description}
                       </p>
                     )}
+                    {test.config?.sections && test.config.sections.length > 0 && (
+                      <p className="text-[11px] font-bold text-indigo-800 mt-1.5 truncate">
+                        {test.config.sections.length} Sections:{' '}
+                        {test.config.sections
+                          .map((s) => `${s.sectionName} (${s.questionCount})`)
+                          .join(' · ')}
+                      </p>
+                    )}
                   </div>
 
                   {/* Metadata Chips */}

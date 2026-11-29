@@ -74,8 +74,10 @@ export const MockTestResultView: React.FC<MockTestResultViewProps> = ({
       { total: number; correct: number; incorrect: number; unattempted: number; score: number }
     > = {};
 
+    const hasSections = questions.some((q) => Boolean(q.sectionName));
+
     questions.forEach((q) => {
-      const subj = q.subjectId || 'General';
+      const subj = hasSections ? (q.sectionName || 'General') : (q.subjectId || 'General');
       if (!stats[subj]) {
         stats[subj] = { total: 0, correct: 0, incorrect: 0, unattempted: 0, score: 0 };
       }
@@ -232,14 +234,20 @@ export const MockTestResultView: React.FC<MockTestResultViewProps> = ({
         <div className="bg-white border-2 border-amber-300 rounded-3xl p-6 space-y-4 shadow-md">
           <h3 className="text-base font-black text-[#1E1B4B] flex items-center space-x-2">
             <BarChart2 className="w-5 h-5 text-indigo-600" />
-            <span>Subject-Wise Performance Analysis</span>
+            <span>
+              {questions.some((q) => Boolean(q.sectionName))
+                ? 'Section-Wise Performance Analysis'
+                : 'Subject-Wise Performance Analysis'}
+            </span>
           </h3>
 
           <div className="overflow-x-auto custom-scrollbar">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-amber-200 text-indigo-900 font-black uppercase tracking-wider bg-[#FFF8E7]">
-                  <th className="py-3 px-4">Subject</th>
+                  <th className="py-3 px-4">
+                    {questions.some((q) => Boolean(q.sectionName)) ? 'Section' : 'Subject'}
+                  </th>
                   <th className="py-3 px-4 text-center">Correct</th>
                   <th className="py-3 px-4 text-center">Wrong</th>
                   <th className="py-3 px-4 text-center">Unattempted</th>
