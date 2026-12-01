@@ -679,24 +679,24 @@ export default function AdminCurrentAffairsStudio({
       )}
 
       {/* Studio Header & 4-Pillar Sub-Navigation */}
-      <div className="bg-white text-slate-900 p-5 sm:p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="bg-gradient-to-br from-[#F4F6FF] via-[#F7F2FF] to-[#FFF6EA] text-indigo-950 p-5 sm:p-6 rounded-3xl border border-amber-200/85 shadow-sm space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-amber-200/80 pb-4">
           <div className="space-y-1">
-            <h3 className="text-lg font-black text-slate-900">
+            <h3 className="text-lg font-black text-indigo-950">
               Current Affairs Admin Studio
             </h3>
-            <p className="text-xs text-slate-500 font-medium">
+            <p className="text-xs text-indigo-900/75 font-medium">
               Publish Articles & External Links, Important Facts, Monthly JSON Practice MCQs, and Monthly Magazine PDFs (including the Top Hero Poster).
             </p>
           </div>
 
           {/* Target Exam Selector */}
           <div className="flex items-center gap-2 shrink-0">
-            <label className="text-[11px] font-bold text-slate-500">Target:</label>
+            <label className="text-[11px] font-bold text-indigo-900/80">Target:</label>
             <select
               value={targetAppId}
               onChange={(e) => setTargetAppId(e.target.value)}
-              className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer max-w-[220px]"
+              className="px-3 py-2 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none focus:border-indigo-500 cursor-pointer max-w-[220px]"
             >
               <option value="all">All Exam Apps</option>
               {(state.apps || []).map((a) => (
@@ -715,16 +715,16 @@ export default function AdminCurrentAffairsStudio({
             onClick={() => setSubTab('articles')}
             className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
               subTab === 'articles'
-                ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-500/30'
-                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm'
+                : 'bg-[#ECEBFF] hover:bg-[#E1DFFF] border-indigo-200/80 text-indigo-950'
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${subTab === 'articles' ? 'bg-white/20 text-white' : 'bg-emerald-600 text-white'}`}>
               <Newspaper className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="text-xs font-black truncate">Articles & Links</div>
-              <div className="text-[10px] font-bold opacity-75 tabular-nums">{articles.length} published</div>
+              <div className="text-[10px] font-bold opacity-85 tabular-nums">{articles.length} published</div>
             </div>
           </button>
 
@@ -733,16 +733,16 @@ export default function AdminCurrentAffairsStudio({
             onClick={() => setSubTab('facts')}
             className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
               subTab === 'facts'
-                ? 'bg-amber-50 border-amber-500 text-amber-950 ring-1 ring-amber-500/30'
-                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm'
+                : 'bg-[#ECEBFF] hover:bg-[#E1DFFF] border-indigo-200/80 text-indigo-950'
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${subTab === 'facts' ? 'bg-white/20 text-white' : 'bg-amber-500 text-white'}`}>
               <Lightbulb className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="text-xs font-black truncate">Important Facts</div>
-              <div className="text-[10px] font-bold opacity-75 tabular-nums">{facts.length} cards</div>
+              <div className="text-[10px] font-bold opacity-85 tabular-nums">{facts.length} cards</div>
             </div>
           </button>
 
@@ -751,16 +751,16 @@ export default function AdminCurrentAffairsStudio({
             onClick={() => setSubTab('mcqs')}
             className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
               subTab === 'mcqs'
-                ? 'bg-indigo-50 border-indigo-500 text-indigo-950 ring-1 ring-indigo-500/30'
-                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm'
+                : 'bg-[#ECEBFF] hover:bg-[#E1DFFF] border-indigo-200/80 text-indigo-950'
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${subTab === 'mcqs' ? 'bg-white/20 text-white' : 'bg-indigo-600 text-white'}`}>
               <Target className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="text-xs font-black truncate">Practice MCQs (JSON)</div>
-              <div className="text-[10px] font-bold opacity-75 tabular-nums">{mcqPacks.length} monthly packs</div>
+              <div className="text-[10px] font-bold opacity-85 tabular-nums">{mcqPacks.length} monthly packs</div>
             </div>
           </button>
 
@@ -769,16 +769,16 @@ export default function AdminCurrentAffairsStudio({
             onClick={() => setSubTab('pdfs')}
             className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-3 ${
               subTab === 'pdfs'
-                ? 'bg-rose-50 border-rose-500 text-rose-950 ring-1 ring-rose-500/30'
-                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm'
+                : 'bg-[#ECEBFF] hover:bg-[#E1DFFF] border-indigo-200/80 text-indigo-950'
             }`}
           >
-            <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${subTab === 'pdfs' ? 'bg-white/20 text-white' : 'bg-rose-600 text-white'}`}>
               <FileText className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="text-xs font-black truncate">Monthly PDF & Poster</div>
-              <div className="text-[10px] font-bold opacity-75 tabular-nums">{magazines.length} magazines</div>
+              <div className="text-[10px] font-bold opacity-85 tabular-nums">{magazines.length} magazines</div>
             </div>
           </button>
         </div>
@@ -798,7 +798,7 @@ export default function AdminCurrentAffairsStudio({
                     value={artSourceUrl}
                     onChange={(e) => setArtSourceUrl(e.target.value)}
                     placeholder="https://pib.gov.in/... or https://www.thehindu.com/..."
-                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-emerald-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-emerald-600"
+                    className="w-full pl-9 pr-3 py-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none focus:border-indigo-500"
                   />
                 </div>
                 <button
@@ -815,23 +815,23 @@ export default function AdminCurrentAffairsStudio({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">Article Headline *</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Article Headline *</label>
                 <input
                   type="text"
                   value={artTitle}
                   onChange={(e) => setArtTitle(e.target.value)}
                   placeholder="e.g. India's Next-Gen Reforms for Viksit Bharat 2047"
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-emerald-600"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Category</label>
                 <select
                   value={artCategory}
                   onChange={(e) => setArtCategory(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -841,11 +841,11 @@ export default function AdminCurrentAffairsStudio({
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Month</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Month</label>
                   <select
                     value={artMonth}
                     onChange={(e) => setArtMonth(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                   >
                     {MONTHS.map((m) => (
                       <option key={m} value={m}>{m}</option>
@@ -853,11 +853,11 @@ export default function AdminCurrentAffairsStudio({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Year</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Year</label>
                   <select
                     value={artYear}
                     onChange={(e) => setArtYear(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                   >
                     {YEARS.map((y) => (
                       <option key={y} value={y}>{y}</option>
@@ -865,28 +865,28 @@ export default function AdminCurrentAffairsStudio({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Display Date</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Display Date</label>
                   <input
                     type="text"
                     value={artDate}
                     onChange={(e) => setArtDate(e.target.value)}
                     placeholder="15 Nov 2026"
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Cover Thumbnail URL or Upload</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Cover Thumbnail URL or Upload</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={artImageUrl}
                     onChange={(e) => setArtImageUrl(e.target.value)}
                     placeholder="https://... (optional)"
-                    className="flex-1 p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                    className="flex-1 p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                   />
-                  <label className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer shrink-0">
+                  <label className="px-3 py-2.5 bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 rounded-xl text-xs font-bold text-indigo-950 flex items-center gap-1 cursor-pointer shrink-0">
                     <Upload className="w-3.5 h-3.5" />
                     <span>Image</span>
                     <input
@@ -900,35 +900,35 @@ export default function AdminCurrentAffairsStudio({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Source Name (Optional)</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Source Name (Optional)</label>
                 <input
                   type="text"
                   value={artSourceName}
                   onChange={(e) => setArtSourceName(e.target.value)}
                   placeholder="e.g. PIB India, ISRO, The Hindu"
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">Detailed Article Content (or Summary for External Link)</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Detailed Article Content (or Summary for External Link)</label>
                 <textarea
                   rows={5}
                   value={artContent}
                   onChange={(e) => setArtContent(e.target.value)}
                   placeholder="Write exam-oriented article notes, or leave brief summary when attaching an external article link..."
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 outline-none leading-relaxed"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-semibold text-indigo-950 placeholder:text-indigo-400 outline-none leading-relaxed focus:border-indigo-500"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">Quick Key Points (Optional, one per line)</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Quick Key Points (Optional, one per line)</label>
                 <textarea
                   rows={3}
                   value={artKeyFacts}
                   onChange={(e) => setArtKeyFacts(e.target.value)}
                   placeholder="Key point 1&#10;Key point 2"
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 outline-none"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-semibold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                 />
               </div>
             </div>
@@ -938,7 +938,7 @@ export default function AdminCurrentAffairsStudio({
                 <button
                   type="button"
                   onClick={resetArticleForm}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black flex items-center gap-1 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 text-indigo-950 text-xs font-black flex items-center gap-1 cursor-pointer"
                 >
                   <X className="w-4 h-4" /> Cancel
                 </button>
@@ -946,7 +946,7 @@ export default function AdminCurrentAffairsStudio({
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
                 <Save className="w-4 h-4" />
                 <span>{editingArticleId ? 'Update Article' : 'Publish Article'}</span>
@@ -970,7 +970,7 @@ export default function AdminCurrentAffairsStudio({
                     value={factSourceUrl}
                     onChange={(e) => setFactSourceUrl(e.target.value)}
                     placeholder="https://... (PIB press release, Govt scheme link, article URL)"
-                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-amber-600"
+                    className="w-full pl-9 pr-3 py-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none focus:border-indigo-500"
                   />
                 </div>
                 <button
@@ -987,23 +987,23 @@ export default function AdminCurrentAffairsStudio({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">Important Fact Headline *</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Important Fact Headline *</label>
                 <input
                   type="text"
                   value={factTitle}
                   onChange={(e) => setFactTitle(e.target.value)}
                   placeholder="e.g. Key Constitutional Amendments & Committee Recommendations"
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-amber-600"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Category</label>
                 <select
                   value={factCategory}
                   onChange={(e) => setFactCategory(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -1013,11 +1013,11 @@ export default function AdminCurrentAffairsStudio({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Month</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Month</label>
                   <select
                     value={factMonth}
                     onChange={(e) => setFactMonth(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                   >
                     {MONTHS.map((m) => (
                       <option key={m} value={m}>{m}</option>
@@ -1025,11 +1025,11 @@ export default function AdminCurrentAffairsStudio({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Year</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Year</label>
                   <select
                     value={factYear}
                     onChange={(e) => setFactYear(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                   >
                     {YEARS.map((y) => (
                       <option key={y} value={y}>{y}</option>
@@ -1039,7 +1039,7 @@ export default function AdminCurrentAffairsStudio({
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block text-xs font-bold text-indigo-900 mb-1">
                   Quick Revision Points (One fact per line)
                 </label>
                 <textarea
@@ -1047,29 +1047,29 @@ export default function AdminCurrentAffairsStudio({
                   value={factPointsText}
                   onChange={(e) => setFactPointsText(e.target.value)}
                   placeholder="India ranked ...&#10;Launched by Ministry of ...&#10;Target year: 2047 ..."
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 outline-none leading-relaxed"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-semibold text-indigo-950 placeholder:text-indigo-400 outline-none leading-relaxed focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Exam Focus Tag</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Exam Focus Tag</label>
                 <input
                   type="text"
                   value={factExamFocus}
                   onChange={(e) => setFactExamFocus(e.target.value)}
                   placeholder="High Yield • Prelims & Mains"
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Source Label (Optional)</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Source Label (Optional)</label>
                 <input
                   type="text"
                   value={factSourceName}
                   onChange={(e) => setFactSourceName(e.target.value)}
                   placeholder="e.g. Economic Survey, PIB"
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                 />
               </div>
             </div>
@@ -1079,7 +1079,7 @@ export default function AdminCurrentAffairsStudio({
                 <button
                   type="button"
                   onClick={resetFactForm}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black flex items-center gap-1 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 text-indigo-950 text-xs font-black flex items-center gap-1 cursor-pointer"
                 >
                   <X className="w-4 h-4" /> Cancel
                 </button>
@@ -1087,7 +1087,7 @@ export default function AdminCurrentAffairsStudio({
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
                 <Save className="w-4 h-4" />
                 <span>{editingFactId ? 'Update Fact' : 'Publish Important Fact'}</span>
@@ -1101,22 +1101,22 @@ export default function AdminCurrentAffairsStudio({
           <form onSubmit={handlePublishMcqPack} className="space-y-5 pt-2">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">MCQ Pack Title *</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">MCQ Pack Title *</label>
                 <input
                   type="text"
                   value={mcqTitle}
                   onChange={(e) => setMcqTitle(e.target.value)}
                   placeholder={`e.g. ${mcqMonth} ${mcqYear} Current Affairs MCQs`}
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-indigo-600"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Month</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Month</label>
                   <select
                     value={mcqMonth}
                     onChange={(e) => setMcqMonth(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                   >
                     {MONTHS.map((m) => (
                       <option key={m} value={m}>{m}</option>
@@ -1124,11 +1124,11 @@ export default function AdminCurrentAffairsStudio({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Year</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Year</label>
                   <select
                     value={mcqYear}
                     onChange={(e) => setMcqYear(e.target.value)}
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                   >
                     {YEARS.map((y) => (
                       <option key={y} value={y}>{y}</option>
@@ -1137,11 +1137,11 @@ export default function AdminCurrentAffairsStudio({
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Category</label>
                 <select
                   value={mcqCategory}
                   onChange={(e) => setMcqCategory(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                 >
                   <option value="All Topics">All Topics</option>
                   {CATEGORIES.map((c) => (
@@ -1151,11 +1151,11 @@ export default function AdminCurrentAffairsStudio({
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+            <div className="p-4 rounded-2xl bg-[#EEF2FF]/90 border border-indigo-200/90 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-xs font-black text-indigo-950">Upload Monthly Current Affairs JSON File</h4>
-                  <p className="text-[11px] text-indigo-800/80">
+                  <p className="text-[11px] text-indigo-900/75">
                     Upload a .json file or paste JSON array directly below. Supports standard MCQ keys (questionText/question, options A-D, correctOption/answer, explanation).
                   </p>
                 </div>
@@ -1163,7 +1163,7 @@ export default function AdminCurrentAffairsStudio({
                   <button
                     type="button"
                     onClick={() => handleJsonChange(SAMPLE_CA_MCQS_JSON)}
-                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300 text-indigo-950 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <FileJson className="w-3.5 h-3.5" /> Load Sample JSON
                   </button>
@@ -1178,11 +1178,11 @@ export default function AdminCurrentAffairsStudio({
                       a.click();
                       URL.revokeObjectURL(url);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-900 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300 text-indigo-950 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" /> Sample File
                   </button>
-                  <label className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center gap-1.5 cursor-pointer">
+                  <label className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-[11px] font-black flex items-center gap-1.5 cursor-pointer">
                     <Upload className="w-3.5 h-3.5" />
                     <span>Upload .JSON</span>
                     <input
@@ -1200,7 +1200,7 @@ export default function AdminCurrentAffairsStudio({
                 value={mcqJsonText}
                 onChange={(e) => handleJsonChange(e.target.value)}
                 placeholder='[ { "questionText": "...", "options": { "A": "...", "B": "...", "C": "...", "D": "..." }, "correctOption": "A", "explanation": "..." } ]'
-                className="w-full p-3 bg-white border border-indigo-200 rounded-xl text-xs font-mono text-slate-900 outline-none focus:border-indigo-500"
+                className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-mono text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
               />
 
               {mcqValidation.error ? (
@@ -1220,7 +1220,7 @@ export default function AdminCurrentAffairsStudio({
               <button
                 type="submit"
                 disabled={saving || mcqValidation.count === 0}
-                className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
                 <Plus className="w-4 h-4" />
                 <span>Publish Monthly MCQ Pack ({mcqValidation.count})</span>
@@ -1262,7 +1262,7 @@ export default function AdminCurrentAffairsStudio({
                   value={pdfUrl}
                   onChange={(e) => setPdfUrl(e.target.value)}
                   placeholder="/uploads/pdfs/... or https://example.com/november-2026-magazine.pdf"
-                  className="w-full p-2.5 bg-white border border-rose-300 rounded-xl text-xs font-bold text-slate-900 outline-none focus:border-rose-600"
+                  className="w-full p-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none focus:border-indigo-500"
                   required
                 />
                 {pdfFileName && (
@@ -1276,27 +1276,27 @@ export default function AdminCurrentAffairsStudio({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Edition Display Title *</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Edition Display Title *</label>
                 <input
                   type="text"
                   value={pdfTitle}
                   onChange={(e) => setPdfTitle(e.target.value)}
                   placeholder="e.g. November 2026"
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Month</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Month</label>
                   <select
                     value={pdfMonth}
                     onChange={(e) => {
                       setPdfMonth(e.target.value);
                       if (!editingPdfId) setPdfTitle(`${e.target.value} ${pdfYear}`);
                     }}
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                   >
                     {MONTHS.map((m) => (
                       <option key={m} value={m}>{m}</option>
@@ -1304,14 +1304,14 @@ export default function AdminCurrentAffairsStudio({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Year</label>
+                  <label className="block text-xs font-bold text-indigo-900 mb-1">Year</label>
                   <select
                     value={pdfYear}
                     onChange={(e) => {
                       setPdfYear(e.target.value);
                       if (!editingPdfId) setPdfTitle(`${pdfMonth} ${e.target.value}`);
                     }}
-                    className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none cursor-pointer"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer focus:border-indigo-500"
                   >
                     {YEARS.map((y) => (
                       <option key={y} value={y}>{y}</option>
@@ -1321,27 +1321,27 @@ export default function AdminCurrentAffairsStudio({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Poster Subtitle</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Poster Subtitle</label>
                 <input
                   type="text"
                   value={pdfSubtitle}
                   onChange={(e) => setPdfSubtitle(e.target.value)}
                   placeholder="Complete Current Affairs for Your Exam Preparation"
-                  className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Custom Poster Background Image (Optional)</label>
+                <label className="block text-xs font-bold text-indigo-900 mb-1">Custom Poster Background Image (Optional)</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={pdfCoverUrl}
                     onChange={(e) => setPdfCoverUrl(e.target.value)}
                     placeholder="Leave blank for default Parliament Magazine poster"
-                    className="flex-1 p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                    className="flex-1 p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                   />
-                  <label className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 flex items-center gap-1 cursor-pointer shrink-0">
+                  <label className="px-3 py-2.5 bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 rounded-xl text-xs font-bold text-indigo-950 flex items-center gap-1 cursor-pointer shrink-0">
                     <Upload className="w-3.5 h-3.5" />
                     <span>Cover</span>
                     <input
@@ -1355,7 +1355,7 @@ export default function AdminCurrentAffairsStudio({
               </div>
             </div>
 
-            <label className="flex items-center gap-2.5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer">
+            <label className="flex items-center gap-2.5 p-3.5 rounded-xl bg-[#FFF3D8]/90 border border-amber-300/80 cursor-pointer">
               <input
                 type="checkbox"
                 checked={pdfIsFeatured}
@@ -1363,10 +1363,10 @@ export default function AdminCurrentAffairsStudio({
                 className="w-4 h-4 accent-amber-600 rounded"
               />
               <div>
-                <span className="text-xs font-black text-amber-950 block">
+                <span className="text-xs font-black text-indigo-950 block">
                   Feature this Magazine PDF on the Top Hero Poster ("Read This Edition →")
                 </span>
-                <span className="text-[11px] text-amber-800/80">
+                <span className="text-[11px] text-amber-900/85">
                   When checked, users clicking the top poster on the Current Affairs screen will immediately open this PDF in-app.
                 </span>
               </div>
@@ -1377,7 +1377,7 @@ export default function AdminCurrentAffairsStudio({
                 <button
                   type="button"
                   onClick={resetPdfForm}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 text-indigo-950 text-xs font-black cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1385,7 +1385,7 @@ export default function AdminCurrentAffairsStudio({
               <button
                 type="submit"
                 disabled={saving || uploadingPdf}
-                className="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
                 <Save className="w-4 h-4" />
                 <span>{editingPdfId ? 'Update Magazine PDF' : 'Publish Magazine PDF'}</span>
@@ -1398,7 +1398,7 @@ export default function AdminCurrentAffairsStudio({
       {/* ==================== PUBLISHED ITEMS MANAGEMENT LIST ==================== */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h4 className="text-xs font-black text-slate-200 uppercase tracking-widest">
+          <h4 className="text-xs font-black text-indigo-950 uppercase tracking-widest">
             {subTab === 'articles'
               ? `Published Articles (${filteredArticles.length})`
               : subTab === 'facts'
@@ -1410,13 +1410,13 @@ export default function AdminCurrentAffairsStudio({
 
           {(subTab === 'articles' || subTab === 'facts') && (
             <div className="relative max-w-xs w-full">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-indigo-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search..."
-                className="w-full pl-9 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white placeholder:text-slate-400 outline-none"
+                className="w-full pl-9 pr-3 py-2 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
               />
             </div>
           )}
@@ -1428,22 +1428,22 @@ export default function AdminCurrentAffairsStudio({
             {filteredArticles.map((item) => (
               <div
                 key={item.id}
-                className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="bg-[#F5F4FF]/95 border border-amber-200/85 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-black uppercase">
+                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-black uppercase">
                       {item.category}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-400">{item.publishedDate || item.month}</span>
+                    <span className="text-[11px] font-bold text-indigo-900/70">{item.publishedDate || item.month}</span>
                     {item.sourceUrl && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-bold">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold">
                         <ExternalLink className="w-3 h-3" /> External Link Attached
                       </span>
                     )}
                   </div>
-                  <h5 className="text-sm font-bold text-white truncate">{item.title}</h5>
-                  <p className="text-xs text-slate-400 line-clamp-1">{item.summary || item.content}</p>
+                  <h5 className="text-sm font-bold text-indigo-950 truncate">{item.title}</h5>
+                  <p className="text-xs text-indigo-900/75 line-clamp-1">{item.summary || item.content}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -1465,7 +1465,7 @@ export default function AdminCurrentAffairsStudio({
                       setArtStatus(item.status === 'draft' ? 'draft' : 'published');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl cursor-pointer"
+                    className="p-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 text-indigo-950 rounded-xl cursor-pointer"
                     title="Edit Article"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -1473,7 +1473,7 @@ export default function AdminCurrentAffairsStudio({
                   <button
                     type="button"
                     onClick={() => handleDeleteArticle(item.id)}
-                    className="p-2 bg-rose-950/60 hover:bg-rose-900/60 text-rose-400 rounded-xl cursor-pointer"
+                    className="p-2 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl cursor-pointer"
                     title="Delete Article"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -1482,7 +1482,7 @@ export default function AdminCurrentAffairsStudio({
               </div>
             ))}
             {filteredArticles.length === 0 && (
-              <div className="p-8 text-center text-xs text-slate-400 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800">
+              <div className="p-8 text-center text-xs text-indigo-900/70 bg-[#EEF2FF]/75 rounded-2xl border border-dashed border-indigo-300/80">
                 No articles added yet. Publish an article or paste an external article link above.
               </div>
             )}
@@ -1495,24 +1495,24 @@ export default function AdminCurrentAffairsStudio({
             {filteredFacts.map((fact) => (
               <div
                 key={fact.id}
-                className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="bg-[#F5F4FF]/95 border border-amber-200/85 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-black uppercase">
+                    <span className="px-2 py-0.5 rounded bg-[#FFF3D8] text-amber-800 border border-amber-300/80 text-[10px] font-black uppercase">
                       {fact.category}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-400">
+                    <span className="text-[11px] font-bold text-indigo-900/70">
                       {fact.month} · {fact.points.length} points
                     </span>
                     {fact.sourceUrl && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-bold">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200 text-[10px] font-bold">
                         <ExternalLink className="w-3 h-3" /> Link Attached
                       </span>
                     )}
                   </div>
-                  <h5 className="text-sm font-bold text-white truncate">{fact.title}</h5>
-                  <p className="text-xs text-slate-400 line-clamp-1">{fact.points[0]}</p>
+                  <h5 className="text-sm font-bold text-indigo-950 truncate">{fact.title}</h5>
+                  <p className="text-xs text-indigo-900/75 line-clamp-1">{fact.points[0]}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -1531,14 +1531,14 @@ export default function AdminCurrentAffairsStudio({
                       setFactStatus(fact.status);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl cursor-pointer"
+                    className="p-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 text-indigo-950 rounded-xl cursor-pointer"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDeleteFact(fact.id)}
-                    className="p-2 bg-rose-950/60 hover:bg-rose-900/60 text-rose-400 rounded-xl cursor-pointer"
+                    className="p-2 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1546,7 +1546,7 @@ export default function AdminCurrentAffairsStudio({
               </div>
             ))}
             {filteredFacts.length === 0 && (
-              <div className="p-8 text-center text-xs text-slate-400 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800">
+              <div className="p-8 text-center text-xs text-indigo-900/70 bg-[#EEF2FF]/75 rounded-2xl border border-dashed border-indigo-300/80">
                 No Important Facts added yet. Add key revision facts or external links above.
               </div>
             )}
@@ -1559,27 +1559,27 @@ export default function AdminCurrentAffairsStudio({
             {mcqPacks.map((pack) => (
               <div
                 key={pack.id}
-                className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="bg-[#F5F4FF]/95 border border-amber-200/85 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-black uppercase">
+                    <span className="px-2 py-0.5 rounded bg-[#ECEBFF] text-indigo-800 border border-indigo-200 text-[10px] font-black uppercase">
                       {pack.month}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-black tabular-nums">
+                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-black tabular-nums">
                       {pack.questions.length} MCQs
                     </span>
                     {pack.category && (
-                      <span className="text-[11px] font-bold text-slate-400">{pack.category}</span>
+                      <span className="text-[11px] font-bold text-indigo-900/70">{pack.category}</span>
                     )}
                   </div>
-                  <h5 className="text-sm font-bold text-white truncate">{pack.title}</h5>
-                  <p className="text-xs text-slate-400 line-clamp-1">{pack.description}</p>
+                  <h5 className="text-sm font-bold text-indigo-950 truncate">{pack.title}</h5>
+                  <p className="text-xs text-indigo-900/75 line-clamp-1">{pack.description}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleDeleteMcqPack(pack.id)}
-                  className="p-2 bg-rose-950/60 hover:bg-rose-900/60 text-rose-400 rounded-xl cursor-pointer shrink-0 self-end sm:self-center"
+                  className="p-2 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl cursor-pointer shrink-0 self-end sm:self-center"
                   title="Delete Pack"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -1587,7 +1587,7 @@ export default function AdminCurrentAffairsStudio({
               </div>
             ))}
             {mcqPacks.length === 0 && (
-              <div className="p-8 text-center text-xs text-slate-400 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800">
+              <div className="p-8 text-center text-xs text-indigo-900/70 bg-[#EEF2FF]/75 rounded-2xl border border-dashed border-indigo-300/80">
                 No Monthly JSON MCQ packs uploaded yet. Upload a .json file above.
               </div>
             )}
@@ -1600,28 +1600,28 @@ export default function AdminCurrentAffairsStudio({
             {magazines.map((mag) => (
               <div
                 key={mag.id}
-                className={`bg-slate-900 border p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  mag.isFeaturedPoster ? 'border-amber-500/70 ring-1 ring-amber-500/25' : 'border-slate-800'
+                className={`bg-[#F5F4FF]/95 border p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
+                  mag.isFeaturedPoster ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-amber-200/85'
                 }`}
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     {mag.isFeaturedPoster && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black uppercase">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> Top Hero Poster
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFF3D8] text-amber-800 border border-amber-300 text-[10px] font-black uppercase">
+                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> Top Hero Poster
                       </span>
                     )}
-                    <span className="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[10px] font-black uppercase">
+                    <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-black uppercase">
                       {mag.month}
                     </span>
                     {mag.fileSizeBytes && (
-                      <span className="text-[11px] font-bold text-slate-400 tabular-nums">
+                      <span className="text-[11px] font-bold text-indigo-900/70 tabular-nums">
                         {(mag.fileSizeBytes / (1024 * 1024)).toFixed(2)} MB
                       </span>
                     )}
                   </div>
-                  <h5 className="text-sm font-bold text-white truncate">{mag.title}</h5>
-                  <p className="text-xs text-slate-400 truncate">{mag.subtitle || mag.pdfUrl}</p>
+                  <h5 className="text-sm font-bold text-indigo-950 truncate">{mag.title}</h5>
+                  <p className="text-xs text-indigo-900/75 truncate">{mag.subtitle || mag.pdfUrl}</p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -1629,7 +1629,7 @@ export default function AdminCurrentAffairsStudio({
                     <button
                       type="button"
                       onClick={() => handleSetFeaturedPdf(mag.id)}
-                      className="px-3 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-2 bg-[#FFF3D8] hover:bg-amber-200/80 border border-amber-300 text-amber-900 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <Star className="w-3.5 h-3.5" /> Set Poster
                     </button>
@@ -1637,14 +1637,14 @@ export default function AdminCurrentAffairsStudio({
                   <button
                     type="button"
                     onClick={() => setPreviewPdf(mag)}
-                    className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 text-indigo-950 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5" /> Preview
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDeleteMagazinePdf(mag.id)}
-                    className="p-2 bg-rose-950/60 hover:bg-rose-900/60 text-rose-400 rounded-xl cursor-pointer"
+                    className="p-2 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1652,7 +1652,7 @@ export default function AdminCurrentAffairsStudio({
               </div>
             ))}
             {magazines.length === 0 && (
-              <div className="p-8 text-center text-xs text-slate-400 bg-slate-900/40 rounded-2xl border border-dashed border-slate-800">
+              <div className="p-8 text-center text-xs text-indigo-900/70 bg-[#EEF2FF]/75 rounded-2xl border border-dashed border-indigo-300/80">
                 No Monthly Magazine PDFs uploaded yet. Upload a PDF above to feature it on the Top Hero Poster & Monthly PDF section.
               </div>
             )}

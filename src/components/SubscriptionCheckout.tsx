@@ -91,9 +91,9 @@ const GATEWAY_CATALOG: GatewayOptionMeta[] = [
     id: 'razorpay',
     name: 'Razorpay',
     subtitle: 'UPI · Cards · NetBanking · Wallets',
-    accentRing: 'border-blue-600 dark:border-blue-500 ring-2 ring-blue-600/15',
-    accentBg: 'bg-blue-50/70 dark:bg-blue-950/35',
-    buttonBg: 'bg-[#0C2E6B] hover:bg-[#092354] text-white',
+    accentRing: 'border-blue-600 ring-2 ring-blue-600/15',
+    accentBg: 'bg-blue-50/85',
+    buttonBg: 'bg-blue-600 hover:bg-blue-700 text-white',
     ctaName: 'Razorpay',
     renderIcon: () => <RazorpayMark className="h-9 w-9 shrink-0" />,
   },
@@ -101,8 +101,8 @@ const GATEWAY_CATALOG: GatewayOptionMeta[] = [
     id: 'cashfree',
     name: 'Cashfree Payments',
     subtitle: 'Instant UPI · Cards · NetBanking · EMI',
-    accentRing: 'border-violet-600 dark:border-violet-500 ring-2 ring-violet-600/15',
-    accentBg: 'bg-violet-50/70 dark:bg-violet-950/35',
+    accentRing: 'border-violet-600 ring-2 ring-violet-600/15',
+    accentBg: 'bg-violet-50/85',
     buttonBg: 'bg-[#5D2EE8] hover:bg-[#4B21C8] text-white',
     ctaName: 'Cashfree',
     renderIcon: () => <CashfreeMark className="h-9 w-9 shrink-0" />,
@@ -111,11 +111,11 @@ const GATEWAY_CATALOG: GatewayOptionMeta[] = [
     id: 'google_play',
     name: 'Google Play Billing',
     subtitle: 'Play Balance · UPI · One-Tap In-App',
-    accentRing: 'border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-600/15',
-    accentBg: 'bg-emerald-50/70 dark:bg-emerald-950/35',
-    buttonBg: 'bg-[#0F766E] hover:bg-[#0B5D56] text-white',
+    accentRing: 'border-emerald-600 ring-2 ring-emerald-600/15',
+    accentBg: 'bg-emerald-50/85',
+    buttonBg: 'bg-teal-600 hover:bg-teal-700 text-white',
     ctaName: 'Google Play',
-    renderIcon: () => <GooglePlayMark className="h-9 w-9 shrink-0 border border-slate-200 dark:border-slate-700 rounded-lg" />,
+    renderIcon: () => <GooglePlayMark className="h-9 w-9 shrink-0 border border-emerald-200 rounded-lg" />,
   },
 ];
 
@@ -175,9 +175,12 @@ export default function SubscriptionCheckout({
     invoiceNo: string;
   } | null>(null);
 
-  // Price math
+  // Price math (normalize legacy cached ₹49 24-hour pass to authoritative ₹15 price)
   const currencySymbol = selectedPackage.currencySymbol || '₹';
-  const originalPrice = Number(selectedPackage.price) || 0;
+  const rawPackagePrice = Number(selectedPackage.price) || 0;
+  const isOneDayPass =
+    selectedPackage.id === 'sub-24h' || selectedPackage.billingCycle === '24 Hours';
+  const originalPrice = isOneDayPass && rawPackagePrice === 49 ? 15 : rawPackagePrice;
   const discountAmount = appliedCoupon
     ? appliedCoupon.type === 'percentage'
       ? Math.round((originalPrice * appliedCoupon.discountValue) / 100)

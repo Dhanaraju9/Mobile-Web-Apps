@@ -122,6 +122,76 @@ export const INDIAN_LUXURY_SCENES: CarouselSceneItem[] = [
   },
 ];
 
+export const CAROUSEL_SCENES_STORAGE_KEY = 'aspirant_login_carousel_scenes_v1';
+export const CAROUSEL_SCENES_UPDATED_EVENT = 'aspirant_carousel_scenes_updated';
+
+export function getSavedCarouselScenes(): CarouselSceneItem[] {
+  if (typeof window === 'undefined') return INDIAN_LUXURY_SCENES;
+  try {
+    const raw = localStorage.getItem(CAROUSEL_SCENES_STORAGE_KEY);
+    if (!raw) return INDIAN_LUXURY_SCENES;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed;
+    }
+  } catch {
+    // Ignore storage read error
+  }
+  return INDIAN_LUXURY_SCENES;
+}
+
+export function saveCarouselScenesLocal(scenes: CarouselSceneItem[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (scenes && scenes.length > 0) {
+      localStorage.setItem(CAROUSEL_SCENES_STORAGE_KEY, JSON.stringify(scenes));
+    } else {
+      localStorage.removeItem(CAROUSEL_SCENES_STORAGE_KEY);
+    }
+    window.dispatchEvent(new CustomEvent(CAROUSEL_SCENES_UPDATED_EVENT));
+  } catch {
+    // Ignore storage write error
+  }
+}
+
+export async function fetchCarouselScenesFromServer(): Promise<CarouselSceneItem[]> {
+  try {
+    const res = await fetch('/api/carousel-scenes');
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.scenes) && data.scenes.length > 0) {
+        saveCarouselScenesLocal(data.scenes);
+        return data.scenes;
+      }
+    }
+  } catch {
+    // Fallback to local cache
+  }
+  return getSavedCarouselScenes();
+}
+
+export async function saveCarouselScenesToServer(scenes: CarouselSceneItem[]): Promise<CarouselSceneItem[]> {
+  const nextScenes = scenes.length > 0 ? scenes : [];
+  saveCarouselScenesLocal(nextScenes);
+  try {
+    const res = await fetch('/api/carousel-scenes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenes: nextScenes }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.scenes)) {
+        saveCarouselScenesLocal(data.scenes);
+        return data.scenes.length > 0 ? data.scenes : INDIAN_LUXURY_SCENES;
+      }
+    }
+  } catch {
+    // Local cache already updated
+  }
+  return nextScenes.length > 0 ? nextScenes : INDIAN_LUXURY_SCENES;
+}
+
 // ---------------------------------------------------------------------------
 // Default Baseline Configuration
 // ---------------------------------------------------------------------------

@@ -135,32 +135,32 @@ export default function AdminTheoryEditorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md overflow-y-auto font-sans">
-      <div className="w-full max-w-4xl max-h-[92vh] flex flex-col bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-indigo-950/60 backdrop-blur-md overflow-y-auto font-sans">
+      <div className="w-full max-w-4xl max-h-[92vh] flex flex-col bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF] rounded-3xl border border-amber-300/80 shadow-2xl overflow-hidden text-indigo-950">
         {/* Header Bar */}
-        <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between gap-4 bg-slate-50/70 shrink-0">
+        <div className="p-4 sm:p-6 border-b border-amber-300/75 flex items-center justify-between gap-4 bg-gradient-to-br from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] shrink-0">
           <div>
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-amber-500 text-white font-black text-xs shadow-xs">
+              <span className="p-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-indigo-600 text-white font-black text-xs shadow-xs">
                 📖 THEORY & PRACTICE
               </span>
-              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
+              <h3 className="text-base sm:text-lg font-black text-indigo-950 tracking-tight">
                 Topic Options & Theory Notes Editor
               </h3>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 truncate max-w-xl">
-              {subjectName} / {unitName} / <strong className="text-slate-700 font-bold">{topic.name}</strong>
+            <p className="text-xs text-indigo-900/80 mt-0.5 truncate max-w-xl">
+              {subjectName} / {unitName} / <strong className="text-indigo-950 font-bold">{topic.name}</strong>
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             {/* View Switcher: Editor / Preview */}
-            <div className="flex items-center bg-slate-200 p-1 rounded-xl text-xs font-bold">
+            <div className="flex items-center bg-[#ECEBFF] border border-indigo-200/80 p-1 rounded-xl text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setActiveTab('editor')}
                 className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'editor' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  activeTab === 'editor' ? 'bg-gradient-to-r from-amber-500 to-indigo-600 text-white shadow-xs' : 'text-indigo-900 hover:bg-[#E1DFFF]'
                 }`}
               >
                 <Edit3 className="h-3.5 w-3.5" /> Editor
@@ -169,7 +169,7 @@ export default function AdminTheoryEditorModal({
                 type="button"
                 onClick={() => setActiveTab('preview')}
                 className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'preview' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  activeTab === 'preview' ? 'bg-gradient-to-r from-amber-500 to-indigo-600 text-white shadow-xs' : 'text-indigo-900 hover:bg-[#E1DFFF]'
                 }`}
               >
                 <Eye className="h-3.5 w-3.5" /> Preview
@@ -178,7 +178,7 @@ export default function AdminTheoryEditorModal({
 
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-200 transition-colors cursor-pointer"
+              className="p-2 text-indigo-800 hover:text-indigo-950 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300/80 transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -188,21 +188,21 @@ export default function AdminTheoryEditorModal({
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6">
           {/* 1. Admin Options Control: Enable Theory & Enable Practice */}
-          <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <div className="bg-[#F5F4FF]/95 p-4 sm:p-5 rounded-2xl border border-amber-200/85 space-y-4">
+            <h4 className="text-xs font-black uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
               <span>⚡ Topic Mode Configuration (Admin Controlled)</span>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Option 1: Theory Notes */}
               <div className={`p-4 rounded-xl border-2 transition-all flex items-center justify-between gap-3 ${
-                hasTheory ? 'bg-amber-50/60 border-amber-400 shadow-xs' : 'bg-white border-slate-200 opacity-75'
+                hasTheory ? 'bg-[#FFF3D8]/90 border-amber-400 shadow-xs' : 'bg-[#F4F6FF] border-indigo-200/80 opacity-80'
               }`}>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
                     <BookOpen className="h-4 w-4 text-amber-600" />
-                    <span className="text-xs sm:text-sm font-black text-slate-900">Enable Theory Notes</span>
+                    <span className="text-xs sm:text-sm font-black text-indigo-950">Enable Theory Notes</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-indigo-900/75">
                     Show rich study notes, descriptions, and data tables on topic card
                   </p>
                 </div>
@@ -210,7 +210,7 @@ export default function AdminTheoryEditorModal({
                   type="button"
                   onClick={() => setHasTheory(!hasTheory)}
                   className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors duration-200 ${
-                    hasTheory ? 'bg-amber-500 justify-end' : 'bg-slate-300 justify-start'
+                    hasTheory ? 'bg-amber-500 justify-end' : 'bg-indigo-200 justify-start'
                   }`}
                 >
                   <div className="bg-white w-4 h-4 rounded-full shadow-md" />
@@ -219,14 +219,14 @@ export default function AdminTheoryEditorModal({
 
               {/* Option 2: Practice MCQs */}
               <div className={`p-4 rounded-xl border-2 transition-all flex items-center justify-between gap-3 ${
-                hasPractice ? 'bg-emerald-50/60 border-emerald-400 shadow-xs' : 'bg-white border-slate-200 opacity-75'
+                hasPractice ? 'bg-emerald-50/90 border-emerald-400 shadow-xs' : 'bg-[#F4F6FF] border-indigo-200/80 opacity-80'
               }`}>
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
                     <Layers className="h-4 w-4 text-emerald-600" />
-                    <span className="text-xs sm:text-sm font-black text-slate-900">Enable Practice MCQs</span>
+                    <span className="text-xs sm:text-sm font-black text-indigo-950">Enable Practice MCQs</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-indigo-900/75">
                     Enable 10-MCQ sequential practice sets and topic drills
                   </p>
                 </div>
@@ -234,7 +234,7 @@ export default function AdminTheoryEditorModal({
                   type="button"
                   onClick={() => setHasPractice(!hasPractice)}
                   className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors duration-200 ${
-                    hasPractice ? 'bg-emerald-500 justify-end' : 'bg-slate-300 justify-start'
+                    hasPractice ? 'bg-emerald-500 justify-end' : 'bg-indigo-200 justify-start'
                   }`}
                 >
                   <div className="bg-white w-4 h-4 rounded-full shadow-md" />
@@ -243,7 +243,7 @@ export default function AdminTheoryEditorModal({
             </div>
 
             {/* Mode Explanation Notice */}
-            <div className="text-[11px] font-bold text-slate-600 bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-2">
+            <div className="text-[11px] font-bold text-indigo-900 bg-[#EEF2FF]/90 p-3 rounded-xl border border-indigo-200/80 flex items-center gap-2">
               <span className="text-amber-500 text-sm">💡</span>
               <span>
                 {hasTheory && hasPractice 
@@ -263,7 +263,7 @@ export default function AdminTheoryEditorModal({
               {/* Theory Title & Summary */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-black text-slate-500 uppercase tracking-wider">
+                  <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-wider">
                     Theory / Study Notes Title
                   </label>
                   <input
@@ -271,12 +271,12 @@ export default function AdminTheoryEditorModal({
                     value={theoryTitle}
                     onChange={(e) => setTheoryTitle(e.target.value)}
                     placeholder="e.g. Comprehensive Study Guide: Ancient Dynasties of Andhra Pradesh"
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 outline-none"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs sm:text-sm font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-black text-slate-500 uppercase tracking-wider">
+                  <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-wider">
                     Quick Focus Summary (1-2 Sentences)
                   </label>
                   <input
@@ -284,30 +284,30 @@ export default function AdminTheoryEditorModal({
                     value={theorySummary}
                     onChange={(e) => setTheorySummary(e.target.value)}
                     placeholder="e.g. High-yield analytical notes covering political history, architecture, and administration..."
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-900 focus:ring-2 focus:ring-amber-500 outline-none"
+                    className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs sm:text-sm font-medium text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                   />
                 </div>
               </div>
 
               {/* Key Takeaways (Bullet Memory Hooks) */}
               <div className="space-y-1.5">
-                <label className="block text-[11px] font-black text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-wider flex items-center justify-between">
                   <span>Key Examination Takeaways (1 bullet per line)</span>
-                  <span className="text-slate-400 font-normal">Shown as checkmarked cards in student reader</span>
+                  <span className="text-indigo-900/60 font-normal">Shown as checkmarked cards in student reader</span>
                 </label>
                 <textarea
                   rows={3}
                   value={keyTakeawaysText}
                   onChange={(e) => setKeyTakeawaysText(e.target.value)}
                   placeholder="Satavahanas introduced land grants with fiscal immunities (Brahmadeya).&#10;Amaravati school utilized dynamic white marble relief panels.&#10;Kakatiyas created the Deccan tank-irrigation network (Ramappa & Pakhal)."
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:ring-2 focus:ring-amber-500 outline-none font-mono"
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-medium text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none font-mono"
                 />
               </div>
 
               {/* Rich Text Toolbar & Content Area */}
               <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                  <label className="text-[11px] font-black text-slate-500 uppercase tracking-wider">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 pb-2">
+                  <label className="text-[11px] font-black text-indigo-900/80 uppercase tracking-wider">
                     Theory Notes Body (Supports Markdown, Headings & Bold)
                   </label>
 
@@ -316,7 +316,7 @@ export default function AdminTheoryEditorModal({
                     <button
                       type="button"
                       onClick={() => insertFormatting('**', '**', 'bold text')}
-                      className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-black cursor-pointer"
+                      className="px-2 py-1 rounded bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 text-xs font-black cursor-pointer"
                       title="Bold text"
                     >
                       B
@@ -324,7 +324,7 @@ export default function AdminTheoryEditorModal({
                     <button
                       type="button"
                       onClick={() => insertFormatting('*', '*', 'italic text')}
-                      className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs italic font-bold cursor-pointer"
+                      className="px-2 py-1 rounded bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 text-xs italic font-bold cursor-pointer"
                       title="Italic text"
                     >
                       I
@@ -332,7 +332,7 @@ export default function AdminTheoryEditorModal({
                     <button
                       type="button"
                       onClick={() => insertFormatting('### ', '', 'Heading 3 Title')}
-                      className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-black cursor-pointer"
+                      className="px-2 py-1 rounded bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 text-xs font-black cursor-pointer"
                       title="H3 Heading"
                     >
                       H3
@@ -340,7 +340,7 @@ export default function AdminTheoryEditorModal({
                     <button
                       type="button"
                       onClick={() => insertFormatting('#### ', '', 'Heading 4 Subtitle')}
-                      className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-black cursor-pointer"
+                      className="px-2 py-1 rounded bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 text-xs font-black cursor-pointer"
                       title="H4 Subheading"
                     >
                       H4
@@ -348,7 +348,7 @@ export default function AdminTheoryEditorModal({
                     <button
                       type="button"
                       onClick={() => insertFormatting('* ', '', 'Bullet list item')}
-                      className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-bold cursor-pointer"
+                      className="px-2 py-1 rounded bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 text-xs font-bold cursor-pointer"
                       title="Bullet list"
                     >
                       • List
@@ -356,7 +356,7 @@ export default function AdminTheoryEditorModal({
                     <button
                       type="button"
                       onClick={() => insertFormatting('> 💡 **Exam Alert:** ', '', 'Key point tested in APPSC / UPSC Prelims')}
-                      className="px-2 py-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold cursor-pointer"
+                      className="px-2 py-1 rounded bg-[#FFF3D8] hover:bg-amber-200/80 border border-amber-300/80 text-amber-900 text-xs font-bold cursor-pointer"
                       title="Exam Alert Callout"
                     >
                       💡 Alert Box
@@ -369,35 +369,35 @@ export default function AdminTheoryEditorModal({
                   value={theoryContent}
                   onChange={(e) => setTheoryContent(e.target.value)}
                   placeholder="### Main Concepts & Historical Context&#10;&#10;Detailed explanation of the topic, historical milestones, constitutional provisions, administrative mechanisms, and analytical frameworks...&#10;&#10;#### Key Historical Figures & Contributions&#10;* **Ruler Name:** Specific contributions and inscriptions.&#10;* **Economic Factor:** Trade routes and agrarian systems."
-                  className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs sm:text-sm font-medium text-slate-900 focus:ring-2 focus:ring-amber-500 outline-none leading-relaxed font-mono"
+                  className="w-full p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs sm:text-sm font-medium text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none leading-relaxed font-mono"
                 />
               </div>
 
               {/* Pre-built Templates Quick Loader */}
-              <div className="bg-amber-50/60 p-4 rounded-2xl border border-amber-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-[#FFF3D8]/90 p-4 rounded-2xl border border-amber-300/80 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-amber-600 shrink-0" />
-                  <span className="text-xs font-bold text-amber-950">Quick-Load Verified Exam Capsules:</span>
+                  <span className="text-xs font-bold text-indigo-950">Quick-Load Verified Exam Capsules:</span>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => handleLoadTemplate('constitution')}
-                    className="px-2.5 py-1 bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
+                    className="px-2.5 py-1 bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-amber-300 text-indigo-950 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
                   >
                     + Constitution & Articles
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadTemplate('reorganisation')}
-                    className="px-2.5 py-1 bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
+                    className="px-2.5 py-1 bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-amber-300 text-indigo-950 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
                   >
                     + AP Reorganisation Act
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadTemplate('economy')}
-                    className="px-2.5 py-1 bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
+                    className="px-2.5 py-1 bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-amber-300 text-indigo-950 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs"
                   >
                     + Five Year Plans vs NITI
                   </button>
@@ -408,11 +408,11 @@ export default function AdminTheoryEditorModal({
               <div className="space-y-4 pt-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                    <h4 className="text-xs font-black uppercase tracking-wider text-indigo-950 flex items-center gap-1.5">
                       <TableIcon className="h-4 w-4 text-indigo-600" />
                       <span>Structured Data & Comparison Tables ({theoryTables.length})</span>
                     </h4>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-indigo-900/75">
                       Comparison tables, article lists, historical chronologies, and statistical charts
                     </p>
                   </div>
@@ -420,7 +420,7 @@ export default function AdminTheoryEditorModal({
                   <button
                     type="button"
                     onClick={() => setIsAddingTable(true)}
-                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                    className="px-3 py-1.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add Table
                   </button>
@@ -428,7 +428,7 @@ export default function AdminTheoryEditorModal({
 
                 {/* Table Builder Modal / Inline Panel */}
                 {isAddingTable && (
-                  <div className="p-4 bg-indigo-50/70 border border-indigo-200 rounded-2xl space-y-3 animate-in fade-in duration-150">
+                  <div className="p-4 bg-[#EEF2FF]/90 border border-indigo-200/90 rounded-2xl space-y-3 animate-in fade-in duration-150">
                     <div className="flex items-center justify-between">
                       <h5 className="text-xs font-black text-indigo-950 uppercase tracking-wider">
                         Create New Structured Table
@@ -436,7 +436,7 @@ export default function AdminTheoryEditorModal({
                       <button
                         type="button"
                         onClick={() => setIsAddingTable(false)}
-                        className="text-xs text-slate-400 hover:text-slate-600 font-bold"
+                        className="text-xs text-indigo-900/60 hover:text-indigo-950 font-bold"
                       >
                         Cancel
                       </button>
@@ -452,7 +452,7 @@ export default function AdminTheoryEditorModal({
                           value={newTableTitle}
                           onChange={(e) => setNewTableTitle(e.target.value)}
                           placeholder="e.g. Major Dynasties, Inscriptions & Architecture"
-                          className="w-full p-2.5 bg-white border border-indigo-200 rounded-xl text-xs font-bold text-slate-900 outline-none"
+                          className="w-full p-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none focus:border-indigo-500"
                         />
                       </div>
 
@@ -465,7 +465,7 @@ export default function AdminTheoryEditorModal({
                           value={newTableHeaders}
                           onChange={(e) => setNewTableHeaders(e.target.value)}
                           placeholder="Dynasty, Capital, Key Inscription, Architecture"
-                          className="w-full p-2.5 bg-white border border-indigo-200 rounded-xl text-xs font-medium text-slate-900 outline-none"
+                          className="w-full p-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-medium text-indigo-950 outline-none focus:border-indigo-500"
                         />
                       </div>
 
@@ -478,7 +478,7 @@ export default function AdminTheoryEditorModal({
                           value={newTableRows}
                           onChange={(e) => setNewTableRows(e.target.value)}
                           placeholder="Satavahanas, Amaravati, Nasik Inscription, Amaravati Stupa&#10;Kakatiyas, Warangal, Motupalli Inscription, Ramappa Temple"
-                          className="w-full p-2.5 bg-white border border-indigo-200 rounded-xl text-xs font-medium text-slate-900 outline-none font-mono"
+                          className="w-full p-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-medium text-indigo-950 outline-none font-mono focus:border-indigo-500"
                         />
                       </div>
 
@@ -486,14 +486,14 @@ export default function AdminTheoryEditorModal({
                         <button
                           type="button"
                           onClick={() => setIsAddingTable(false)}
-                          className="px-3 py-1.5 text-slate-600 bg-white border border-slate-200 rounded-xl text-xs font-bold cursor-pointer"
+                          className="px-3 py-1.5 text-indigo-950 bg-[#ECEBFF] border border-indigo-200/80 rounded-xl text-xs font-bold cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="button"
                           onClick={handleAddCustomTable}
-                          className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer"
+                          className="px-4 py-1.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-xl text-xs font-black shadow-xs cursor-pointer"
                         >
                           Save Table to Topic
                         </button>
@@ -504,27 +504,27 @@ export default function AdminTheoryEditorModal({
 
                 {/* Render Existing Tables */}
                 {theoryTables.length === 0 ? (
-                  <div className="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400">
+                  <div className="p-4 bg-[#EEF2FF]/75 rounded-xl border border-dashed border-indigo-300/80 text-center text-xs text-indigo-900/65">
                     No structured tables added yet. Click "+ Add Table" or load a verified exam capsule above.
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {theoryTables.map((tbl, idx) => (
-                      <div key={idx} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                      <div key={idx} className="p-3.5 bg-[#F5F4FF]/95 border border-amber-200/85 rounded-xl space-y-2">
                         <div className="flex items-center justify-between">
-                          <h5 className="text-xs font-black text-slate-800">
+                          <h5 className="text-xs font-black text-indigo-950">
                             📊 {tbl.title || `Table ${idx + 1}`} ({tbl.rows.length} Rows)
                           </h5>
                           <button
                             type="button"
                             onClick={() => handleRemoveTable(idx)}
-                            className="text-rose-500 hover:text-rose-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                            className="text-rose-600 hover:text-rose-700 text-xs font-bold flex items-center gap-1 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" /> Remove
                           </button>
                         </div>
-                        <div className="text-[11px] text-slate-500 flex items-center gap-1 flex-wrap">
-                          <span className="font-bold text-slate-700">Columns:</span> {tbl.headers.join(' | ')}
+                        <div className="text-[11px] text-indigo-900/75 flex items-center gap-1 flex-wrap">
+                          <span className="font-bold text-indigo-950">Columns:</span> {tbl.headers.join(' | ')}
                         </div>
                       </div>
                     ))}
@@ -534,19 +534,19 @@ export default function AdminTheoryEditorModal({
             </div>
           ) : (
             /* PREVIEW MODE (Simulates student reader) */
-            <div className="p-6 bg-slate-950 text-white rounded-2xl border border-slate-800 space-y-6">
-              <div className="space-y-2 border-b border-slate-800 pb-4">
+            <div className="p-6 bg-gradient-to-br from-[#F4F6FF] via-[#F7F2FF] to-[#FFF6EA] text-indigo-950 rounded-2xl border border-amber-300/80 space-y-6">
+              <div className="space-y-2 border-b border-amber-200/80 pb-4">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-300">
                     Preview: Theory Reader
                   </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-indigo-500/20 text-indigo-300">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-indigo-100 text-indigo-800 border border-indigo-200">
                     {hasPractice ? 'MCQs Enabled' : 'Theory Only'}
                   </span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black text-white">{theoryTitle}</h2>
+                <h2 className="text-xl sm:text-2xl font-black text-indigo-950">{theoryTitle}</h2>
                 {theorySummary && (
-                  <p className="text-xs text-slate-300 italic p-3 rounded-xl bg-slate-900 border border-slate-800">
+                  <p className="text-xs text-indigo-900 italic p-3 rounded-xl bg-[#F1F3FF]/90 border border-indigo-200/80">
                     💡 {theorySummary}
                   </p>
                 )}
@@ -554,13 +554,13 @@ export default function AdminTheoryEditorModal({
 
               {keyTakeawaysText && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-400">
+                  <h4 className="text-xs font-black uppercase tracking-wider text-amber-800">
                     High-Yield Exam Takeaways
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {keyTakeawaysText.split('\n').filter(Boolean).map((pt, pIdx) => (
-                      <div key={pIdx} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-200 flex items-start gap-2">
-                        <span className="text-emerald-400 font-bold">✓</span>
+                      <div key={pIdx} className="p-2.5 rounded-xl bg-[#EEF2FF]/85 border border-indigo-200/80 text-xs text-indigo-950 flex items-start gap-2">
+                        <span className="text-emerald-600 font-bold">✓</span>
                         <span>{pt.replace(/^[•*-]\s*/, '')}</span>
                       </div>
                     ))}
@@ -571,25 +571,25 @@ export default function AdminTheoryEditorModal({
               {theoryTables.length > 0 && (
                 <div className="space-y-3">
                   {theoryTables.map((tbl, idx) => (
-                    <div key={idx} className="rounded-xl border border-slate-800 overflow-hidden bg-slate-900">
+                    <div key={idx} className="rounded-xl border border-indigo-200/80 overflow-hidden bg-[#F5F4FF]/95">
                       {tbl.title && (
-                        <div className="p-2.5 bg-amber-500/10 border-b border-slate-800 text-xs font-bold text-amber-400">
+                        <div className="p-2.5 bg-[#FFEAB8]/70 border-b border-amber-200/80 text-xs font-black text-indigo-950">
                           {tbl.title}
                         </div>
                       )}
                       <table className="w-full text-left text-xs">
                         <thead>
-                          <tr className="bg-white/5 border-b border-slate-800 text-slate-300 font-bold">
+                          <tr className="bg-[#E5EAFF]/75 border-b border-indigo-200/80 text-indigo-900 font-bold">
                             {tbl.headers.map((h, hIdx) => (
                               <th key={hIdx} className="p-2">{h}</th>
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-800">
+                        <tbody className="divide-y divide-indigo-200/60">
                           {tbl.rows.map((row, rIdx) => (
                             <tr key={rIdx}>
                               {row.map((cell, cIdx) => (
-                                <td key={cIdx} className="p-2 text-slate-300">{cell}</td>
+                                <td key={cIdx} className="p-2 text-indigo-950">{cell}</td>
                               ))}
                             </tr>
                           ))}
@@ -600,7 +600,7 @@ export default function AdminTheoryEditorModal({
                 </div>
               )}
 
-              <div className="text-xs text-slate-300 leading-relaxed whitespace-pre-line pt-2">
+              <div className="text-xs text-indigo-950 leading-relaxed whitespace-pre-line pt-2">
                 {theoryContent || 'No body content entered yet.'}
               </div>
             </div>
@@ -608,23 +608,23 @@ export default function AdminTheoryEditorModal({
         </div>
 
         {/* Footer Bar */}
-        <div className="p-4 sm:p-5 border-t border-slate-100 flex items-center justify-between gap-3 bg-slate-50/80 shrink-0">
-          <div className="text-xs text-slate-500">
-            Changes will be saved into <strong className="text-slate-800 font-bold">"{topic.name}"</strong> syllabus.
+        <div className="p-4 sm:p-5 border-t border-amber-300/75 flex items-center justify-between gap-3 bg-gradient-to-r from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] shrink-0">
+          <div className="text-xs text-indigo-900">
+            Changes will be saved into <strong className="text-indigo-950 font-black">"{topic.name}"</strong> syllabus.
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              className="px-4 py-2.5 bg-[#F4F6FF] border border-indigo-300/80 text-indigo-950 hover:bg-[#E7ECFF] rounded-xl text-xs font-bold transition-all cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Save className="h-4 w-4" /> Save Topic Options & Theory
             </button>

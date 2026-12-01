@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.practice-appearance-dark, .practice-appearance-dark *));
 
 /* 
  * HIGH-SPEED PERFORMANCE & BEST TRANSITIONS ENGINE
@@ -28,6 +29,8 @@ body {
   overflow-x: hidden;
   overflow-y: auto !important;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: linear-gradient(135deg, #d8e5ff 0%, #e7e1ff 50%, #d8f2ff 100%);
+  color: #0f172a;
 }
 
 #root {
@@ -122,16 +125,17 @@ img, svg, video, canvas {
  */
 
 :root {
-  /* Light mode is default */
-  --bg-primary: #f8fafc; /* slate-50 */
-  --bg-secondary: #f1f5f9; /* slate-100 */
-  --card-bg: #ffffff;
-  --card-border: #e2e8f0; /* slate-200 */
-  --text-primary: #0f172a; /* slate-900 */
-  --text-secondary: #475569; /* slate-600 */
-  --text-muted: #94a3b8; /* slate-400 */
+  /* Daylight soft-tinted design system (no dark backgrounds, no pure #ffffff card/option/screen surfaces) */
+  --bg-primary: #dfe8ff;
+  --bg-secondary: #d3dfff;
+  --card-bg: #eef2ff;
+  --card-bg-elevated: #e6edff;
+  --card-border: #c5d4fa;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
   --theme-accent: #4f46e5;
-  --theme-glow: rgba(79, 70, 229, 0.15);
+  --theme-glow: rgba(79, 70, 229, 0.18);
 }
 
 /* Explicit theme container transitions without global click flickering */
@@ -140,131 +144,116 @@ img, svg, video, canvas {
 }
 
 /* ========================================================
-   PREMIUM THEMES SYSTEM (Sahara, Candy, Silk, Emerald, etc.)
+   PREMIUM DAYLIGHT SOFT-TINT THEMES (No dark, no pure white)
    ======================================================== */
 
 /* 1. SAHARA SUNSET THEME */
-.theme-sahara:not(.dark) {
-  --bg-primary: #fffbeb; /* amber-50 */
-  --bg-secondary: #fef3c7; /* amber-100 */
-  --card-bg: #ffffff;
-  --card-border: #fde68a; /* amber-200 */
-  --text-primary: #451a03; /* amber-950 */
-  --text-secondary: #78350f; /* amber-900 */
-  --text-muted: #b45309; /* amber-700 */
+.theme-sahara {
+  --bg-primary: #fff5d9;
+  --bg-secondary: #feebc0;
+  --card-bg: #fff9eb;
+  --card-bg-elevated: #fff3d6;
+  --card-border: #f8d88c;
+  --text-primary: #451a03;
+  --text-secondary: #78350f;
+  --text-muted: #b45309;
   --theme-accent: #d97706;
-  --theme-glow: rgba(217, 119, 6, 0.25);
+  --theme-glow: rgba(217, 119, 6, 0.22);
 }
-.theme-sahara:not(.dark) body,
-.theme-sahara:not(.dark) .min-h-screen,
-.theme-sahara:not(.dark) .bg-slate-50 {
-  background-color: #fffdf5 !important;
+.theme-sahara body,
+.theme-sahara .min-h-screen,
+.theme-sahara .bg-slate-50 {
+  background-color: #fff5d9 !important;
 }
-.theme-sahara:not(.dark) .bg-indigo-600,
-.theme-sahara:not(.dark) .bg-indigo-900,
-.theme-sahara:not(.dark) .bg-slate-900 {
-  background-color: #78350f !important;
-}
-.theme-sahara:not(.dark) .text-indigo-600 {
+.theme-sahara .text-indigo-600 {
   color: #b45309 !important;
 }
-.theme-sahara:not(.dark) .border-indigo-500 {
+.theme-sahara .border-indigo-500 {
   border-color: #d97706 !important;
 }
 
 /* 2. CANDY DREAM THEME */
-.theme-candy:not(.dark) {
-  --bg-primary: #fdf2f8; /* pink-50 */
-  --bg-secondary: #fce7f3; /* pink-100 */
-  --card-bg: #ffffff;
-  --card-border: #fbcfe8; /* pink-200 */
-  --text-primary: #500724; /* pink-950 */
-  --text-secondary: #831843; /* pink-900 */
-  --text-muted: #db2777; /* pink-600 */
+.theme-candy {
+  --bg-primary: #fdebf5;
+  --bg-secondary: #fbd8ec;
+  --card-bg: #fff3f9;
+  --card-bg-elevated: #fee7f3;
+  --card-border: #f8bedd;
+  --text-primary: #500724;
+  --text-secondary: #831843;
+  --text-muted: #db2777;
   --theme-accent: #ec4899;
-  --theme-glow: rgba(236, 72, 153, 0.25);
+  --theme-glow: rgba(236, 72, 153, 0.22);
 }
-.theme-candy:not(.dark) body,
-.theme-candy:not(.dark) .min-h-screen,
-.theme-candy:not(.dark) .bg-slate-50 {
-  background-color: #fff1f8 !important;
+.theme-candy body,
+.theme-candy .min-h-screen,
+.theme-candy .bg-slate-50 {
+  background-color: #fdebf5 !important;
 }
-.theme-candy:not(.dark) .bg-indigo-600,
-.theme-candy:not(.dark) .bg-indigo-900,
-.theme-candy:not(.dark) .bg-slate-900 {
-  background-color: #831843 !important;
-}
-.theme-candy:not(.dark) .text-indigo-600 {
+.theme-candy .text-indigo-600 {
   color: #db2777 !important;
 }
-.theme-candy:not(.dark) .border-indigo-500 {
+.theme-candy .border-indigo-500 {
   border-color: #ec4899 !important;
 }
 
 /* 3. SILK & PEARL THEME */
-.theme-silk:not(.dark) {
-  --bg-primary: #faf5ff; /* purple-50 / champagne */
-  --bg-secondary: #f3e8ff; /* purple-100 */
-  --card-bg: #ffffff;
-  --card-border: #e9d5ff; /* purple-200 */
-  --text-primary: #2e1065; /* purple-950 */
-  --text-secondary: #581c87; /* purple-900 */
-  --text-muted: #9333ea; /* purple-600 */
-  --theme-accent: #a855f7;
+.theme-silk {
+  --bg-primary: #f4ebff;
+  --bg-secondary: #eadbff;
+  --card-bg: #f8f3ff;
+  --card-bg-elevated: #f1e6ff;
+  --card-border: #ddc5fd;
+  --text-primary: #2e1065;
+  --text-secondary: #581c87;
+  --text-muted: #9333ea;
+  --theme-accent: #9333ea;
   --theme-glow: rgba(168, 85, 247, 0.2);
 }
-.theme-silk:not(.dark) body,
-.theme-silk:not(.dark) .min-h-screen,
-.theme-silk:not(.dark) .bg-slate-50 {
-  background-color: #fbf8ff !important;
+.theme-silk body,
+.theme-silk .min-h-screen,
+.theme-silk .bg-slate-50 {
+  background-color: #f4ebff !important;
 }
-.theme-silk:not(.dark) .bg-indigo-600,
-.theme-silk:not(.dark) .bg-indigo-900,
-.theme-silk:not(.dark) .bg-slate-900 {
-  background-color: #4c1d95 !important;
-}
-.theme-silk:not(.dark) .text-indigo-600 {
+.theme-silk .text-indigo-600 {
   color: #7e22ce !important;
 }
-.theme-silk:not(.dark) .border-indigo-500 {
+.theme-silk .border-indigo-500 {
   border-color: #a855f7 !important;
 }
 
 /* 4. EMERALD FOREST THEME */
-.theme-emerald:not(.dark) {
-  --bg-primary: #ecfdf5; /* emerald-50 */
-  --bg-secondary: #d1fae5; /* emerald-100 */
-  --card-bg: #ffffff;
-  --card-border: #a7f3d0; /* emerald-200 */
-  --text-primary: #022c22; /* emerald-950 */
-  --text-secondary: #064e3b; /* emerald-900 */
-  --text-muted: #059669; /* emerald-600 */
+.theme-emerald {
+  --bg-primary: #e6faf1;
+  --bg-secondary: #d1f5e5;
+  --card-bg: #f0fdf6;
+  --card-bg-elevated: #e1faee;
+  --card-border: #9ee8c8;
+  --text-primary: #022c22;
+  --text-secondary: #064e3b;
+  --text-muted: #059669;
   --theme-accent: #059669;
   --theme-glow: rgba(5, 150, 105, 0.22);
 }
-.theme-emerald:not(.dark) body,
-.theme-emerald:not(.dark) .min-h-screen,
-.theme-emerald:not(.dark) .bg-slate-50 {
-  background-color: #f2fcf6 !important;
+.theme-emerald body,
+.theme-emerald .min-h-screen,
+.theme-emerald .bg-slate-50 {
+  background-color: #e6faf1 !important;
 }
-.theme-emerald:not(.dark) .bg-indigo-600,
-.theme-emerald:not(.dark) .bg-indigo-900,
-.theme-emerald:not(.dark) .bg-slate-900 {
-  background-color: #064e3b !important;
-}
-.theme-emerald:not(.dark) .text-indigo-600 {
+.theme-emerald .text-indigo-600 {
   color: #059669 !important;
 }
-.theme-emerald:not(.dark) .border-indigo-500 {
+.theme-emerald .border-indigo-500 {
   border-color: #10b981 !important;
 }
 
-/* 5. MIDNIGHT VELVET THEME */
+/* 5. MIDNIGHT VELVET THEME (Daylight Soft Iris) */
 .theme-midnight {
-  --bg-primary: #f5f3ff;
-  --bg-secondary: #ede9fe;
-  --card-bg: #ffffff;
-  --card-border: #ddd6fe;
+  --bg-primary: #eeeaff;
+  --bg-secondary: #e3dcff;
+  --card-bg: #f5f2ff;
+  --card-bg-elevated: #ece6ff;
+  --card-border: #d2c6fe;
   --text-primary: #1e1b4b;
   --text-secondary: #4338ca;
   --text-muted: #6366f1;
@@ -273,16 +262,17 @@ img, svg, video, canvas {
 }
 .theme-midnight body,
 .theme-midnight .min-h-screen {
-  background-color: #f5f3ff !important;
+  background-color: #eeeaff !important;
   color: #1e1b4b !important;
 }
 
-/* 6. CYBERPUNK NEON THEME */
+/* 6. CYBERPUNK NEON THEME (Daylight Soft Ice Cyan) */
 .theme-cyberpunk {
-  --bg-primary: #ecfeff;
-  --bg-secondary: #cffaff;
-  --card-bg: #ffffff;
-  --card-border: #a5f3fc;
+  --bg-primary: #e4faff;
+  --bg-secondary: #d0f4fe;
+  --card-bg: #effcff;
+  --card-bg-elevated: #e0f7fe;
+  --card-border: #9be8fa;
   --text-primary: #083344;
   --text-secondary: #0e7490;
   --text-muted: #06b6d4;
@@ -291,153 +281,129 @@ img, svg, video, canvas {
 }
 .theme-cyberpunk body,
 .theme-cyberpunk .min-h-screen {
-  background-color: #ecfeff !important;
+  background-color: #e4faff !important;
   color: #083344 !important;
 }
 
 /* 7. NORDIC FROST THEME */
-.theme-nordic:not(.dark) {
-  --bg-primary: #f0f9ff;
-  --bg-secondary: #e0f2fe;
-  --card-bg: #ffffff;
-  --card-border: #bae6fd;
+.theme-nordic {
+  --bg-primary: #e8f5ff;
+  --bg-secondary: #d8eeff;
+  --card-bg: #f1f9ff;
+  --card-bg-elevated: #e4f3ff;
+  --card-border: #b2dffc;
   --text-primary: #082f49;
   --text-secondary: #0369a1;
   --text-muted: #0284c7;
   --theme-accent: #0284c7;
   --theme-glow: rgba(2, 132, 199, 0.2);
 }
-.theme-nordic:not(.dark) body,
-.theme-nordic:not(.dark) .min-h-screen,
-.theme-nordic:not(.dark) .bg-slate-50 {
-  background-color: #f3faff !important;
+.theme-nordic body,
+.theme-nordic .min-h-screen,
+.theme-nordic .bg-slate-50 {
+  background-color: #e8f5ff !important;
 }
 
+/* Ensure .dark class on root never renders dark surfaces outside Practice Appearance Settings */
 .dark {
-  --bg-primary: #f8fafc;
-  --bg-secondary: #f1f5f9;
-  --card-bg: #ffffff;
-  --card-border: #e2e8f0;
+  --bg-primary: #dfe8ff;
+  --bg-secondary: #d3dfff;
+  --card-bg: #eef2ff;
+  --card-bg-elevated: #e6edff;
+  --card-border: #c5d4fa;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
 }
 
-/* Global utility overrides ensuring light, high-contrast display */
-.dark body,
-.dark .min-h-screen,
-.dark .bg-slate-50,
-.dark .bg-slate-50\/50,
-.dark .bg-slate-50\/30,
-.dark .bg-slate-100\/40,
-.dark .bg-slate-50\/40 {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+/* High-visibility interactive range slider styling for Appearance Studio */
+.studio-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  width: 100%;
+  height: 24px;
+  cursor: pointer;
+}
+.studio-range-slider:focus {
+  outline: none;
+}
+.studio-range-slider::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: transparent;
+}
+.studio-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -6px;
+  border-radius: 9999px;
+  background: #4f46e5;
+  border: 3px solid #eef2ff;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45), 0 0 0 1.5px rgba(79, 70, 229, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.studio-range-slider::-webkit-slider-thumb:hover,
+.studio-range-slider:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 3px 12px rgba(79, 70, 229, 0.55), 0 0 0 3px rgba(99, 102, 241, 0.25);
+}
+.studio-range-slider::-moz-range-track {
+  height: 10px;
+  border-radius: 9999px;
+  background: transparent;
+}
+.studio-range-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #4f46e5;
+  border: 3px solid #eef2ff;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45), 0 0 0 1.5px rgba(79, 70, 229, 0.35);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-.dark header,
-.dark footer,
-.dark .bg-white,
-.dark .bg-white\/95,
-.dark .bg-white\/80,
-.dark [class*="bg-white"] {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
+/*
+ * GLOBAL NON-WHITE & NON-DARK SURFACE DISCIPLINE
+ * Applies across all screens EXCEPT Practice Appearance Settings & Practice Arena
+ * marked with [data-practice-appearance-zone="true"].
+ */
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *).bg-white,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *).bg-white\/95,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *).bg-white\/90,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *).bg-white\/85,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *).bg-white\/80,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *).bg-white\/75,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *).bg-white\/70 {
+  background-color: var(--card-bg, #f4f7ff) !important;
 }
 
-/* Header border */
-.dark header {
-  border-color: var(--card-border) !important;
+/* Replace dark slate/black/indigo-950 card & option fills (excluding fixed backdrop overlays) */
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-900,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-950,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-800,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-stone-900,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-zinc-900,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-gray-900,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-neutral-900,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-indigo-950,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-purple-950 {
+  background-color: #4f46e5 !important;
+  color: #ffffff !important;
 }
 
-/* Text Overrides */
-.dark .text-slate-900,
-.dark .text-slate-800,
-.dark .text-slate-700,
-.dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
-  color: var(--text-primary) !important;
-}
-
-.dark .text-slate-600,
-.dark .text-slate-500,
-.dark .text-slate-400,
-.dark .text-slate-500\/90 {
-  color: var(--text-secondary) !important;
-}
-
-/* Borders */
-.dark .border-slate-200,
-.dark .border-slate-200\/90,
-.dark .border-slate-200\/80,
-.dark .border-slate-200\/55,
-.dark .border-slate-100,
-.dark .border-indigo-100,
-.dark .border-indigo-100\/60,
-.dark hr {
-  border-color: var(--card-border) !important;
-}
-
-/* Secondary surface items */
-.dark .bg-slate-100,
-.dark .bg-slate-50,
-.dark .bg-slate-50\/30,
-.dark .bg-slate-50\/60,
-.dark .bg-slate-100\/80,
-.dark [class*="bg-slate-100"],
-.dark [class*="bg-slate-50"] {
-  background-color: var(--bg-secondary) !important;
-}
-
-/* Indigo soft elements can be styled with dark purple accents */
-.dark .bg-indigo-50,
-.dark .bg-indigo-50\/40,
-.dark .bg-indigo-50\/60,
-.dark .from-indigo-50\/40 {
-  background-color: #1e1b4b !important; /* soft dark indigo */
-}
-
-/* Inputs, select dropdowns, textareas */
-.dark select,
-.dark input,
-.dark textarea {
-  background-color: var(--bg-primary) !important;
-  color: var(--text-primary) !important;
-  border-color: var(--card-border) !important;
-}
-
-.dark select option {
-  background-color: var(--card-bg) !important;
-  color: var(--text-primary) !important;
-}
-
-/* Dropdowns & Hamburger Menus */
-.dark .relative div.absolute,
-.dark .shadow-xl {
-  background-color: var(--card-bg) !important;
-  border-color: var(--card-border) !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
-}
-
-/* Modals & Overlays */
-.dark .bg-slate-900\/60,
-.dark .bg-slate-950\/70,
-.dark .bg-slate-950\/80,
-.dark .bg-slate-900\/60\/60 {
-  background-color: rgba(4, 6, 12, 0.8) !important;
-}
-
-/* Hover effects */
-.dark .hover\:bg-slate-50:hover,
-.dark .hover\:bg-slate-100:hover,
-.dark .hover\:bg-slate-200:hover,
-.dark .group-hover\:bg-slate-100:hover {
-  background-color: var(--card-border) !important;
-}
-
-/* Custom cards or active states */
-.dark .active-view,
-.dark .bg-indigo-50\/60 {
-  background-color: #1e1b4b !important;
+/* Ensure card-like dark surfaces in Admin/sub-views use readable bright royal tint rather than dark charcoal */
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-900\/90,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-900\/80,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-900\/60,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-900\/40,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-900\/30,
+:not([data-practice-appearance-zone="true"]):not([data-practice-appearance-zone="true"] *):not(.fixed).bg-slate-950\/60 {
+  background-color: #eef2ff !important;
+  color: #1e1b4b !important;
+  border-color: #c7d2fe !important;
 }
 
 /* KaTeX Math & Fraction Enhancements */
@@ -577,33 +543,7 @@ html.font-weight-bold {
   --app-font-weight: 600;
 }
 
-/* High-Contrast Mode */
+/* Keep Practice Appearance dark mode isolated from global surfaces */
 html.high-contrast-text {
   --text-primary: #000000;
 }
-html.dark.high-contrast-text {
-  --text-primary: #ffffff;
-}
-
-/* Additional Dark Mode Fixes for Quiz Options, Cards & Text */
-.dark button {
-  color: inherit;
-}
-.dark button.bg-white,
-.dark .bg-white button {
-  background-color: var(--card-bg) !important;
-  color: var(--text-primary) !important;
-  border-color: var(--card-border) !important;
-}
-.dark img {
-  opacity: 0.92;
-  filter: brightness(0.95);
-}
-.dark .text-slate-900, 
-.dark .text-slate-800, 
-.dark .text-slate-700, 
-.dark .text-slate-600 {
-  color: var(--text-primary) !important;
-}
-
-

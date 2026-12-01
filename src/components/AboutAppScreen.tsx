@@ -184,10 +184,10 @@ export default function AboutAppScreen({
       role="dialog"
       aria-modal="true"
       aria-label={`About ${activeApp.name}`}
-      className="fixed inset-0 z-[10050] w-screen h-[100dvh] bg-[#FAF8F4] text-[#1F1A14] flex flex-col overflow-hidden font-sans"
+      className="fixed inset-0 z-[10050] w-screen h-[100dvh] bg-gradient-to-br from-[#DFEBFF] via-[#EFE6FF] to-[#DFF3FD] text-[#1F1A14] flex flex-col overflow-hidden font-sans"
     >
       {/* Compact Full-Screen Top Bar */}
-      <header className="shrink-0 bg-white/95 backdrop-blur-md border-b border-[#E6DAC2] px-4 sm:px-8 py-2.5 sm:py-3">
+      <header className="shrink-0 bg-[#EAEFFF]/95 backdrop-blur-md border-b border-indigo-200/80 px-4 sm:px-8 py-2.5 sm:py-3">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button

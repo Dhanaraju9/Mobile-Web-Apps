@@ -1192,7 +1192,7 @@ export default function CurrentAffairsView({
   const heroEditionBadge = featuredMagazine?.editionBadge || 'MONTHLY EDITION';
 
   return (
-    <div className="relative px-3.5 sm:px-6 pt-4 pb-16 min-h-screen md:min-h-[95vh] bg-gradient-to-b from-[#FBF7EE] via-[#FAF5E9] to-[#F7F2E4] overflow-hidden md:rounded-3xl lg:rounded-[2.5rem]">
+    <div className="relative px-3.5 sm:px-6 pt-4 pb-16 min-h-screen md:min-h-[95vh] bg-gradient-to-br from-[#FBEBD4] via-[#FBE2DA] to-[#EFE4FF] overflow-hidden md:rounded-3xl lg:rounded-[2.5rem]">
       {/* Subtle Botanical Corner Watermarks (matching screenshot background) */}
       <svg
         viewBox="0 0 180 180"

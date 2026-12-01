@@ -180,12 +180,6 @@ export default function SubtopicsView({
     };
   }, []);
 
-  // Syllabus subtopics
-  const syllabusSubs = useMemo(() => {
-    if (!topic?.subtopics || topic.subtopics.length === 0) return [];
-    return topic.subtopics.map((s: any) => typeof s === 'string' ? s : (s?.name || String(s || ''))).filter(Boolean);
-  }, [topic?.subtopics]);
-
   // Gather all questions belonging strictly to this topic
   const topicQuestions = useMemo(() => {
     return (questions || []).filter(q => 
@@ -197,22 +191,45 @@ export default function SubtopicsView({
     );
   }, [questions, activeApp?.id, subjectId, unitId, topic?.id]);
 
+  // Syllabus subtopics (merged with any distinct question-level subtopics, case-insensitively deduplicated)
+  const syllabusSubs = useMemo(() => {
+    const result: string[] = [];
+    const seen = new Set<string>();
+    const addSub = (raw: any) => {
+      const name = typeof raw === 'string' ? raw.trim() : (raw?.name ? String(raw.name).trim() : '');
+      if (!name) return;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(name);
+      }
+    };
+    if (Array.isArray(topic?.subtopics)) {
+      topic.subtopics.forEach(addSub);
+    }
+    topicQuestions.forEach((q) => {
+      if (q?.subtopic) addSub(q.subtopic);
+    });
+    return result;
+  }, [topic?.subtopics, topicQuestions]);
+
   const allUsableQuestions = useMemo(() => {
     return topicQuestions;
   }, [topicQuestions]);
 
-  // Split into Sets - Group by setName if available, otherwise chunk by 10
+  // Split into Sets - Group by trimmed setName if available, otherwise chunk by 10
   const setCardsList: SetItemData[] = useMemo(() => {
     const sets: SetItemData[] = [];
     
-    // Group by setName
+    // Group by trimmed setName (matching computeSetsFromQuestions in subjectVisuals.ts)
     const groupedBySetName: Record<string, Question[]> = {};
     const questionsWithoutSetName: Question[] = [];
 
     allUsableQuestions.forEach(q => {
-      if (q.setName) {
-        if (!groupedBySetName[q.setName]) groupedBySetName[q.setName] = [];
-        groupedBySetName[q.setName].push(q);
+      const cleanSetName = q.setName ? String(q.setName).trim() : '';
+      if (cleanSetName) {
+        if (!groupedBySetName[cleanSetName]) groupedBySetName[cleanSetName] = [];
+        groupedBySetName[cleanSetName].push(q);
       } else {
         questionsWithoutSetName.push(q);
       }
@@ -338,15 +355,19 @@ export default function SubtopicsView({
   // Subtopics list computation
   const subtopicsList: SubtopicItemData[] = useMemo(() => {
     if (!syllabusSubs || syllabusSubs.length === 0) return [];
+    const normalizedSubs = syllabusSubs.map(s => s.trim().toLowerCase());
     return syllabusSubs.map((subName, idx) => {
       const subCompletedKey = `completed_sub_${activeApp?.id}_${subjectId}_${unitId}_${topic?.id}_${subName}`;
       const isCompleted = localStorage.getItem(subCompletedKey) === 'true';
 
+      const targetSub = subName.trim().toLowerCase();
       const matchingQs = allUsableQuestions.filter(q => {
         if (!q || !q.subtopic) return false;
         const qSub = String(q.subtopic).trim().toLowerCase();
-        const targetSub = subName.trim().toLowerCase();
-        return qSub === targetSub || qSub.includes(targetSub) || targetSub.includes(qSub);
+        if (qSub === targetSub) return true;
+        // Fallback substring match only when question's subtopic doesn't exactly match another subtopic
+        if (normalizedSubs.includes(qSub)) return false;
+        return qSub.includes(targetSub) || targetSub.includes(qSub);
       });
 
       let progressPercentage = isCompleted ? 100 : 0;
@@ -463,7 +484,7 @@ export default function SubtopicsView({
           </div>
         </div>
 
-        {/* 2. Practice Mode Selector Tabs: Sets (6) vs Subtopics (3) */}
+        {/* 2. Practice Mode Selector Tabs: Exact Sets & Subtopics Counts */}
         <div className="bg-[#EFEAE2] p-1.5 rounded-2xl border border-stone-200/80 shadow-2xs flex items-center justify-between gap-2">
           {topic?.hasPractice !== false && (
             <button
@@ -476,11 +497,11 @@ export default function SubtopicsView({
               }`}
             >
               <Layers className="h-4 w-4" />
-              <span>Sets ({setCardsList.length || 6})</span>
+              <span>Sets ({setCardsList.length})</span>
             </button>
           )}
 
-          {topic?.hasPractice !== false && subtopicsList.length > 0 && (
+          {topic?.hasPractice !== false && (
             <button
               type="button"
               onClick={() => setActiveTab('subtopics')}
@@ -491,7 +512,7 @@ export default function SubtopicsView({
               }`}
             >
               <BookOpen className="h-4 w-4" />
-              <span>Subtopics ({subtopicsList.length || 3})</span>
+              <span>Subtopics ({subtopicsList.length})</span>
             </button>
           )}
 
@@ -572,17 +593,18 @@ export default function SubtopicsView({
               transition={{ duration: 0.18 }}
               className="space-y-4"
             >
-              {/* COMPACT TWO-COLUMN, THREE-ROW GRID OF SET CARDS WITH SOLID BRIGHT CSS COLOURS */}
+              {/* COMPACT GRID OF SET CARDS WITH SOLID BRIGHT CSS COLOURS */}
+              {setCardsList.length > 0 ? (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3 gap-3 sm:gap-3.5">
                 {setCardsList.map((setItem, idx) => {
-                  const isCompleted = setItem.status === 'completed' || idx === 0; // Set 1 is completed with green checkmark
-                  const isInProgress = setItem.status === 'in-progress' && idx !== 0;
+                  const isCompleted = setItem.status === 'completed';
+                  const isInProgress = setItem.status === 'in-progress';
                   const theme = SET_SOLID_THEMES[idx % SET_SOLID_THEMES.length];
                   const isSetLocked = isLockedSet(setItem.setId);
 
                   const questionStartNo = setItem.startIndex + 1;
                   const questionEndNo = setItem.endIndex + 1;
-                  const formattedRange = `10 Qs - Q${questionStartNo} - Q ${questionEndNo}`;
+                  const formattedRange = `${setItem.mcqCount} ${setItem.mcqCount === 1 ? 'Q' : 'Qs'} • Q${questionStartNo} - Q${questionEndNo}`;
 
                   return (
                     <motion.div
@@ -651,6 +673,17 @@ export default function SubtopicsView({
                   );
                 })}
               </div>
+              ) : (
+                <div className="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 space-y-2 shadow-2xs">
+                  <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto text-xl font-black">
+                    📝
+                  </div>
+                  <h4 className="text-sm font-black text-slate-900">No Practice Sets Yet</h4>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto font-medium">
+                    MCQs have not been added for this topic yet. Upload questions via the Admin Panel to automatically create practice sets.
+                  </p>
+                </div>
+              )}
             </motion.div>
           ) : (
             <motion.div
@@ -661,6 +694,7 @@ export default function SubtopicsView({
               transition={{ duration: 0.18 }}
               className="space-y-3"
             >
+              {subtopicsList.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 lg:gap-3.5">
                 {subtopicsList.map((subItem, idx) => {
                   const isCompleted = subItem.status === 'completed' || subItem.progressPercentage === 100;
@@ -676,29 +710,29 @@ export default function SubtopicsView({
                   let arrowCircle = '';
 
                   if (colorIndex === 0) {
-                    // Solid Purple
-                    cardBg = 'bg-purple-700 text-white border-purple-800';
-                    textColor = 'text-white';
-                    badgeStyle = 'bg-purple-900/90 text-purple-100 border-purple-500/50';
-                    progressTrack = 'bg-purple-900/60';
-                    progressFill = 'bg-purple-200';
-                    arrowCircle = 'bg-purple-900/90 text-white group-hover:bg-purple-950';
+                    // Bright Violet-Lavender Daylight Card
+                    cardBg = 'bg-[#F3EEFF] text-violet-950 border-violet-300';
+                    textColor = 'text-violet-950';
+                    badgeStyle = 'bg-violet-600 text-white border-violet-500/50';
+                    progressTrack = 'bg-violet-200';
+                    progressFill = 'bg-violet-600';
+                    arrowCircle = 'bg-violet-600 text-white group-hover:bg-violet-700';
                   } else if (colorIndex === 1) {
-                    // Solid Golden Yellow
-                    cardBg = 'bg-amber-400 text-slate-950 border-amber-500';
-                    textColor = 'text-slate-950';
-                    badgeStyle = 'bg-amber-500/90 text-slate-950 border-amber-600/50';
-                    progressTrack = 'bg-amber-600/40';
-                    progressFill = 'bg-slate-950';
-                    arrowCircle = 'bg-amber-500/90 text-slate-950 group-hover:bg-amber-600';
+                    // Warm Champagne-Gold Daylight Card
+                    cardBg = 'bg-[#FFF5D6] text-amber-950 border-amber-300';
+                    textColor = 'text-amber-950';
+                    badgeStyle = 'bg-amber-500 text-white border-amber-400/60';
+                    progressTrack = 'bg-amber-200';
+                    progressFill = 'bg-amber-600';
+                    arrowCircle = 'bg-amber-500 text-white group-hover:bg-amber-600';
                   } else {
-                    // Solid Emerald Green
-                    cardBg = 'bg-emerald-600 text-white border-emerald-700';
-                    textColor = 'text-white';
-                    badgeStyle = 'bg-emerald-800/90 text-emerald-100 border-emerald-500/50';
-                    progressTrack = 'bg-emerald-900/60';
-                    progressFill = 'bg-emerald-200';
-                    arrowCircle = 'bg-emerald-800/90 text-white group-hover:bg-emerald-950';
+                    // Fresh Mint-Emerald Daylight Card
+                    cardBg = 'bg-[#E9FDF2] text-emerald-950 border-emerald-300';
+                    textColor = 'text-emerald-950';
+                    badgeStyle = 'bg-emerald-600 text-white border-emerald-500/50';
+                    progressTrack = 'bg-emerald-200';
+                    progressFill = 'bg-emerald-600';
+                    arrowCircle = 'bg-emerald-600 text-white group-hover:bg-emerald-700';
                   }
 
                   return (
@@ -765,6 +799,17 @@ export default function SubtopicsView({
                   );
                 })}
               </div>
+              ) : (
+                <div className="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 space-y-2 shadow-2xs">
+                  <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-xl font-black">
+                    📚
+                  </div>
+                  <h4 className="text-sm font-black text-slate-900">No Subtopics Configured Yet</h4>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto font-medium">
+                    Subtopics can be added for this topic anytime from the Admin Panel.
+                  </p>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
@@ -815,7 +860,7 @@ export default function SubtopicsView({
                   className="w-full py-3.5 rounded-2xl text-xs font-black shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:brightness-105 text-white border border-amber-400 hover:scale-[1.02] active:scale-95"
                 >
                   <span className="text-sm">⚡</span>
-                  <span>GET 24 HOURS ACCESS FOR ₹49</span>
+                  <span>GET 24 HOURS ACCESS FOR ₹15</span>
                 </button>
 
                 <button
@@ -826,7 +871,7 @@ export default function SubtopicsView({
                       onOpenSubscriptionPlans();
                     }
                   }}
-                  className="w-full py-3 rounded-2xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 bg-[#1E1B4B] hover:bg-indigo-900 text-white shadow-sm"
+                  className="w-full py-3 rounded-2xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
                 >
                   <span>View All Long-Term Subscription Plans</span>
                 </button>

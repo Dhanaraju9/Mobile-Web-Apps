@@ -6,6 +6,22 @@ import Razorpay from "razorpay";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
+import { authenticateBearerRequest } from "./src/server/firebaseTokenVerifier";
+import { mergeExamNetworkWithExistingDb } from "./src/lib/allIndiaExamRegistry";
+import {
+  addFriendByCode,
+  createStudyGroup,
+  getUserLeaderboardProfile,
+  joinStudyGroupByCode,
+  LeaderboardCategory,
+  LeaderboardPeriod,
+  LeaderboardScope,
+  leaveStudyGroup,
+  queryLeaderboard,
+  recordValidatedActivity,
+  removeFriend,
+  updateUserLeaderboardPreferences,
+} from "./src/server/leaderboardEngine";
 
 dotenv.config();
 
@@ -63,6 +79,30 @@ app.use("/uploads/pdfs", express.static(UPLOADS_PDF_DIR, {
       res.setHeader("Content-Disposition", "inline");
       res.setHeader("Cache-Control", "public, max-age=3600");
     }
+  }
+}));
+
+// Persistent directory for Admin-uploaded Images (Subjects, Units, Topics, Posters, Carousels)
+const UPLOADS_IMG_DIR = path.join(process.cwd(), "uploads", "images");
+if (!fs.existsSync(UPLOADS_IMG_DIR)) {
+  fs.mkdirSync(UPLOADS_IMG_DIR, { recursive: true });
+}
+app.use("/uploads/images", express.static(UPLOADS_IMG_DIR, {
+  setHeaders: (res, filePath) => {
+    const ext = path.extname(filePath).toLowerCase();
+    const mimeMap: Record<string, string> = {
+      ".png": "image/png",
+      ".jpg": "image/jpeg",
+      ".jpeg": "image/jpeg",
+      ".webp": "image/webp",
+      ".gif": "image/gif",
+      ".svg": "image/svg+xml",
+    };
+    if (mimeMap[ext]) {
+      res.setHeader("Content-Type", mimeMap[ext]);
+    }
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "public, max-age=86400");
   }
 }));
 
@@ -189,8 +229,8 @@ const defaultCuratedSubscriptions: any[] = [
     id: 'sub-24h',
     appId: 'all',
     name: '24 Hours Access',
-    price: 49,
-    originalPrice: 99,
+    price: 15,
+    originalPrice: 49,
     billingCycle: '24 Hours',
     durationHours: 24,
     durationDays: 1,
@@ -280,9 +320,107 @@ const defaultCuratedSubscriptions: any[] = [
   }
 ];
 
+const defaultSampleQuestions = [
+  {
+    id: 'q-ivc-sample-1',
+    appId: 'andhra-pradesh-appsc-group-2-en',
+    subjectId: 'subj-indian-history',
+    category: 'prelims',
+    unitId: 'unit-ih-ancient',
+    topicId: 'topic-ih-ancient-civ',
+    subtopic: 'Harappan Sites, Town Planning & Economy',
+    questionText: 'The famous "Great Bath" (a massive watertight rectangular tank made of baked bricks and bitumen) was discovered at which Indus Valley Civilization site?',
+    options: {
+      A: 'Harappa',
+      B: 'Mohenjo-daro',
+      C: 'Kalibangan',
+      D: 'Rakhigarhi',
+    },
+    correctOption: 'B',
+    explanation: 'The Great Bath was excavated at the citadel mound of Mohenjo-daro (in present-day Sindh, Pakistan) by John Marshall\'s team in 1925–26. It was lined with tightly fitted baked bricks sealed with gypsum mortar and bitumen, likely used for ritual purification.',
+    language: 'en',
+  },
+  {
+    id: 'q-ivc-sample-2',
+    appId: 'andhra-pradesh-appsc-group-2-en',
+    subjectId: 'subj-indian-history',
+    category: 'prelims',
+    unitId: 'unit-ih-ancient',
+    topicId: 'topic-ih-ancient-civ',
+    subtopic: 'Harappan Sites, Town Planning & Economy',
+    questionText: 'Which Harappan site in Gujarat is renowned for the world\'s earliest known artificial tidal brick dockyard connecting maritime trade with Mesopotamia?',
+    options: {
+      A: 'Lothal',
+      B: 'Banawali',
+      C: 'Chanhudaro',
+      D: 'Ropar',
+    },
+    correctOption: 'A',
+    explanation: 'Lothal, situated near the Bhogavo river (a tributary of the Sabarmati) in Gujarat and excavated by S. R. Rao in 1954, featured a sophisticated baked-brick tidal dockyard, bead-making factories, and evidence of Persian Gulf seals.',
+    language: 'en',
+  },
+  {
+    id: 'q-ivc-sample-3',
+    appId: 'andhra-pradesh-appsc-group-2-en',
+    subjectId: 'subj-indian-history',
+    category: 'prelims',
+    unitId: 'unit-ih-ancient',
+    topicId: 'topic-ih-ancient-civ',
+    subtopic: 'Harappan Sites, Town Planning & Economy',
+    questionText: 'Unlike most Indus cities that were divided into two parts, which UNESCO World Heritage Harappan site was uniquely divided into three parts (Citadel, Middle Town, and Lower Town) and known for stone-cut water reservoirs?',
+    options: {
+      A: 'Surkotada',
+      B: 'Alamgirpur',
+      C: 'Dholavira',
+      D: 'Sutkagendor',
+    },
+    correctOption: 'C',
+    explanation: 'Dholavira, located on Khadir Bet island in the Rann of Kutch (Gujarat), was inscribed as a UNESCO World Heritage Site in 2021. It stands out for its tripartite town plan, massive stone water-harvesting reservoirs, and a large 10-sign Harappan signboard.',
+    language: 'en',
+  },
+  {
+    id: 'q-ivc-sample-4',
+    appId: 'andhra-pradesh-appsc-group-2-en',
+    subjectId: 'subj-indian-history',
+    category: 'prelims',
+    unitId: 'unit-ih-ancient',
+    topicId: 'topic-ih-ancient-civ',
+    subtopic: 'General Practice',
+    questionText: 'Archaeological evidence of the earliest ploughed agricultural field (showing grid-pattern furrows for growing two crops simultaneously) and fire altars was discovered at:',
+    options: {
+      A: 'Mohenjo-daro',
+      B: 'Kalibangan',
+      C: 'Harappa',
+      D: 'Daimabad',
+    },
+    correctOption: 'B',
+    explanation: 'Kalibangan, located on the banks of the Ghaggar river in Rajasthan, yielded the world\'s earliest excavated ploughed field (Early Harappan phase) along with a row of seven rectangular fire altars on the citadel.',
+    language: 'en',
+  },
+  {
+    id: 'q-ivc-sample-5',
+    appId: 'andhra-pradesh-appsc-group-2-en',
+    subjectId: 'subj-indian-history',
+    category: 'prelims',
+    unitId: 'unit-ih-ancient',
+    topicId: 'topic-ih-ancient-civ',
+    subtopic: 'General Practice',
+    questionText: 'The famous steatite "Pashupati Seal" (Proto-Shiva seated in a yogic posture surrounded by an elephant, tiger, rhinoceros, and buffalo) was excavated from Mohenjo-daro. Which animal is NOT depicted among the four main animals surrounding the figure?',
+    options: {
+      A: 'Elephant',
+      B: 'Tiger',
+      C: 'Rhinoceros',
+      D: 'Horse',
+    },
+    correctOption: 'D',
+    explanation: 'The Pashupati Seal depicts a horned three-faced deity seated in a yogic posture surrounded by four wild animals—an elephant, a tiger, a rhinoceros, and a buffalo—with two deer beneath the throne. The horse is absent from Harappan seals.',
+    language: 'en',
+  },
+];
+
 const defaultDbState: AppState = {
   apps: [],
-  questions: [],
+  questions: defaultSampleQuestions,
   currentAffairs: [],
   posters: defaultCuratedPosters,
   subscriptions: defaultCuratedSubscriptions,
@@ -311,7 +449,7 @@ function getPlanFromDb(planId: string, appId?: string, reqBody?: any) {
   // If not found in custom plans, check if it's one of our default IDs
   if (!plan) {
     const defaultPlans: Record<string, any> = {
-      'sub-24h': { id: 'sub-24h', name: '24 Hours Access', price: 49, originalPrice: 99, currency: 'INR', currencySymbol: '₹', durationHours: 24, durationDays: 1, billingCycle: '24 Hours' },
+      'sub-24h': { id: 'sub-24h', name: '24 Hours Access', price: 15, originalPrice: 49, currency: 'INR', currencySymbol: '₹', durationHours: 24, durationDays: 1, billingCycle: '24 Hours' },
       'sub-1': { id: 'sub-1', name: '1 Month Starter', price: 199, originalPrice: 299, currency: 'INR', currencySymbol: '₹', durationDays: 30, billingCycle: '1 Month' },
       'sub-2': { id: 'sub-2', name: '3 Months Focused', price: 499, originalPrice: 699, currency: 'INR', currencySymbol: '₹', durationDays: 90, billingCycle: '3 Months' },
       'sub-3': { id: 'sub-3', name: '6 Months Popular', price: 799, originalPrice: 999, currency: 'INR', currencySymbol: '₹', durationDays: 180, billingCycle: '6 Months' },
@@ -385,6 +523,15 @@ function readDb() {
     if (data.subscriptions.length === 0) {
       data.subscriptions = [...defaultCuratedSubscriptions];
       needsDbSave = true;
+    } else {
+      // Ensure legacy ₹49 24-hour pass records are migrated to ₹15
+      data.subscriptions = data.subscriptions.map((s: any) => {
+        if (s && s.id === 'sub-24h' && Number(s.price) === 49) {
+          needsDbSave = true;
+          return { ...s, price: 15, originalPrice: 49 };
+        }
+        return s;
+      });
     }
     data.users = data.users || [];
     data.orders = data.orders || [];
@@ -400,19 +547,19 @@ function readDb() {
       data.posters = [...defaultCuratedPosters];
       needsDbSave = true;
     }
+
+    // Strictly enforce the 542 apps catalog while preserving existing syllabus for allowed apps
+    const previousAppsCount = Array.isArray(data.apps) ? data.apps.length : 0;
+    data.apps = mergeExamNetworkWithExistingDb(Array.isArray(data.apps) ? data.apps : []);
+    if (data.apps.length !== previousAppsCount) {
+      needsDbSave = true;
+    }
+
     if (needsDbSave) {
       try {
         fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
       } catch (e) {}
     }
-
-    // Ensure all apps in data.apps are strictly unique by id
-    const seenAppIds = new Set<string>();
-    data.apps = (data.apps || []).filter((app: any) => {
-      if (!app || !app.id || seenAppIds.has(app.id)) return false;
-      seenAppIds.add(app.id);
-      return true;
-    });
 
     return data;
   } catch (error) {
@@ -483,6 +630,9 @@ app.post("/api/save", (req, res) => {
   if (!newState || !newState.apps || !newState.questions) {
     return res.status(400).json({ error: "Invalid state format" });
   }
+
+  // Strictly enforce the 542 apps catalog
+  newState.apps = mergeExamNetworkWithExistingDb(Array.isArray(newState.apps) ? newState.apps : []);
 
   // Sanitize and ensure every question preserves strict hierarchy IDs
   if (Array.isArray(newState.questions)) {
@@ -557,6 +707,110 @@ app.post("/api/upload-pdf", (req, res) => {
   } catch (err: any) {
     console.error("PDF upload error:", err);
     res.status(500).json({ error: err?.message || "Failed to save uploaded PDF." });
+  }
+});
+
+app.post("/api/upload-image", (req, res) => {
+  try {
+    const { fileName, base64Data, mimeType } = req.body || {};
+    if (!base64Data || typeof base64Data !== "string") {
+      return res.status(400).json({ error: "Image file data is required." });
+    }
+
+    const dataUriMatch = base64Data.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/is);
+    const detectedMime = (dataUriMatch ? dataUriMatch[1] : String(mimeType || "")).toLowerCase();
+    const cleanBase64 = (dataUriMatch ? dataUriMatch[2] : base64Data).replace(/\s+/g, "");
+
+    const extByMime: Record<string, string> = {
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/jpg": "jpg",
+      "image/webp": "webp",
+      "image/gif": "gif",
+      "image/svg+xml": "svg",
+    };
+
+    let ext = extByMime[detectedMime];
+    const buffer = Buffer.from(cleanBase64, "base64");
+    if (buffer.length === 0) {
+      return res.status(400).json({ error: "Empty or invalid image payload." });
+    }
+    if (buffer.length > 10 * 1024 * 1024) {
+      return res.status(413).json({ error: "Image exceeds maximum 10 MB limit." });
+    }
+
+    // Verify magic bytes for raster formats or safe SVG check
+    const isPng = buffer.length > 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+    const isJpg = buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    const isGif = buffer.length > 6 && (buffer.subarray(0, 6).toString("ascii") === "GIF87a" || buffer.subarray(0, 6).toString("ascii") === "GIF89a");
+    const isWebp = buffer.length > 12 && buffer.subarray(0, 4).toString("ascii") === "RIFF" && buffer.subarray(8, 12).toString("ascii") === "WEBP";
+
+    if (isPng) ext = "png";
+    else if (isJpg) ext = "jpg";
+    else if (isGif) ext = "gif";
+    else if (isWebp) ext = "webp";
+    else if (detectedMime === "image/svg+xml" || (!ext && buffer.subarray(0, 200).toString("utf8").includes("<svg"))) {
+      const svgText = buffer.toString("utf8");
+      if (!svgText.includes("<svg") || /<script[\s>]/i.test(svgText)) {
+        return res.status(400).json({ error: "Unsupported or unsafe SVG file." });
+      }
+      ext = "svg";
+    } else {
+      return res.status(400).json({ error: "Unsupported image format. Use PNG, JPG, WEBP, GIF, or SVG." });
+    }
+
+    const rawBase = String(fileName || "image").replace(/\.[a-z0-9]+$/i, "");
+    const safeSlug = rawBase.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50) || "asset";
+    const uniqueSuffix = crypto.randomBytes(3).toString("hex");
+    const storedFileName = `${Date.now()}_${uniqueSuffix}_${safeSlug}.${ext}`;
+    const targetPath = path.join(UPLOADS_IMG_DIR, storedFileName);
+    fs.writeFileSync(targetPath, buffer);
+
+    res.json({
+      success: true,
+      imageUrl: `/uploads/images/${storedFileName}`,
+      fileName: storedFileName,
+      fileSizeBytes: buffer.length,
+    });
+  } catch (err: any) {
+    console.error("Image upload error:", err);
+    res.status(500).json({ error: err?.message || "Failed to save uploaded image." });
+  }
+});
+
+app.get("/api/carousel-scenes", (req, res) => {
+  const db = readDb();
+  const scenes = Array.isArray(db.carouselScenes) ? db.carouselScenes : [];
+  res.json({ scenes });
+});
+
+app.post("/api/carousel-scenes", (req, res) => {
+  try {
+    const { scenes } = req.body || {};
+    if (!Array.isArray(scenes)) {
+      return res.status(400).json({ error: "scenes array is required." });
+    }
+    const sanitized = scenes
+      .filter((s: any) => s && typeof s.image === "string" && s.image.trim())
+      .slice(0, 20)
+      .map((s: any, idx: number) => ({
+        id: String(s.id || `scene_${Date.now()}_${idx}`),
+        image: String(s.image).trim(),
+        fallbackUrl: String(s.fallbackUrl || s.image).trim(),
+        badgeEn: String(s.badgeEn || "Featured").slice(0, 80),
+        badgeTe: String(s.badgeTe || s.badgeEn || "ప్రత్యేక దృశ్యం").slice(0, 120),
+        titleEn: String(s.titleEn || `Carousel Slide ${idx + 1}`).slice(0, 140),
+        titleTe: String(s.titleTe || s.titleEn || `స్లైడ్ ${idx + 1}`).slice(0, 180),
+        descEn: String(s.descEn || "").slice(0, 260),
+        descTe: String(s.descTe || s.descEn || "").slice(0, 300),
+      }));
+    const db = readDb();
+    db.carouselScenes = sanitized;
+    writeDb(db);
+    res.json({ success: true, scenes: sanitized });
+  } catch (err: any) {
+    console.error("Save carousel scenes error:", err);
+    res.status(500).json({ error: err?.message || "Failed to save carousel scenes." });
   }
 });
 
@@ -1370,13 +1624,13 @@ app.post("/api/razorpay/webhook", (req, res) => {
 });
 
 // =========================================================================
-// 4. DISCONTINUED 3-DAY FREE TRIAL (REPLACED BY ₹49 24-HOUR ACCESS PASS)
+// 4. DISCONTINUED 3-DAY FREE TRIAL (REPLACED BY ₹15 24-HOUR ACCESS PASS)
 // =========================================================================
 app.post("/api/trials/start", (req, res) => {
   return res.status(400).json({
     success: false,
     discontinued: true,
-    message: "The 3-day free trial offer has ended. Please subscribe to our ₹49 24-Hour Access Plan or any premium plan to continue."
+    message: "The 3-day free trial offer has ended. Please subscribe to our ₹15 24-Hour Access Plan or any premium plan to continue."
   });
 });
 
@@ -2103,8 +2357,244 @@ Return strictly a JSON array matching:
   }
 });
 
+// ---------------------------------------------------------------------------
+// 10. Server-Validated Leaderboard, Progression, Achievements, Friends & Groups
+// ---------------------------------------------------------------------------
+app.get("/api/leaderboard", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    const db = readDb();
 
+    const rawPeriod = String(req.query.period || "weekly").toLowerCase();
+    const period: LeaderboardPeriod =
+      rawPeriod === "monthly" ? "monthly" : rawPeriod === "all_time" ? "all_time" : "weekly";
 
+    const validCategories: LeaderboardCategory[] = [
+      "weekly_champions",
+      "monthly_legends",
+      "all_time_leaders",
+      "accuracy_masters",
+      "consistency_champions",
+      "xp_earners",
+      "mock_test_champions",
+    ];
+    const rawCat = String(req.query.category || "weekly_champions") as LeaderboardCategory;
+    const category: LeaderboardCategory = validCategories.includes(rawCat) ? rawCat : "weekly_champions";
+
+    const rawScope = String(req.query.scope || "global").toLowerCase();
+    const scope: LeaderboardScope =
+      rawScope === "friends" ? "friends" : rawScope === "group" ? "group" : "global";
+
+    const validSort = ["default", "xp", "accuracy", "questions", "streak"];
+    const rawSort = String(req.query.sortBy || "default");
+    const sortBy = (validSort.includes(rawSort) ? rawSort : "default") as
+      | "default"
+      | "xp"
+      | "accuracy"
+      | "questions"
+      | "streak";
+
+    const result = queryLeaderboard(db, {
+      requesterUid: authUser?.uid,
+      period,
+      category,
+      scope,
+      examId: typeof req.query.examId === "string" ? req.query.examId : "all",
+      medium: typeof req.query.medium === "string" ? req.query.medium : "",
+      state: typeof req.query.state === "string" ? req.query.state : "",
+      groupId: typeof req.query.groupId === "string" ? req.query.groupId : "",
+      search: typeof req.query.search === "string" ? req.query.search : "",
+      sortBy,
+      page: Number(req.query.page) || 1,
+      pageSize: Number(req.query.pageSize) || 25,
+    });
+
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to load leaderboard rankings" });
+  }
+});
+
+app.get("/api/leaderboard/me", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Sign in required to access your leaderboard profile." });
+    }
+    const db = readDb();
+    const primaryExamId = typeof req.query.examId === "string" ? req.query.examId : undefined;
+    const profile = getUserLeaderboardProfile(db, authUser.uid, {
+      displayName: authUser.name || (authUser.email ? authUser.email.split("@")[0] : "Aspirant"),
+      avatarUrl: authUser.picture,
+      primaryExamId,
+    });
+    writeDb(db);
+    res.json(profile);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to fetch user progression profile" });
+  }
+});
+
+app.post("/api/leaderboard/record-activity", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Authenticated session required to record learning activity." });
+    }
+    const db = readDb();
+    const body = req.body || {};
+
+    // Support both single session and idempotent batch sync (up to 30 historical sessions)
+    const items = Array.isArray(body.sessions) ? body.sessions.slice(0, 30) : [body];
+    let totalXpAwarded = 0;
+    const allNewBadges = new Set<string>();
+    const results: any[] = [];
+
+    for (const item of items) {
+      const outcome = recordValidatedActivity(
+        db,
+        authUser.uid,
+        {
+          displayName: authUser.name || (authUser.email ? authUser.email.split("@")[0] : "Aspirant"),
+          avatarUrl: authUser.picture,
+        },
+        item
+      );
+      totalXpAwarded += outcome.xpAwarded;
+      outcome.newlyUnlockedBadges.forEach((b) => allNewBadges.add(b));
+      results.push(outcome);
+    }
+
+    writeDb(db);
+    const profile = getUserLeaderboardProfile(db, authUser.uid);
+
+    res.json({
+      success: true,
+      xpAwarded: totalXpAwarded,
+      newlyUnlockedBadges: Array.from(allNewBadges),
+      results,
+      profile,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to record validated activity" });
+  }
+});
+
+app.patch("/api/leaderboard/preferences", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Sign in required to update leaderboard privacy settings." });
+    }
+    const db = readDb();
+    const body = req.body || {};
+    const profile = updateUserLeaderboardPreferences(db, authUser.uid, {
+      displayName: typeof body.displayName === "string" ? body.displayName : undefined,
+      participateInLeaderboard:
+        typeof body.participateInLeaderboard === "boolean" ? body.participateInLeaderboard : undefined,
+      showPublicProfile: typeof body.showPublicProfile === "boolean" ? body.showPublicProfile : undefined,
+      voluntaryState: typeof body.voluntaryState === "string" ? body.voluntaryState : undefined,
+      medium: typeof body.medium === "string" ? body.medium : undefined,
+      primaryExamId: typeof body.primaryExamId === "string" ? body.primaryExamId : undefined,
+    });
+    writeDb(db);
+    res.json({ success: true, profile });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to update leaderboard settings" });
+  }
+});
+
+app.post("/api/leaderboard/friends/add", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Sign in required to add friends." });
+    }
+    const db = readDb();
+    const result = addFriendByCode(db, authUser.uid, String(req.body?.friendCode || ""));
+    if (!result.ok) {
+      return res.status(400).json({ error: result.error });
+    }
+    writeDb(db);
+    res.json({ success: true, friendName: result.friendName, profile: getUserLeaderboardProfile(db, authUser.uid) });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to add friend" });
+  }
+});
+
+app.delete("/api/leaderboard/friends/:friendUid", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Sign in required to manage friends." });
+    }
+    const db = readDb();
+    removeFriend(db, authUser.uid, String(req.params.friendUid || ""));
+    writeDb(db);
+    res.json({ success: true, profile: getUserLeaderboardProfile(db, authUser.uid) });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to remove friend" });
+  }
+});
+
+app.post("/api/leaderboard/groups", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Sign in required to create a study group." });
+    }
+    const db = readDb();
+    const result = createStudyGroup(db, authUser.uid, {
+      name: String(req.body?.name || ""),
+      description: String(req.body?.description || ""),
+      examId: String(req.body?.examId || "all"),
+      period: req.body?.period === "monthly" ? "monthly" : "weekly",
+    });
+    if (!result.ok) {
+      return res.status(400).json({ error: result.error });
+    }
+    writeDb(db);
+    res.json({ success: true, group: result.group, profile: getUserLeaderboardProfile(db, authUser.uid) });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to create study group" });
+  }
+});
+
+app.post("/api/leaderboard/groups/join", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Sign in required to join a study group." });
+    }
+    const db = readDb();
+    const result = joinStudyGroupByCode(db, authUser.uid, String(req.body?.inviteCode || ""));
+    if (!result.ok) {
+      return res.status(400).json({ error: result.error });
+    }
+    writeDb(db);
+    res.json({ success: true, group: result.group, profile: getUserLeaderboardProfile(db, authUser.uid) });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to join study group" });
+  }
+});
+
+app.delete("/api/leaderboard/groups/:groupId/leave", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Sign in required to leave a study group." });
+    }
+    const db = readDb();
+    const result = leaveStudyGroup(db, authUser.uid, String(req.params.groupId || ""));
+    if (!result.ok) {
+      return res.status(400).json({ error: result.error });
+    }
+    writeDb(db);
+    res.json({ success: true, profile: getUserLeaderboardProfile(db, authUser.uid) });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Failed to leave study group" });
+  }
+});
 
 // Configure Vite middleware or static serving
 async function setupServer() {

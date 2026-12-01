@@ -14,11 +14,35 @@ import {
   Bookmark, BookmarkCheck
 } from 'lucide-react';
 import { isBookmarked, toggleBookmarkMCQ, fetchBookmarks } from '../services/bookmarkService';
+import { recordLeaderboardActivity } from '../services/leaderboardService';
+
 const savePracticeResultToFirestore = async (data: any) => {
   try {
+    const sessionId = data.id || `prac_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const createdAt = new Date().toISOString();
     const history = JSON.parse(localStorage.getItem('aspirant_practice_history') || '[]');
-    history.push({ ...data, createdAt: new Date().toISOString() });
+    history.push({ ...data, id: sessionId, createdAt });
     localStorage.setItem('aspirant_practice_history', JSON.stringify(history));
+    window.dispatchEvent(new CustomEvent('aspirant_practice_history_updated'));
+
+    // Submit raw verified session to server-validated leaderboard engine
+    const attemptedCount = Number(data.attemptedCount || 0);
+    if (attemptedCount > 0) {
+      recordLeaderboardActivity({
+        sessionId,
+        source: 'practice',
+        appId: String(data.appId || 'all'),
+        subjectId: data.subjectId ? String(data.subjectId) : undefined,
+        topicId: data.topicId ? String(data.topicId) : undefined,
+        attemptedCount,
+        correctCount: Number(data.correctCount || 0),
+        incorrectCount: Number(data.incorrectCount || 0),
+        totalQuestions: Number(data.total || attemptedCount),
+        timeSpentSeconds: Number(data.timeSpentSeconds || 0),
+        answers: data.answers && typeof data.answers === 'object' ? data.answers : undefined,
+        completedAt: createdAt,
+      }).catch(() => {});
+    }
   } catch (e) {}
 };
 import { BookmarkItem } from '../types';
@@ -32,7 +56,13 @@ import {
   FontSettings, 
   FONT_PRESETS 
 } from '../lib/fontSettings';
-import { useMcqAppearance } from '../lib/mcqAppearanceStore';
+import {
+  useMcqAppearance,
+  getAppearanceRuntimeStyles,
+  colorWithAlpha,
+  playPracticeSound,
+  triggerPracticeHaptic,
+} from '../lib/mcqAppearanceStore';
 import { 
   getSavedMotionConfig, 
   saveMotionConfig, 
@@ -58,6 +88,9 @@ interface PracticeArenaProps {
   onSelectSet?: (subjectId: string, unitId: string, topicId: string, setId: number, setName: string, questionList?: Question[]) => void;
   onOpenSettings?: () => void;
   selectedLanguage: string;
+  shuffleOptions?: boolean;
+  countdownMinutes?: number;
+  onQuestionAnswered?: (questionId: string, selectedOption: 'A' | 'B' | 'C' | 'D', isCorrect: boolean) => void;
 }
 
 export type FocusBgTheme = 'warm-espresso' | 'soft-sepia' | 'midnight-indigo' | 'pure-dark';
@@ -276,20 +309,59 @@ const formatTimer = (totalSeconds: number) => {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 };
 
-const PracticeTimerDisplay = React.memo(({ isSubmitted }: { isSubmitted: boolean }) => {
-  const [secs, setSecs] = useState(0);
+const PracticeTimerDisplay = React.memo(({
+  isSubmitted,
+  timerColor,
+  countdownSeconds,
+  onTimeUp,
+}: {
+  isSubmitted: boolean;
+  timerColor?: string;
+  countdownSeconds?: number;
+  onTimeUp?: () => void;
+}) => {
+  const isCountdown = typeof countdownSeconds === 'number' && countdownSeconds > 0;
+  const [secs, setSecs] = useState(isCountdown ? countdownSeconds : 0);
+  const firedRef = useRef(false);
+
+  useEffect(() => {
+    setSecs(isCountdown ? countdownSeconds! : 0);
+    firedRef.current = false;
+  }, [countdownSeconds, isCountdown]);
 
   useEffect(() => {
     if (isSubmitted) return;
     const timer = setInterval(() => {
-      setSecs(s => s + 1);
+      setSecs((s) => {
+        if (isCountdown) {
+          if (s <= 1) {
+            if (!firedRef.current) {
+              firedRef.current = true;
+              onTimeUp?.();
+            }
+            return 0;
+          }
+          return s - 1;
+        }
+        return s + 1;
+      });
     }, 1000);
     return () => clearInterval(timer);
-  }, [isSubmitted]);
+  }, [isSubmitted, isCountdown, onTimeUp]);
+
+  const isUrgent = isCountdown && secs <= 60;
+  const activeColor = isUrgent ? '#e11d48' : timerColor;
 
   return (
-    <span className="bg-[var(--bg-secondary)] text-[var(--text-primary)] px-1.5 sm:px-2 py-0.5 rounded-md border border-[var(--card-border)] flex items-center gap-0.5 text-xs sm:text-sm font-mono font-bold">
-      <Clock className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+    <span
+      className="px-1.5 py-0.5 rounded-md border flex items-center gap-1 text-[11px] sm:text-xs font-mono font-bold shrink-0 tabular-nums"
+      style={{
+        color: activeColor || 'var(--text-primary)',
+        borderColor: activeColor ? colorWithAlpha(activeColor, 0.35) : 'var(--card-border)',
+        background: activeColor ? colorWithAlpha(activeColor, 0.1) : 'var(--bg-secondary)',
+      }}
+    >
+      <Clock className="h-3 w-3 shrink-0" style={{ color: activeColor || '#64748b' }} />
       {formatTimer(secs)}
     </span>
   );
@@ -379,6 +451,9 @@ export default function PracticeArena({
   onSelectSet,
   onOpenSettings,
   selectedLanguage,
+  shuffleOptions = true,
+  countdownMinutes,
+  onQuestionAnswered,
 }: PracticeArenaProps) {
   // MCQ Font Size scaling style hook
   const { scaledTextStyle } = useMcqFontSize();
@@ -390,12 +465,12 @@ export default function PracticeArena({
 
   // Retrieve metadata
   const currentSubject = activeApp?.syllabus?.find(s => s.id === subjectId);
-  const subjName = currentSubject ? currentSubject.name : 'Practice Subject';
+  const subjName = currentSubject ? currentSubject.name : 'Subject';
   const unitObj = currentSubject?.units?.find(u => u.id === unitId);
   const topicObj = unitObj?.topics?.find(t => t.id === topicId) || currentSubject?.units?.flatMap(u => u.topics || []).find(t => t?.id === topicId);
   const topicName = topicObj ? topicObj.name : '';
   const isSetMode = practiceMode ? practiceMode === 'sets' : (!!setId || !!setName);
-  const activeTitle = setName || subtopic || (setId ? `Set ${setId}` : 'Practice Arena');
+  const activeTitle = setName || subtopic || (setId ? `Set ${setId}` : 'MCQs');
 
   // Strict filtering: match appId, subjectId and language preference
   const appQuestions = useMemo(() => {
@@ -475,12 +550,12 @@ export default function PracticeArena({
       resultList = [];
     }
 
-    // Normalize and shuffle options for every question in this practice session
+    // Normalize and optionally shuffle options for every question in this practice session
     return resultList.map((q, idx) => {
       const normalized = normalizeQuestion(q, idx, topicName, subtopic || activeTitle);
-      return shuffleQuestionOptions(normalized);
+      return shuffleOptions === false ? normalized : shuffleQuestionOptions(normalized);
     });
-  }, [customQuestions, isSetMode, setId, setName, subjectFiltered, topicId, subtopic, activeApp?.id, subjectId, unitId, topicName, activeTitle, subjName, sessionSeed]);
+  }, [customQuestions, isSetMode, setId, setName, subjectFiltered, topicId, subtopic, activeApp?.id, subjectId, unitId, topicName, activeTitle, subjName, sessionSeed, shuffleOptions]);
 
   const storageKey = isSetMode
     ? (setName
@@ -519,7 +594,8 @@ export default function PracticeArena({
       appId: activeApp?.id || 'default',
       question: currentQ,
       currentBookmarks: bookmarks,
-      appConfig: activeApp
+      appConfig: activeApp,
+      selectedAnswer: selectedAnswers[currentQ.id],
     });
     setBookmarks(updatedBookmarks);
   };
@@ -586,7 +662,25 @@ export default function PracticeArena({
 
   // New features matching screenshot
 
-  const [isExplanationCollapsed, setIsExplanationCollapsed] = useState(false);
+  const [isExplanationCollapsed, setIsExplanationCollapsed] = useState(!appearance.autoShowExplanation);
+  const [wrongShakeTick, setWrongShakeTick] = useState(0);
+  const autoAdvanceTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setIsExplanationCollapsed(!appearance.autoShowExplanation);
+    if (autoAdvanceTimerRef.current) {
+      window.clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+  }, [currentIdx, appearance.autoShowExplanation]);
+
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimerRef.current) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+      }
+    };
+  }, []);
 
   // Motion & 3D Flashcard Settings
   const [motionConfig, setMotionConfig] = useState<PracticeMotionConfig>(getSavedMotionConfig);
@@ -678,9 +772,16 @@ export default function PracticeArena({
     }
   }, [isTestSubmitted]);
 
-  // Timer
+  // Timer & lightweight per-question timing tracker
   const startTimeRef = useRef<number>(Date.now());
+  const questionEnteredAtRef = useRef<number>(Date.now());
+  const questionTimingsRef = useRef<Record<string, number>>({});
   const [totalTimeSpentSeconds, setTotalTimeSpentSeconds] = useState(0);
+
+  // Track elapsed seconds on previous question when switching index
+  useEffect(() => {
+    questionEnteredAtRef.current = Date.now();
+  }, [currentIdx]);
 
   // Reset state on new session
   useEffect(() => {
@@ -689,6 +790,8 @@ export default function PracticeArena({
     setCurrentIdx(0);
     setSessionSeed(Date.now());
     startTimeRef.current = Date.now();
+    questionEnteredAtRef.current = Date.now();
+    questionTimingsRef.current = {};
     safeScrollToTop();
 
   }, [storageKey]);
@@ -780,17 +883,40 @@ export default function PracticeArena({
       };
     });
 
-    // Check if correct and trigger celebratory balloon blast immediately on correct selection
+    // Record per-question response seconds lightly for real Speed & Accuracy analytics
+    const elapsedForQ = Math.max(1, Math.round((Date.now() - questionEnteredAtRef.current) / 1000));
+    if (!questionTimingsRef.current[qId]) {
+      questionTimingsRef.current[qId] = Math.min(600, elapsedForQ);
+    }
+
+    // Check if correct and trigger feedback respecting Appearance Studio preferences
     const targetQ = activeQuestions.find(q => q.id === qId) || currentQ;
     const isCorrect = targetQ && String(targetQ.correctOption || '').toUpperCase().trim() === opt;
     if (isCorrect) {
-      // Start the burst animation and the exact 1500ms disappearance timer immediately
-      RightAnswerBurstManager.trigger(clickX, clickY);
+      playPracticeSound('correct', appearance.soundEffects);
+      triggerPracticeHaptic('correct', appearance.hapticFeedback);
+      if (appearance.confettiEnabled && !appearance.reducedMotion) {
+        RightAnswerBurstManager.trigger(clickX, clickY);
+      }
+      if (appearance.autoAdvance && safeIdx < activeQuestions.length - 1) {
+        if (autoAdvanceTimerRef.current) {
+          window.clearTimeout(autoAdvanceTimerRef.current);
+        }
+        autoAdvanceTimerRef.current = window.setTimeout(() => {
+          setSlideDir(1);
+          setCurrentIdx(prev => Math.min(activeQuestions.length - 1, prev + 1));
+        }, appearance.autoAdvanceDelayMs);
+      }
     } else {
-      // User selected wrong option - immediately clean up any active burst animation
+      playPracticeSound('incorrect', appearance.soundEffects);
+      triggerPracticeHaptic('incorrect', appearance.hapticFeedback);
+      if (appearance.wrongShakeAnimation && !appearance.reducedMotion) {
+        setWrongShakeTick(t => t + 1);
+      }
       RightAnswerBurstManager.stopAndClean();
     }
-  }, [isTestSubmitted, activeQuestions, currentQ]);
+    onQuestionAnswered?.(qId, opt, !!isCorrect);
+  }, [isTestSubmitted, activeQuestions, currentQ, appearance, safeIdx, onQuestionAnswered]);
 
 
 
@@ -828,23 +954,55 @@ export default function PracticeArena({
       }
       localStorage.removeItem(storageKey);
 
-      // Securely persist practice result to Firestore for the user
+      // Securely persist practice result with accurate per-question analytics
       const userUid = localStorage.getItem('aspirant_user_uid') || localStorage.getItem('aspirant_user_email') || 'student_guest';
       const totalQuestions = activeQuestions.length;
       const calculatedScore = calculateScore();
-      const accuracyPct = totalQuestions > 0 ? Math.round((calculatedScore / totalQuestions) * 100) : 0;
+      let correctCount = 0;
+      let incorrectCount = 0;
+      const questionResults: Record<string, any> = {};
+
+      (activeQuestions || []).forEach((q) => {
+        if (!q?.id) return;
+        const userAns = (selectedAnswers[q.id] || '').toUpperCase().trim() as 'A' | 'B' | 'C' | 'D';
+        const correctOpt = String(q.correctOption || '').toUpperCase().trim() as 'A' | 'B' | 'C' | 'D';
+        if (userAns && ['A', 'B', 'C', 'D'].includes(userAns)) {
+          const isCorr = userAns === correctOpt;
+          if (isCorr) correctCount++;
+          else incorrectCount++;
+          questionResults[q.id] = {
+            selected: userAns,
+            correct: correctOpt,
+            isCorrect: isCorr,
+            subjectId: q.subjectId || subjectId,
+            unitId: q.unitId || unitId,
+            topicId: q.topicId || topicId,
+            subtopic: q.subtopic || subtopic,
+            seconds: questionTimingsRef.current[q.id] || Math.max(1, Math.round(duration / Math.max(1, Object.keys(selectedAnswers).length))),
+          };
+        }
+      });
+
+      const attemptedCount = correctCount + incorrectCount;
+      const accuracyPct = attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 100) : 0;
+
       savePracticeResultToFirestore({
         userId: userUid,
         appId: activeApp?.id || 'andhra-pradesh-appsc-group-2-en',
         subjectId,
         unitId,
         topicId,
-        subtopic: subtopic || (isSetMode ? `Set ${setId}` : undefined),
+        subtopic: subtopic || (isSetMode ? (setName || `Set ${setId}`) : undefined),
         score: calculatedScore,
         total: totalQuestions,
+        attemptedCount,
+        correctCount,
+        incorrectCount,
         accuracy: accuracyPct,
         timeSpentSeconds: duration,
         answers: selectedAnswers,
+        questionTimings: { ...questionTimingsRef.current },
+        questionResults,
       }).catch((err) => console.warn('Practice result firestore sync notice:', err));
     } catch (e) {}
   };
@@ -1123,7 +1281,7 @@ export default function PracticeArena({
           <AlertCircle className="h-6 w-6" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-base font-black text-slate-900">Loading Practice Arena</h3>
+          <h3 className="text-base font-black text-slate-900">Loading Questions</h3>
           <p className="text-xs text-slate-600 font-semibold">Preparing MCQ questions and concept notes...</p>
         </div>
         <button
@@ -1150,8 +1308,79 @@ export default function PracticeArena({
         ? (isSplitView ? 'max-w-full 2xl:max-w-[1800px]' : 'max-w-4xl lg:max-w-5xl')
         : (isSplitView ? 'max-w-5xl xl:max-w-7xl 2xl:max-w-[1720px]' : 'max-w-3xl lg:max-w-4xl');
 
+  const appearanceRt = getAppearanceRuntimeStyles(appearance);
+  const progressPct = activeQuestions.length > 0 ? Math.round(((safeIdx + 1) / activeQuestions.length) * 100) : 0;
+
+  const questionScaledStyle: React.CSSProperties = {
+    ...scaledTextStyle,
+    fontSize: `calc(1rem * var(--mcq-font-scale, 1) * ${appearance.questionFontScale})`,
+    fontWeight: appearance.mcqFontWeight,
+    lineHeight: appearance.mcqLineHeight,
+    letterSpacing: appearanceRt.letterSpacingCss,
+  };
+
+  const optionScaledStyle: React.CSSProperties = {
+    ...scaledTextStyle,
+    fontSize: `calc(1rem * var(--mcq-font-scale, 1) * ${appearance.optionFontScale})`,
+    lineHeight: appearance.mcqLineHeight,
+    letterSpacing: appearanceRt.letterSpacingCss,
+  };
+
+  const explanationScaledStyle: React.CSSProperties = {
+    ...scaledTextStyle,
+    fontSize: `calc(1rem * var(--mcq-font-scale, 1) * ${appearance.explanationFontScale})`,
+    lineHeight: appearance.mcqLineHeight,
+    letterSpacing: appearanceRt.letterSpacingCss,
+  };
+
+  const renderProgressBar = () => {
+    if (appearance.progressBarPlacement === 'hidden') return null;
+    return (
+      <div className="w-full">
+        <div
+          className="h-1.5 w-full rounded-full overflow-hidden"
+          style={{ background: colorWithAlpha(appearance.borderColor, 0.35) }}
+        >
+          <div
+            className="h-full rounded-full transition-all"
+            style={{
+              width: `${progressPct}%`,
+              background: `linear-gradient(90deg, ${appearance.progressColor}, ${appearance.secondaryAccent})`,
+              transitionDuration: appearanceRt.transitionDuration,
+            }}
+          />
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className={`space-y-4 lg:space-y-6 pb-28 font-sans w-full ${activeContainerClass} mx-auto px-2 sm:px-4 transition-all duration-300`}>
+    <div
+      data-practice-appearance-zone="true"
+      className={`relative space-y-4 lg:space-y-5 pb-28 w-full ${activeContainerClass} mx-auto px-2 sm:px-4 py-2 sm:py-3 rounded-2xl transition-all overflow-x-clip`}
+      style={{
+        background: appearanceRt.screenBgResolved,
+        backgroundImage: appearanceRt.patternBgImage
+          ? `${appearanceRt.patternBgImage}${appearanceRt.screenBgResolved.includes('gradient') ? `, ${appearanceRt.screenBgResolved}` : ''}`
+          : undefined,
+        backgroundSize: appearanceRt.patternBgSize,
+        fontFamily: appearanceRt.fontFamilyCSS,
+        transitionDuration: appearanceRt.transitionDuration,
+      }}
+    >
+      {/* Optional Lightweight Ambient Effects */}
+      {appearance.ambientGlow && (
+        <div
+          className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full opacity-20 blur-3xl"
+          style={{ background: appearance.accentColor }}
+        />
+      )}
+      {appearance.floatingElements && (
+        <div
+          className="pointer-events-none absolute bottom-12 -left-16 h-52 w-52 rounded-full opacity-15 blur-3xl"
+          style={{ background: appearance.secondaryAccent }}
+        />
+      )}
 
       {/* Success Toast for Flag */}
       {flagSuccessToast && (
@@ -1161,95 +1390,111 @@ export default function PracticeArena({
         </div>
       )}
 
+      {/* Top Progress Bar (if placed at Top) */}
+      {appearance.progressBarPlacement === 'top' && renderProgressBar()}
+
       {/* ======================================================== */}
-      {/* COMPACT CONSOLIDATED PRACTICE HEADER (Space-Saving & Responsive) */}
+      {/* MINIMAL SINGLE-ROW MCQ HEADER                            */}
       {/* ======================================================== */}
-      <div className="bg-[var(--card-bg)]/90 backdrop-blur-md rounded-2xl px-2 sm:px-3 py-2 border border-[var(--card-border)] shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full overflow-hidden sm:overflow-visible">
-        {/* Row 1 on mobile / Left group on desktop: Back Button, Set Badge, Timer, Q-Count & Score */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap font-mono font-bold text-slate-900 min-w-0">
+      <div
+        className={`relative z-10 backdrop-blur-md rounded-xl border shadow-2xs flex items-center justify-between gap-1.5 w-full transition-all ${
+          appearance.headerStyle === 'expanded' ? 'px-3 sm:px-4 py-2.5' : 'px-2 sm:px-2.5 py-1.5'
+        }`}
+        style={{
+          background: appearanceRt.isGlass ? colorWithAlpha('#ffffff', 0.78) : 'var(--card-bg)',
+          borderColor: colorWithAlpha(appearance.borderColor, 0.75),
+          backdropFilter: appearanceRt.glassBackdrop,
+        }}
+      >
+        {/* Left: Back, optional Set tag, Timer & Q-Count */}
+        <div className="flex items-center gap-1.5 min-w-0 font-mono font-bold text-slate-900">
           <button
             type="button"
             onClick={() => {
               localStorage.setItem('aspirant_returning_from_practice', 'true');
               onBackToHome();
             }}
-            className="inline-flex items-center justify-center w-8 h-8 bg-slate-900 text-white border border-slate-700 rounded-lg shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation"
+            className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 bg-slate-900 text-white border border-slate-700 rounded-lg shadow-2xs transition-all cursor-pointer active:scale-95 touch-manipulation shrink-0"
             title={isSetMode ? 'Back to Sets' : 'Back to Subtopics'}
             aria-label={isSetMode ? 'Back to Sets screen' : 'Back to Subtopics screen'}
           >
-            <ArrowLeft className="h-4.5 w-4.5 stroke-[2.5]" />
+            <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 stroke-[2.5]" />
           </button>
 
-          {/* Prominent Set Identification Badge */}
-          <span className="bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-lg border border-amber-600 font-black text-xs sm:text-sm tracking-wide shadow-2xs">
-            {setName || (setId ? `Set ${setId}` : 'Practice')}
-          </span>
+          {(setName || setId) && (
+            <span className="bg-amber-500 text-slate-950 px-2 py-0.5 rounded-md border border-amber-600 font-black text-[11px] sm:text-xs tracking-wide truncate max-w-[90px] sm:max-w-[140px]">
+              {setName || `Set ${setId}`}
+            </span>
+          )}
 
-          <PracticeTimerDisplay isSubmitted={isTestSubmitted} />
+          {appearance.timerPlacement === 'left' && (
+            <PracticeTimerDisplay
+              isSubmitted={isTestSubmitted}
+              timerColor={appearance.timerColor}
+              countdownSeconds={countdownMinutes ? countdownMinutes * 60 : undefined}
+              onTimeUp={handleSubmitTest}
+            />
+          )}
 
-          <span className="bg-indigo-50 text-indigo-950 px-2 py-0.5 rounded-md border border-indigo-100 font-black text-xs sm:text-sm">
-            {safeIdx + 1}/{activeQuestions.length}
-          </span>
-
-          <span className="bg-purple-100 text-purple-950 px-2 py-0.5 rounded-md border border-purple-200 font-extrabold text-xs sm:text-sm">
-            Score: {calculateScore()}
-          </span>
+          {appearance.questionNumberPlacement === 'header' && (
+            <span
+              className="px-1.5 py-0.5 rounded-md border font-black text-[11px] sm:text-xs shrink-0 tabular-nums"
+              style={{
+                background: colorWithAlpha(appearance.accentColor, 0.12),
+                color: appearance.accentColor,
+                borderColor: colorWithAlpha(appearance.accentColor, 0.28),
+              }}
+            >
+              {safeIdx + 1}/{activeQuestions.length}
+            </span>
+          )}
         </div>
 
-        {/* Row 2 on mobile / Right group on desktop: Action Buttons & Submit */}
-        <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-between sm:justify-end w-full sm:w-auto pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[var(--card-border)]/50">
-
-
-          {/* 3D Motion & Transition Effects Settings */}
-          <button
-            type="button"
-            onClick={() => setIsMotionModalOpen(true)}
-            className="h-8 w-8 rounded-lg bg-[var(--bg-secondary)] hover:bg-indigo-50/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center transition-colors cursor-pointer border border-[var(--card-border)] shrink-0"
-            title="3D Effects & Transition Settings"
-            aria-label="3D Effects & Transition Settings"
-          >
-            <Sparkles className="h-4 w-4 text-indigo-500" />
-          </button>
-
+        {/* Right: Optional Timer, Palette, Display Settings & Submit */}
+        <div className="flex items-center gap-1 shrink-0">
+          {appearance.timerPlacement === 'right' && (
+            <PracticeTimerDisplay
+              isSubmitted={isTestSubmitted}
+              timerColor={appearance.timerColor}
+              countdownSeconds={countdownMinutes ? countdownMinutes * 60 : undefined}
+              onTimeUp={handleSubmitTest}
+            />
+          )}
 
           {/* Question Palette */}
           <button
             type="button"
             onClick={() => setIsPaletteOpen(!isPaletteOpen)}
-            className={`h-8 w-8 rounded-lg flex items-center justify-center transition-all cursor-pointer border text-[11px] font-bold shrink-0 ${
+            className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg flex items-center justify-center transition-all cursor-pointer border shrink-0"
+            style={
               isPaletteOpen
-                ? 'bg-indigo-600 text-white border-indigo-700 shadow-md ring-1 ring-indigo-400'
-                : 'bg-[var(--bg-secondary)] hover:bg-indigo-50 text-indigo-600 border-[var(--card-border)]'
-            }`}
-            title="Question Palette (List of questions)"
+                ? { background: appearance.accentColor, color: '#ffffff', borderColor: appearance.accentColor }
+                : { background: 'var(--bg-secondary)', color: appearance.accentColor, borderColor: colorWithAlpha(appearance.borderColor, 0.75) }
+            }
+            title="Question Palette"
             aria-label="Question Palette"
           >
-            <Grid3X3 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <Grid3X3 className="h-3.5 w-3.5" />
           </button>
 
-          {/* Display & Font Settings (Text & Typography button) */}
+          {/* Display & Font Settings */}
           {onOpenSettings && (
             <button
               type="button"
               onClick={onOpenSettings}
-              className="h-8 w-8 rounded-lg bg-[var(--bg-secondary)] hover:bg-amber-50/80 text-orange-600 flex items-center justify-center transition-colors cursor-pointer border border-[var(--card-border)] shrink-0"
-              title="Text & Typography / Display Settings"
-              aria-label="Text & Typography Settings"
+              className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-[var(--bg-secondary)] hover:bg-amber-50/80 text-orange-600 flex items-center justify-center transition-colors cursor-pointer border border-[var(--card-border)] shrink-0"
+              title="Display & Typography Settings"
+              aria-label="Display & Typography Settings"
             >
-              <Type className="h-4 w-4 text-orange-500" />
+              <Type className="h-3.5 w-3.5 text-orange-500" />
             </button>
           )}
-
-          {/* MCQ Font Size Controls (A-, A+, Reset) */}
-          <McqFontControls showLabel={false} />
-
-
 
           {/* Submit */}
           <button
             type="button"
             onClick={handleSubmitTest}
-            className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-2xs border border-amber-600 shrink-0 ml-0.5"
+            className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[11px] sm:text-xs px-2.5 py-1 sm:py-1.5 rounded-lg transition-all cursor-pointer shadow-2xs border border-amber-600 shrink-0"
           >
             Submit
           </button>
@@ -1322,34 +1567,78 @@ export default function PracticeArena({
 
           return (
             <div 
-              className={`rounded-xl sm:rounded-2xl overflow-hidden ${currentScreenConfig.questionBoxPaddingClass} text-center shadow-sm ${currentScreenConfig.questionBoxMinHeightClass} flex flex-col items-center justify-center relative transition-all duration-300`}
+              className={`overflow-hidden ${currentScreenConfig.questionBoxMinHeightClass} flex flex-col justify-center relative transition-all`}
               style={{ 
-                background: appearance.questionBg,
-                color: appearance.questionText
+                background: appearanceRt.questionBgResolved,
+                color: appearance.questionText,
+                borderRadius: `${appearance.questionRadius}px`,
+                padding: appearanceRt.questionPaddingCss,
+                boxShadow: appearanceRt.boxShadow,
+                borderWidth: `${appearance.borderWidth}px`,
+                borderStyle: 'solid',
+                borderColor: appearance.animatedAccentBorder
+                  ? appearance.accentColor
+                  : colorWithAlpha(appearance.borderColor, 0.45),
+                backdropFilter: appearanceRt.glassBackdrop,
+                textAlign: appearance.questionAlignment,
+                transitionDuration: appearanceRt.transitionDuration,
               }}
             >
+              {appearance.animatedAccentBorder && (
+                <div
+                  className="absolute top-0 inset-x-0 h-1"
+                  style={{
+                    background: `linear-gradient(90deg, ${appearance.accentColor}, ${appearance.secondaryAccent}, ${appearance.accentColor})`,
+                  }}
+                />
+              )}
+
               {/* Bookmark Button */}
               <button
                 type="button"
                 onClick={handleToggleBookmarkCurrent}
                 title={bookmarkedNow ? 'Remove Bookmark' : 'Bookmark Question'}
-                className={`absolute top-2 right-2 sm:top-3 sm:right-3 p-1.5 sm:p-2 rounded-xl border transition-all active:scale-90 cursor-pointer ${
+                className="absolute top-2 right-2 sm:top-3 sm:right-3 p-1.5 sm:p-2 rounded-xl border transition-all active:scale-90 cursor-pointer"
+                style={
                   bookmarkedNow
-                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
-                    : 'bg-black/20 hover:bg-black/30 text-slate-300 border-white/10'
-                }`}
+                    ? {
+                        background: appearance.bookmarkColor,
+                        borderColor: appearance.bookmarkColor,
+                        color: '#0f172a',
+                      }
+                    : {
+                        background: 'rgba(0,0,0,0.18)',
+                        borderColor: 'rgba(255,255,255,0.14)',
+                        color: appearance.questionText,
+                      }
+                }
               >
                 {bookmarkedNow ? (
-                  <BookmarkCheck className="w-4 h-4 sm:w-5 sm:h-5 fill-slate-950" />
+                  <BookmarkCheck className="w-4 h-4 sm:w-5 sm:h-5" />
                 ) : (
                   <Bookmark className="w-4 h-4 sm:w-5 sm:h-5" />
                 )}
               </button>
 
-              <div className="space-y-1 text-center w-full mx-auto py-1 pr-8 sm:pr-10">
+              <div className="space-y-1.5 w-full mx-auto py-1 pr-8 sm:pr-10">
+                {(appearance.questionNumberPlacement === 'inline-badge' || appearance.showMarksAndLabels) && (
+                  <div
+                    className={`flex items-center flex-wrap gap-2 text-[11px] font-semibold opacity-80 ${
+                      appearance.questionAlignment === 'center' ? 'justify-center' : 'justify-start'
+                    }`}
+                  >
+                    {appearance.questionNumberPlacement === 'inline-badge' && (
+                      <span className="font-mono font-bold">Q{safeIdx + 1}/{activeQuestions.length}</span>
+                    )}
+                    {appearance.showMarksAndLabels && (
+                      <span>+1 / -1 Marks</span>
+                    )}
+                  </div>
+                )}
+
                 <h3 
-                  style={{ ...scaledTextStyle, color: appearance.questionText }} 
-                  className={`${currentScreenConfig.questionTextClass} leading-snug text-center drop-shadow-xs`}
+                  style={{ ...questionScaledStyle, color: appearance.questionText }} 
+                  className={`${currentScreenConfig.questionTextClass} drop-shadow-xs`}
                 >
                   <MathText text={questionText} />
                 </h3>
@@ -1370,17 +1659,23 @@ export default function PracticeArena({
               let boxStyle = '';
               let textStyle = '';
               let letterStyle = '';
-              let boxInlineStyle: React.CSSProperties = {};
+              let boxInlineStyle: React.CSSProperties = {
+                borderRadius: `${appearance.optionRadius}px`,
+                padding: appearanceRt.optionPaddingCss,
+                borderWidth: `${Math.max(1, appearance.borderWidth)}px`,
+                borderStyle: 'solid',
+                transitionDuration: appearanceRt.transitionDuration,
+              };
               let textInlineStyle: React.CSSProperties = {};
               let letterInlineStyle: React.CSSProperties = {};
 
               if (!hasAnswered) {
-                // Default unclicked state: User-defined options background
-                boxStyle = 'hover:opacity-90 border shadow-2xs cursor-pointer active:scale-[0.99]';
-                boxInlineStyle = { 
-                  background: appearance.optionsBg, 
+                boxStyle = `shadow-2xs cursor-pointer ${appearanceRt.hoverClass} ${appearanceRt.tapClass}`;
+                boxInlineStyle = {
+                  ...boxInlineStyle,
+                  background: appearanceRt.optionsBgResolved,
                   color: appearance.optionsText,
-                  borderColor: `${appearance.optionsText}20` 
+                  borderColor: colorWithAlpha(appearance.borderColor, 0.6),
                 };
                 textStyle = 'font-bold';
                 textInlineStyle = { color: appearance.optionsText };
@@ -1388,22 +1683,36 @@ export default function PracticeArena({
                 letterInlineStyle = { color: appearance.accentColor };
               } else {
                 if (isCorrect) {
-                  // Correct state: Solid Emerald green, crisp white text
-                  boxStyle = 'bg-[#10b981] text-white border-2 border-emerald-600 shadow-sm cursor-default scale-[1.005]';
+                  boxStyle = 'text-white shadow-sm cursor-default';
+                  boxInlineStyle = {
+                    ...boxInlineStyle,
+                    background: appearance.correctColor,
+                    borderColor: appearance.correctColor,
+                    color: '#ffffff',
+                    boxShadow:
+                      appearance.correctRevealAnimation === 'glow'
+                        ? `0 0 0 3px ${colorWithAlpha(appearance.correctColor, 0.3)}`
+                        : undefined,
+                  };
                   textStyle = 'text-white font-bold';
                   letterStyle = 'text-white font-black';
                 } else if (isSelected && !isCorrect) {
-                  // Wrong selected state: Solid vibrant red, crisp white text
-                  boxStyle = 'bg-[#ef4444] text-white border-2 border-rose-600 shadow-sm cursor-default scale-[1.005]';
+                  boxStyle = 'text-white shadow-sm cursor-default';
+                  boxInlineStyle = {
+                    ...boxInlineStyle,
+                    background: appearance.incorrectColor,
+                    borderColor: appearance.incorrectColor,
+                    color: '#ffffff',
+                  };
                   textStyle = 'text-white font-bold';
                   letterStyle = 'text-white font-black';
                 } else {
-                  // Remaining unselected options: User-defined options background
-                  boxStyle = 'border shadow-2xs cursor-default opacity-60';
-                  boxInlineStyle = { 
-                    background: appearance.optionsBg, 
+                  boxStyle = 'shadow-2xs cursor-default opacity-60';
+                  boxInlineStyle = {
+                    ...boxInlineStyle,
+                    background: appearanceRt.optionsBgResolved,
                     color: appearance.optionsText,
-                    borderColor: `${appearance.optionsText}10` 
+                    borderColor: colorWithAlpha(appearance.borderColor, 0.3),
                   };
                   textStyle = 'font-semibold';
                   textInlineStyle = { color: appearance.optionsText };
@@ -1412,45 +1721,56 @@ export default function PracticeArena({
                 }
               }
 
+              const shouldShake = hasAnswered && isSelected && !isCorrect && appearance.wrongShakeAnimation && !appearance.reducedMotion;
+              const shouldBounce = hasAnswered && isCorrect && appearance.correctRevealAnimation === 'bounce' && !appearance.reducedMotion;
+
               return (
-                <button
+                <motion.button
                   type="button"
-                  key={optKey}
+                  key={`${optKey}-${shouldShake ? wrongShakeTick : 0}`}
                   disabled={hasAnswered}
+                  animate={
+                    shouldShake
+                      ? { x: [0, -6, 6, -4, 4, 0] }
+                      : shouldBounce
+                        ? { scale: [1, 1.02, 1] }
+                        : {}
+                  }
+                  transition={{ duration: 0.3 }}
                   onClick={(e) => handleSelectOption(currentQ.id, optKey, e)}
-                  className={`w-full min-h-[34px] sm:min-h-[38px] ${currentScreenConfig.optionPaddingClass} rounded-lg sm:rounded-xl text-left transition-colors duration-150 flex items-center justify-between select-none touch-manipulation ${boxStyle}`}
+                  className={`w-full min-h-[34px] sm:min-h-[38px] text-left transition-all flex items-center justify-between select-none touch-manipulation ${boxStyle}`}
                   style={boxInlineStyle}
                 >
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <span 
                       className={`${currentScreenConfig.optionLetterClass} ${letterStyle} shrink-0`}
-                      style={letterInlineStyle}
+                      style={{ fontSize: optionScaledStyle.fontSize, ...letterInlineStyle }}
                     >
                       {optKey})
                     </span>
                     <div className="flex flex-col min-w-0">
                       <span 
-                        style={{ ...scaledTextStyle, ...textInlineStyle }} 
-                        className={`leading-snug ${currentScreenConfig.optionTextClass} ${textStyle}`}
+                        style={{ ...optionScaledStyle, ...textInlineStyle }} 
+                        className={`${currentScreenConfig.optionTextClass} ${textStyle}`}
                       >
                         <MathText text={optText} />
                       </span>
                     </div>
                   </div>
 
-                  {/* White Circle with Emerald Check Icon */}
+                  {/* White Circle with Check Icon */}
                   {hasAnswered && isCorrect && (
-                    <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white flex items-center justify-center text-[#10b981] shrink-0 ml-2 shadow-xs font-black">
+                    <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white flex items-center justify-center shrink-0 ml-2 shadow-xs font-black" style={{ color: appearance.correctColor }}>
                       <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[3.5]" />
                     </span>
                   )}
-                  {/* White Circle with Red Cross for Wrong Selection */}
+                  {/* White Circle with Cross for Wrong Selection */}
                   {hasAnswered && isSelected && !isCorrect && (
-                    <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white flex items-center justify-center text-[#ef4444] shrink-0 ml-2 shadow-xs text-[10px] sm:text-xs font-black">
+                    <span className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white flex items-center justify-center shrink-0 ml-2 shadow-xs text-[10px] sm:text-xs font-black" style={{ color: appearance.incorrectColor }}>
                       ✕
                     </span>
                   )}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -1486,16 +1806,22 @@ export default function PracticeArena({
         // Reusable Options Box Container (Separate Box Type)
         const renderOptionsBox = () => (
           <div 
-            className="rounded-xl sm:rounded-2xl overflow-hidden border shadow-2xs p-2.5 sm:p-3.5 lg:p-4 space-y-2 sm:space-y-2.5 relative transition-all duration-300"
+            className="overflow-hidden p-2.5 sm:p-3.5 lg:p-4 space-y-2 sm:space-y-2.5 relative transition-all"
             style={{ 
-              background: appearance.optionsBg,
-              borderColor: `${appearance.optionsText}30`
+              background: appearanceRt.optionsBgResolved,
+              borderRadius: `${appearance.optionRadius + 4}px`,
+              borderWidth: `${Math.max(1, appearance.borderWidth)}px`,
+              borderStyle: 'solid',
+              borderColor: colorWithAlpha(appearance.borderColor, 0.6),
+              boxShadow: appearanceRt.boxShadow,
+              backdropFilter: appearanceRt.glassBackdrop,
+              transitionDuration: appearanceRt.transitionDuration,
             }}
           >
             {/* Top Accent Gradient Line */}
             <div 
-              className="absolute top-0 left-0 right-0 h-1 rounded-t-xl sm:rounded-t-2xl opacity-60" 
-              style={{ background: appearance.accentColor }}
+              className="absolute top-0 left-0 right-0 h-1 opacity-70" 
+              style={{ background: `linear-gradient(90deg, ${appearance.accentColor}, ${appearance.secondaryAccent})` }}
             />
 
             {/* Options Header Bar */}
@@ -1518,11 +1844,22 @@ export default function PracticeArena({
                 </span>
               </div>
               {hasAnswered && (
-                <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md border ${
-                  isCurrentAnswerCorrect 
-                    ? 'bg-emerald-100 text-emerald-900 border-emerald-300' 
-                    : 'bg-rose-100 text-rose-900 border-rose-300'
-                }`}>
+                <span
+                  className="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md border"
+                  style={
+                    isCurrentAnswerCorrect
+                      ? {
+                          background: colorWithAlpha(appearance.correctColor, 0.14),
+                          color: appearance.correctColor,
+                          borderColor: colorWithAlpha(appearance.correctColor, 0.35),
+                        }
+                      : {
+                          background: colorWithAlpha(appearance.incorrectColor, 0.14),
+                          color: appearance.incorrectColor,
+                          borderColor: colorWithAlpha(appearance.incorrectColor, 0.35),
+                        }
+                  }
+                >
                   {isCurrentAnswerCorrect ? '✓ Correct Option' : '✕ Incorrect Selection'}
                 </span>
               )}
@@ -1536,26 +1873,31 @@ export default function PracticeArena({
           </div>
         );
 
-        // Reusable Premium Explanation Box (Separate Box Type, Right Side to User in Desktop Mode)
+        // Reusable Premium Explanation Box (Separate Box Type)
         const renderExplanationBox = (isSplit = false) => {
           if (!hasAnswered || !currentQ.explanation) return null;
           return (
             <motion.div
-              initial={{ opacity: 0, y: 8 }}
+              initial={appearance.reducedMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`rounded-2xl sm:rounded-3xl overflow-hidden border-2 shadow-xl ${currentScreenConfig.explanationPaddingClass} space-y-3.5 lg:space-y-4 relative transition-all duration-300 ${
+              className={`overflow-hidden ${currentScreenConfig.explanationPaddingClass} space-y-3.5 lg:space-y-4 relative transition-all ${
                 isSplit ? 'md:sticky md:top-4' : ''
               }`}
               style={{ 
-                background: appearance.explanationBg,
-                borderColor: `${appearance.accentColor}30`,
-                color: appearance.explanationText
+                background: appearanceRt.explanationBgResolved,
+                borderRadius: `${appearance.questionRadius}px`,
+                borderWidth: `${Math.max(1, appearance.borderWidth)}px`,
+                borderStyle: 'solid',
+                borderColor: colorWithAlpha(appearance.accentColor, 0.35),
+                color: appearance.explanationText,
+                boxShadow: appearanceRt.boxShadow,
+                backdropFilter: appearanceRt.glassBackdrop,
               }}
             >
               {/* Subtle top shimmer line */}
               <div 
-                className="absolute top-0 left-0 right-0 h-1.5 rounded-t-2xl sm:rounded-t-3xl opacity-60" 
-                style={{ background: appearance.accentColor }}
+                className="absolute top-0 left-0 right-0 h-1.5 opacity-70" 
+                style={{ background: `linear-gradient(90deg, ${appearance.accentColor}, ${appearance.secondaryAccent})` }}
               />
 
               {/* Header: Verified Emerald Icon + Bold themed "Explanation" + TTS + Orientation Toggle */}
@@ -1613,11 +1955,11 @@ export default function PracticeArena({
               {!isExplanationCollapsed && (
                 <div 
                   style={{ 
-                    ...scaledTextStyle, 
+                    ...explanationScaledStyle, 
                     color: appearance.explanationText,
                     borderColor: `${appearance.explanationText}15`
                   }} 
-                  className="text-sm sm:text-base lg:text-lg leading-relaxed font-normal pt-1 border-t mt-2 space-y-2"
+                  className="font-normal pt-1 border-t mt-2 space-y-2"
                 >
                   <MathText text={currentQ.explanation || ''} />
                 </div>
@@ -1629,10 +1971,10 @@ export default function PracticeArena({
         const motionVariants = getQuestionMotionVariants(
           motionConfig.style, 
           slideDir, 
-          motionConfig.reducedMotion
+          motionConfig.reducedMotion || appearance.reducedMotion
         );
 
-
+        const useDesktopSplit = appearance.explanationPlacement === 'split-desktop' && hasAnswered && !!currentQ.explanation;
 
         return (
           <AnimatePresence mode="wait">
@@ -1642,18 +1984,32 @@ export default function PracticeArena({
               initial="initial"
               animate="animate"
               exit="exit"
-              className="w-full"
+              className="w-full relative z-10"
             >
-              <div className="w-full max-w-3xl lg:max-w-4xl space-y-5 mx-auto">
-                {/* Separate Box 1: Question Box */}
-                {renderQuestionBox()}
+              <div
+                className={`w-full mx-auto ${
+                  useDesktopSplit
+                    ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'
+                    : 'max-w-3xl lg:max-w-4xl flex flex-col'
+                }`}
+                style={!useDesktopSplit ? { gap: appearanceRt.cardSpacingCss } : undefined}
+              >
+                <div
+                  className={useDesktopSplit ? 'lg:col-span-7 flex flex-col' : 'flex flex-col'}
+                  style={{ gap: appearanceRt.cardSpacingCss }}
+                >
+                  {/* Separate Box 1: Question Box */}
+                  {renderQuestionBox()}
 
-                {/* Separate Box 2: Options Box */}
-                {renderOptionsBox()}
+                  {/* Separate Box 2: Options Box */}
+                  {renderOptionsBox()}
+                </div>
 
-                {/* Explanation Box - smoothly fades in stably directly below options */}
+                {/* Explanation Box - either below or desktop side-by-side split */}
                 {hasAnswered && currentQ.explanation && (
-                  renderExplanationBox(false)
+                  <div className={useDesktopSplit ? 'lg:col-span-5' : 'w-full'}>
+                    {renderExplanationBox(useDesktopSplit)}
+                  </div>
                 )}
               </div>
             </motion.div>
@@ -1661,11 +2017,25 @@ export default function PracticeArena({
         );
       })()}
 
+      {/* Bottom Progress Bar (if placed at Bottom) */}
+      {appearance.progressBarPlacement === 'bottom' && renderProgressBar()}
+
       {/* ======================================================== */}
-      {/* 5. BOTTOM NAVIGATION (High Contrast Visible Previous + Solid Royal Blue Next) */}
+      {/* 5. BOTTOM NAVIGATION (Respects Sticky Bottom Nav & Accent) */}
       {/* ======================================================== */}
-      <div className="flex items-center justify-between gap-3 sm:gap-4 pt-2 lg:pt-4">
-        {/* Previous Button - Bold, High-Contrast & Clearly Visible */}
+      <div
+        className={`relative z-20 flex items-center justify-between gap-3 sm:gap-4 pt-2 lg:pt-4 ${
+          appearance.stickyBottomNav
+            ? 'sticky bottom-2 bg-white/95 backdrop-blur-md px-3 py-2.5 rounded-2xl border shadow-lg'
+            : ''
+        }`}
+        style={
+          appearance.stickyBottomNav
+            ? { borderColor: colorWithAlpha(appearance.borderColor, 0.75) }
+            : undefined
+        }
+      >
+        {/* Previous Button */}
         <button
           type="button"
           disabled={safeIdx === 0}
@@ -1673,19 +2043,20 @@ export default function PracticeArena({
           className={`flex-1 sm:flex-initial min-h-[48px] ${currentScreenConfig.navButtonClass} rounded-2xl font-black shadow-sm flex items-center justify-center gap-2 transition-all active:scale-95 touch-manipulation ${
             safeIdx === 0
               ? 'bg-[var(--bg-secondary)] text-[var(--text-muted)] border-2 border-[var(--card-border)] cursor-not-allowed opacity-50'
-              : 'bg-[var(--card-bg)] hover:bg-[var(--bg-secondary)] text-[var(--text-primary)] hover:text-indigo-700 border-2 border-[var(--card-border)] hover:border-indigo-500 cursor-pointer shadow-sm hover:shadow-md'
+              : 'bg-[var(--card-bg)] hover:bg-[var(--bg-secondary)] text-[var(--text-primary)] border-2 border-[var(--card-border)] cursor-pointer shadow-sm hover:shadow-md'
           }`}
         >
-          <ArrowLeft className={`w-4.5 h-4.5 lg:w-5 lg:h-5 stroke-[2.8] ${safeIdx === 0 ? 'text-slate-400' : 'text-indigo-600'}`} />
+          <ArrowLeft className="w-4.5 h-4.5 lg:w-5 lg:h-5 stroke-[2.8]" style={{ color: safeIdx === 0 ? '#94a3b8' : appearance.accentColor }} />
           <span>Previous</span>
         </button>
 
-        {/* Next / Submit Button (Solid Royal Blue Pill with Right Arrow) */}
+        {/* Next / Submit Button */}
         {safeIdx < activeQuestions.length - 1 ? (
           <button
             type="button"
             onClick={handleNext}
-            className={`flex-1 sm:flex-initial min-h-[48px] ${currentScreenConfig.navButtonClass} rounded-2xl bg-[#1a66ff] hover:bg-[#1555d4] text-white font-bold shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer touch-manipulation`}
+            className={`flex-1 sm:flex-initial min-h-[48px] ${currentScreenConfig.navButtonClass} rounded-2xl text-white font-bold shadow-md flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer touch-manipulation`}
+            style={{ background: appearance.accentColor }}
           >
             <span>Next</span>
             <ArrowRight className="w-4 h-4 lg:w-5 lg:h-5 stroke-[2.2]" />
@@ -1694,7 +2065,8 @@ export default function PracticeArena({
           <button
             type="button"
             onClick={handleSubmitTest}
-            className={`flex-1 sm:flex-initial min-h-[48px] ${currentScreenConfig.navButtonClass} rounded-2xl bg-[#10b981] hover:bg-[#059669] text-white font-bold shadow-md shadow-emerald-500/25 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer touch-manipulation`}
+            className={`flex-1 sm:flex-initial min-h-[48px] ${currentScreenConfig.navButtonClass} rounded-2xl text-white font-bold shadow-md flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer touch-manipulation`}
+            style={{ background: appearance.correctColor }}
           >
             <span>Submit Test</span>
             <Check className="w-4 h-4 lg:w-5 lg:h-5 stroke-[3]" />

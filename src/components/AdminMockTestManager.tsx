@@ -230,15 +230,15 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Controls - Luxurious Light Theme */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs">
+      {/* Top Controls - Badges & Leagues Theme */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] p-5 rounded-3xl border border-amber-300/80 shadow-xs">
         <div className="flex items-center space-x-3">
-          <div className="p-2.5 bg-amber-50 text-amber-700 rounded-2xl border border-amber-200 shadow-2xs">
-            <Award className="w-5 h-5 text-[#C5A059]" />
+          <div className="p-2.5 bg-[#FFF3D8] text-amber-700 rounded-2xl border border-amber-300/80 shadow-2xs">
+            <Award className="w-5 h-5 text-amber-600" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-slate-900">Official Mock Test Manager</h3>
-            <p className="text-xs text-slate-500 font-medium">
+            <h3 className="text-sm font-black text-indigo-950">Official Mock Test Manager</h3>
+            <p className="text-xs text-indigo-900/80 font-medium">
               Create, publish, and schedule official exam mock papers for students.
             </p>
           </div>
@@ -248,7 +248,7 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
           <select
             value={selectedAppId}
             onChange={(e) => setSelectedAppId(e.target.value)}
-            className="bg-[#FAF8F5] border border-slate-200 text-xs text-slate-900 font-bold rounded-xl px-3.5 py-2.5 shadow-2xs cursor-pointer"
+            className="bg-[#F4F6FF] border border-indigo-300/80 text-xs text-indigo-950 font-bold rounded-xl px-3.5 py-2.5 shadow-2xs cursor-pointer focus:outline-none focus:border-indigo-500"
           >
             <option value="all">All App Categories</option>
             {resolvedApps.map((app) => (
@@ -260,9 +260,9 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
 
           <button
             onClick={handleOpenNew}
-            className="px-4.5 py-2.5 bg-[#0F2942] hover:bg-blue-900 text-white rounded-xl text-xs font-black shadow-md flex items-center space-x-1.5 cursor-pointer"
+            className="px-4.5 py-2.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-black shadow-sm flex items-center space-x-1.5 cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-[#C5A059]" />
+            <Plus className="w-4 h-4 text-amber-100" />
             <span>Create Official Test</span>
           </button>
         </div>
@@ -270,16 +270,16 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
 
       {/* Tests Table */}
       {loading ? (
-        <div className="py-12 text-center text-xs text-slate-500 font-medium">Loading tests...</div>
+        <div className="py-12 text-center text-xs text-indigo-900/75 font-bold">Loading tests...</div>
       ) : tests.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center text-xs text-slate-500 shadow-xs">
+        <div className="bg-[#F5F4FF]/95 border border-amber-200/85 rounded-3xl p-8 text-center text-xs text-indigo-900/75 font-bold shadow-xs">
           No official tests published for this app yet. Click "Create Official Test" above.
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs">
+        <div className="bg-[#F5F4FF]/95 border border-amber-200/85 rounded-3xl overflow-hidden shadow-xs">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-[#FAF8F5] text-slate-500 font-black uppercase tracking-wider text-[11px]">
+              <tr className="border-b border-indigo-200/80 bg-[#E5EAFF]/75 text-indigo-900 font-black uppercase tracking-wider text-[11px]">
                 <th className="py-4 px-5">Test Title</th>
                 <th className="py-4 px-5">Target App</th>
                 <th className="py-4 px-5">Stage</th>
@@ -290,14 +290,14 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
                 <th className="py-4 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-indigo-200/60">
               {tests.map((t) => (
-                <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
-                  <td className="py-4 px-5 font-black text-slate-900">{t.title}</td>
-                  <td className="py-4 px-5 text-slate-600 font-medium">{t.appName || t.appId}</td>
+                <tr key={t.id} className="hover:bg-[#ECEBFF]/60 transition-colors">
+                  <td className="py-4 px-5 font-black text-indigo-950">{t.title}</td>
+                  <td className="py-4 px-5 text-indigo-900/80 font-medium">{t.appName || t.appId}</td>
                   <td className="py-4 px-5 text-indigo-700 font-bold uppercase">{t.config.stage || 'Prelims'}</td>
-                  <td className="py-4 px-5 text-center font-black text-slate-900">{t.questionsCount} Qs</td>
-                  <td className="py-4 px-5 text-center text-slate-700 font-semibold">{t.durationMinutes}m</td>
+                  <td className="py-4 px-5 text-center font-black text-indigo-950">{t.questionsCount} Qs</td>
+                  <td className="py-4 px-5 text-center text-indigo-900 font-semibold">{t.durationMinutes}m</td>
                   <td className="py-4 px-5 text-center">
                     <span className="text-emerald-700 font-black">+{t.positiveMarks}</span> /{' '}
                     <span className="text-rose-700 font-black">-{t.negativeMarks}</span>
@@ -307,7 +307,7 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
                       className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
                         t.status === 'published'
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                          : 'bg-[#ECEBFF] text-indigo-900 border border-indigo-200'
                       }`}
                     >
                       {t.status}
@@ -316,7 +316,7 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
                   <td className="py-4 px-5 text-right space-x-1.5">
                     <button
                       onClick={() => handleEdit(t)}
-                      className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors cursor-pointer"
+                      className="p-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl transition-colors cursor-pointer"
                       title="Edit"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -336,54 +336,54 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
         </div>
       )}
 
-      {/* Test Creation & Editing Modal - Luxurious Light Theme */}
+      {/* Test Creation & Editing Modal - Badges & Leagues Theme */}
       {isEditorOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-[2.5rem] w-full max-w-2xl shadow-2xl p-6 sm:p-8 text-slate-900 space-y-6 max-h-[90vh] overflow-y-auto custom-scrollbar my-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-indigo-950/45 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF] border border-amber-300/80 rounded-[2.5rem] w-full max-w-2xl shadow-2xl p-6 sm:p-8 text-indigo-950 space-y-6 max-h-[90vh] overflow-y-auto custom-scrollbar my-auto">
+            <div className="flex items-center justify-between border-b border-amber-300/60 pb-4">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-amber-50 rounded-xl border border-amber-200 text-[#C5A059]">
+                <div className="p-2 bg-[#FFF3D8] rounded-xl border border-amber-300/80 text-amber-600">
                   <Sparkles className="w-5 h-5" />
                 </div>
-                <h3 className="text-lg font-black text-slate-900 tracking-tight">
+                <h3 className="text-lg font-black text-indigo-950 tracking-tight">
                   {editingTestId ? 'Edit Official Mock Test' : 'Create Official Mock Test'}
                 </h3>
               </div>
-              <button onClick={() => setIsEditorOpen(false)} className="p-2 text-slate-400 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer">
+              <button onClick={() => setIsEditorOpen(false)} className="p-2 text-indigo-700 hover:text-indigo-950 rounded-xl hover:bg-[#ECEBFF] transition-colors cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-4 text-xs font-medium">
               <div>
-                <label className="block text-slate-700 mb-1 font-black">Title</label>
+                <label className="block text-indigo-950 mb-1 font-black">Title</label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. UPSC Prelims General Studies Official Mock - 1"
-                  className="w-full bg-[#FAF8F5] border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                  className="w-full bg-[#F5F4FF] border border-indigo-200/90 rounded-2xl px-4 py-3 text-indigo-950 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-700 mb-1 font-black">Description</label>
+                <label className="block text-indigo-950 mb-1 font-black">Description</label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={2}
                   placeholder="Test instructions and syllabus coverage..."
-                  className="w-full bg-[#FAF8F5] border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                  className="w-full bg-[#F5F4FF] border border-indigo-200/90 rounded-2xl px-4 py-3 text-indigo-950 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-700 mb-1 font-black">Target App</label>
+                  <label className="block text-indigo-950 mb-1 font-black">Target App</label>
                   <select
                     value={targetAppId}
                     onChange={(e) => setTargetAppId(e.target.value)}
-                    className="w-full bg-[#FAF8F5] border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                    className="w-full bg-[#F5F4FF] border border-indigo-200/90 rounded-2xl px-4 py-3 text-indigo-950 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
                     {resolvedApps.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -394,11 +394,11 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-slate-700 mb-1 font-black">Stage</label>
+                  <label className="block text-indigo-950 mb-1 font-black">Stage</label>
                   <select
                     value={stage}
                     onChange={(e) => setStage(e.target.value as any)}
-                    className="w-full bg-[#FAF8F5] border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                    className="w-full bg-[#F5F4FF] border border-indigo-200/90 rounded-2xl px-4 py-3 text-indigo-950 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
                     <option value="prelims">Prelims</option>
                     <option value="mains">Mains</option>
@@ -409,25 +409,25 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
 
               <div className="grid grid-cols-4 gap-2">
                 <div>
-                  <label className="block text-slate-700 mb-1 font-black">Question Count</label>
+                  <label className="block text-indigo-950 mb-1 font-black">Question Count</label>
                   <input
                     type="number"
                     value={questionCount}
                     onChange={(e) => setQuestionCount(parseInt(e.target.value) || 10)}
-                    className="w-full bg-[#FAF8F5] border border-slate-200 rounded-2xl px-3 py-2.5 text-center text-slate-900 font-black"
+                    className="w-full bg-[#F5F4FF] border border-indigo-200/90 rounded-2xl px-3 py-2.5 text-center text-indigo-950 font-black"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 mb-1 font-black">Duration (Mins)</label>
+                  <label className="block text-indigo-950 mb-1 font-black">Duration (Mins)</label>
                   <input
                     type="number"
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(parseInt(e.target.value) || 15)}
-                    className="w-full bg-[#FAF8F5] border border-slate-200 rounded-2xl px-3 py-2.5 text-center text-slate-900 font-black"
+                    className="w-full bg-[#F5F4FF] border border-indigo-200/90 rounded-2xl px-3 py-2.5 text-center text-indigo-950 font-black"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 mb-1 font-black">+ Positive</label>
+                  <label className="block text-indigo-950 mb-1 font-black">+ Positive</label>
                   <input
                     type="number"
                     step="0.5"
@@ -437,7 +437,7 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-700 mb-1 font-black">- Negative</label>
+                  <label className="block text-indigo-950 mb-1 font-black">- Negative</label>
                   <input
                     type="number"
                     step="0.05"
@@ -449,28 +449,28 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
               </div>
 
               {/* Question Snapshot Preview */}
-              <div className="bg-[#FAF8F5] p-4 rounded-2xl border border-slate-200 space-y-3">
+              <div className="bg-[#F1F3FF]/90 p-4 rounded-2xl border border-indigo-200/80 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-black text-slate-800">
+                  <span className="font-black text-indigo-950">
                     Selected Questions ({selectedQuestionsSnapshot.length})
                   </span>
                   <button
                     type="button"
                     onClick={handleAutoAssemble}
-                    className="px-3.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-black border border-indigo-200 cursor-pointer shadow-2xs transition-colors"
+                    className="px-3.5 py-1.5 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 rounded-xl text-xs font-black border border-indigo-300/80 cursor-pointer shadow-2xs transition-colors"
                   >
                     Auto-Assemble Questions
                   </button>
                 </div>
                 {selectedQuestionsSnapshot.length > 0 && (
-                  <div className="max-h-36 overflow-y-auto space-y-1 text-xs text-slate-600 pr-1 custom-scrollbar">
+                  <div className="max-h-36 overflow-y-auto space-y-1 text-xs text-indigo-900/80 pr-1 custom-scrollbar">
                     {selectedQuestionsSnapshot.slice(0, 10).map((q, i) => (
                       <div key={q.id} className="truncate">
                         {i + 1}. {q.questionText}
                       </div>
                     ))}
                     {selectedQuestionsSnapshot.length > 10 && (
-                      <div className="text-indigo-600 font-black">
+                      <div className="text-indigo-700 font-black">
                         + {selectedQuestionsSnapshot.length - 10} more questions
                       </div>
                     )}
@@ -479,11 +479,11 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
               </div>
 
               <div>
-                <label className="block text-slate-700 mb-1 font-black">Publish Status</label>
+                <label className="block text-indigo-950 mb-1 font-black">Publish Status</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full bg-[#FAF8F5] border border-slate-200 rounded-2xl px-4 py-3 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0F2942]"
+                  className="w-full bg-[#F5F4FF] border border-indigo-200/90 rounded-2xl px-4 py-3 text-indigo-950 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="published">Published (Visible to Students)</option>
                   <option value="draft">Draft (Hidden)</option>
@@ -492,18 +492,18 @@ export const AdminMockTestManager: React.FC<AdminMockTestManagerProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-end space-x-3 pt-3 border-t border-slate-100">
+            <div className="flex justify-end space-x-3 pt-3 border-t border-amber-300/60">
               <button
                 onClick={() => setIsEditorOpen(false)}
-                className="px-5 py-2.5 border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-black text-slate-700 cursor-pointer transition-colors"
+                className="px-5 py-2.5 bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300/80 rounded-xl text-xs font-black text-indigo-950 cursor-pointer transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSave}
-                className="px-6 py-2.5 bg-[#0F2942] hover:bg-blue-900 text-white font-black text-xs rounded-xl shadow-md flex items-center space-x-2 cursor-pointer transition-colors"
+                className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white font-black text-xs rounded-xl shadow-md flex items-center space-x-2 cursor-pointer transition-all"
               >
-                <Save className="w-4 h-4 text-[#C5A059]" />
+                <Save className="w-4 h-4 text-amber-100" />
                 <span>Save Test</span>
               </button>
             </div>

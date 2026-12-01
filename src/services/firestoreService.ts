@@ -494,19 +494,29 @@ export async function fetchBookmarksFromFirestore(_userId: string, appId?: strin
     const q = query(collection(db, path), where('userId', '==', sanitizeId(fbUid)), limit(250));
     const snap = await getDocs(q);
     const items = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as any[];
-    const mapped = items.map((row) => ({
-      ...row,
-      ...(row.content && typeof row.content === 'object' ? row.content : {}),
-      id: row.id,
-      userId: row.userId,
-      appId: row.appId,
-      itemType: row.itemType,
-      itemId: row.itemId,
-      createdAt:
-        typeof row.createdAt === 'string'
-          ? row.createdAt
-          : row.createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
-    }));
+    const mapped = items.map((row) => {
+      const { content, ...rest } = row;
+      const unpacked = content && typeof content === 'object' ? content : {};
+      return {
+        ...unpacked,
+        ...rest,
+        id: row.id,
+        userId: row.userId,
+        appId: row.appId,
+        itemType: row.itemType,
+        itemId: row.itemId,
+        notes: typeof row.notes === 'string' ? row.notes : (typeof unpacked.notes === 'string' ? unpacked.notes : ''),
+        collections: Array.isArray(unpacked.collections) ? unpacked.collections : [],
+        createdAt:
+          typeof row.createdAt === 'string'
+            ? row.createdAt
+            : row.createdAt?.toDate?.()?.toISOString?.() || new Date().toISOString(),
+        updatedAt:
+          typeof row.updatedAt === 'string'
+            ? row.updatedAt
+            : row.updatedAt?.toDate?.()?.toISOString?.() || undefined,
+      };
+    });
 
     if (!appId) return mapped;
     return mapped.filter((b) => !b.appId || b.appId === appId || b.appId === 'all');
@@ -529,21 +539,33 @@ export async function saveBookmarkToFirestore(bookmark: any) {
 
   try {
     const existing = await getDoc(ref);
-    const contentPayload =
-      bookmark.content && typeof bookmark.content === 'object'
-        ? bookmark.content
-        : {
-            question: bookmark.question || null,
-            currentAffairs: bookmark.currentAffairs || null,
-            subjectId: bookmark.subjectId || '',
-            subjectName: bookmark.subjectName || '',
-            unitId: bookmark.unitId || '',
-            unitName: bookmark.unitName || '',
-            topicId: bookmark.topicId || '',
-            topicName: bookmark.topicName || '',
-            month: bookmark.month || '',
-            category: bookmark.category || '',
-          };
+    const cleanCollections = Array.isArray(bookmark.collections)
+      ? bookmark.collections.filter((c: any) => typeof c === 'string' && c.trim().length > 0).slice(0, 30)
+      : [];
+
+    const contentPayload: Record<string, any> = {
+      question: bookmark.question || null,
+      currentAffairs: bookmark.currentAffairs || null,
+      examName: clampStr(bookmark.examName || '', 120),
+      subjectId: clampStr(bookmark.subjectId || '', 120),
+      subjectName: clampStr(bookmark.subjectName || '', 160),
+      unitId: clampStr(bookmark.unitId || '', 120),
+      unitName: clampStr(bookmark.unitName || '', 160),
+      topicId: clampStr(bookmark.topicId || '', 120),
+      topicName: clampStr(bookmark.topicName || '', 160),
+      month: clampStr(bookmark.month || '', 60),
+      category: clampStr(bookmark.category || '', 80),
+      difficulty: bookmark.difficulty || '',
+      collections: cleanCollections,
+      revisionStatus: bookmark.revisionStatus || 'none',
+      attemptStatus: bookmark.attemptStatus || 'unattempted',
+      lastUserAnswer: bookmark.lastUserAnswer || '',
+      attemptCount: Number(bookmark.attemptCount || 0),
+      correctCount: Number(bookmark.correctCount || 0),
+      wrongCount: Number(bookmark.wrongCount || 0),
+      revisionCount: Number(bookmark.revisionCount || 0),
+      lastRevisedAt: clampStr(bookmark.lastRevisedAt || '', 64),
+    };
 
     const title = clampStr(
       bookmark.title ||

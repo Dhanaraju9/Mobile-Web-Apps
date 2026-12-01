@@ -7,70 +7,6 @@ import {
   UserPlus, LogIn, Lock, User
 } from 'lucide-react';
 
-import amaravatiImg from '../assets/images/indian_scene_amaravati_1793199163663.jpg';
-import vizagImg from '../assets/images/indian_scene_vizag_1793199164358.jpg';
-import tirumalaImg from '../assets/images/indian_scene_tirumala_1793199164313.jpg';
-import charminarImg from '../assets/images/indian_scene_charminar_1793199164493.jpg';
-import aspirantHubImg from '../assets/images/login_hero_card_1793198668631.jpg';
-
-const INDIAN_LUXURY_SCENES = [
-  {
-    id: 'amaravati',
-    image: amaravatiImg,
-    fallbackUrl: '/src/assets/images/indian_scene_amaravati_1793199163663.jpg',
-    badgeEn: 'AP Capital Landmark',
-    badgeTe: 'అమరావతి రాజధాని & విధానసౌధ భవనం',
-    titleEn: 'Amaravati Capital & Judicial Complex',
-    titleTe: 'అమరావతి విధానసౌధ & న్యాయ సముదాయం',
-    descEn: 'Pride of Civil Administration, High Court & State Governance',
-    descTe: 'ఆంధ్రప్రదేశ్ పాలనా హృదయభూమి & నవ్యాంధ్ర ప్రగతి సౌధం',
-  },
-  {
-    id: 'vizag',
-    image: vizagImg,
-    fallbackUrl: '/src/assets/images/indian_scene_vizag_1793199164358.jpg',
-    badgeEn: 'Vizag Marine Promenade',
-    badgeTe: 'వైజాగ్ మెరైన్ డ్రైవ్ & పోర్ట్ సిటీ',
-    titleEn: 'Visakhapatnam Jewel of Coastline',
-    titleTe: 'విశాఖపట్నం స్వయం సమృద్ధి తీరం',
-    descEn: 'Economic & Maritime Hub of Andhra Pradesh',
-    descTe: 'స్మార్ట్ పోర్ట్ సిటీ, ఐటీ కారిడార్ & ఆర్థిక చోదక శక్తి',
-  },
-  {
-    id: 'tirumala',
-    image: tirumalaImg,
-    fallbackUrl: '/src/assets/images/indian_scene_tirumala_1793199164313.jpg',
-    badgeEn: 'Sacred Heritage',
-    badgeTe: 'దివ్య పుణ్యక్షేత్రం & శైల శిఖరాలు',
-    titleEn: 'Tirumala Sacred Heritage Hills',
-    titleTe: 'తిరుమల ఆధ్యాత్మిక శైల శిఖరాలు',
-    descEn: 'Spiritual Culture, Divine Grandeur & Serene Hillscapes',
-    descTe: 'సనాతన సంస్కృతి, సాంప్రదాయం & దివ్య సౌందర్య వైభవం',
-  },
-  {
-    id: 'charminar',
-    image: charminarImg,
-    fallbackUrl: '/src/assets/images/indian_scene_charminar_1793199164493.jpg',
-    badgeEn: 'Golden Heritage',
-    badgeTe: 'స్వర్ణ వారసత్వ చారిత్రక చిహ్నం',
-    titleEn: 'Charminar Historic Architecture',
-    titleTe: 'చార్మినార్ చారిత్రక ఘనత',
-    descEn: 'Centuries of Cultural & Architectural Glory',
-    descTe: 'తెలుగు సాంస్కృతిక వైభవం & చారిత్రక ప్రతీక',
-  },
-  {
-    id: 'aspirant_hub',
-    image: aspirantHubImg,
-    fallbackUrl: '/src/assets/images/login_hero_card_1793198668631.jpg',
-    badgeEn: 'Civil Services Portal',
-    badgeTe: 'ప్రభుత్వ ఉద్యోగ లక్ష్య సాధన',
-    titleEn: 'Aspiration to Achievement',
-    titleTe: 'కృషితో నాస్తి దుర్భిక్షం',
-    descEn: 'Master Syllabus Units, High-Yield Drills & State Ranks',
-    descTe: 'సిలబస్ యూనిట్లు, హై-ఈల్డ్ ప్రాక్టీస్ & స్టేట్ వైడ్ ర్యాంకింగ్స్',
-  },
-];
-
 import { motion, AnimatePresence } from 'motion/react';
 import {
   registerWithEmailPassword,
@@ -81,7 +17,13 @@ import {
 import ApEmblem from './auth/ApEmblem';
 import { syncUserProfileToSupabase, getResolvedCarouselConfig, fetchLoginCarouselConfigsFromSupabase } from '../services/supabaseService';
 import CarouselShowcase from './carousel/CarouselShowcase';
-import { LoginCarouselConfig } from '../lib/carouselTransitions';
+import {
+  LoginCarouselConfig,
+  CarouselSceneItem,
+  getSavedCarouselScenes,
+  fetchCarouselScenesFromServer,
+  CAROUSEL_SCENES_UPDATED_EVENT
+} from '../lib/carouselTransitions';
 import { preloadAllCarouselScenes } from '../lib/carouselImagePreloader';
 
 interface LoginScreenProps {
@@ -123,8 +65,9 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  // Active luxury Indian scene index for carousel
+  // Active luxury Indian scene index & dynamic carousel slides
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
+  const [carouselScenes, setCarouselScenes] = useState<CarouselSceneItem[]>(() => getSavedCarouselScenes());
 
   // Resolved Login Carousel Transition Configuration
   const [carouselConfig, setCarouselConfig] = useState<LoginCarouselConfig>(() =>
@@ -137,23 +80,38 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
       setCarouselConfig(resolved);
     };
 
+    const syncScenes = () => {
+      const latest = getSavedCarouselScenes();
+      setCarouselScenes(latest);
+      setActiveSceneIndex((prev) => (prev >= latest.length ? 0 : prev));
+    };
+
     syncConfig();
+    syncScenes();
     fetchLoginCarouselConfigsFromSupabase()
       .then(() => syncConfig())
+      .catch(() => {});
+    fetchCarouselScenesFromServer()
+      .then((serverScenes) => {
+        setCarouselScenes(serverScenes);
+        preloadAllCarouselScenes(serverScenes);
+      })
       .catch(() => {});
 
     window.addEventListener('aspirant_carousel_config_updated', syncConfig);
     window.addEventListener('aspirant_carousel_config_deleted', syncConfig);
+    window.addEventListener(CAROUSEL_SCENES_UPDATED_EVENT, syncScenes);
     return () => {
       window.removeEventListener('aspirant_carousel_config_updated', syncConfig);
       window.removeEventListener('aspirant_carousel_config_deleted', syncConfig);
+      window.removeEventListener(CAROUSEL_SCENES_UPDATED_EVENT, syncScenes);
     };
   }, [activeApp?.id]);
 
-  // Warm and decode all carousel images into memory cache immediately on mount
+  // Warm and decode all active carousel images into memory cache
   useEffect(() => {
-    preloadAllCarouselScenes();
-  }, []);
+    preloadAllCarouselScenes(carouselScenes);
+  }, [carouselScenes]);
 
   const handleToggleLanguage = () => {
     setLanguage((previous) => (previous === 'en' ? 'te' : 'en'));
@@ -305,7 +263,7 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-[#FAF8F5] via-[#F4EFE6] to-[#EAE1D2] text-stone-900 flex flex-col justify-between items-center px-3 sm:px-4 pt-2 pb-3 sm:py-5 lg:py-7 font-sans selection:bg-amber-600 selection:text-white relative overflow-x-hidden">
+    <div className="min-h-screen w-full bg-gradient-to-br from-[#DCE8FF] via-[#EFE4FF] to-[#FCE9D4] text-stone-900 flex flex-col justify-between items-center px-3 sm:px-4 pt-2 pb-3 sm:py-5 lg:py-7 font-sans selection:bg-amber-600 selection:text-white relative overflow-x-hidden">
       {/* Luminous Warm Luxury Ambient Lighting */}
       <div className="fixed top-12 left-1/4 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-br from-amber-300/25 via-amber-200/15 to-transparent rounded-full blur-3xl pointer-events-none" />
       <div className="fixed bottom-10 right-1/4 w-[550px] h-[550px] bg-gradient-to-tl from-amber-400/20 via-orange-200/15 to-transparent rounded-full blur-3xl pointer-events-none" />
@@ -353,7 +311,7 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
         <section className="lg:col-span-6 xl:col-span-6 flex flex-col gap-2.5 sm:gap-3 max-w-2xl mx-auto lg:max-w-none w-full">
           <CarouselShowcase
             config={carouselConfig}
-            scenes={INDIAN_LUXURY_SCENES}
+            scenes={carouselScenes}
             activeSceneIndex={activeSceneIndex}
             setActiveSceneIndex={setActiveSceneIndex}
             language={language}
@@ -389,27 +347,22 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="w-full bg-white/95 backdrop-blur-2xl rounded-3xl border-2 border-amber-200/80 shadow-[0_25px_60px_-15px_rgba(180,130,40,0.16)] p-5 sm:p-7 flex flex-col gap-4 sm:gap-5 relative overflow-hidden"
+            className="w-full bg-white/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl border-2 border-amber-200/80 shadow-[0_25px_60px_-15px_rgba(180,130,40,0.16)] p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-3.5 relative overflow-hidden"
           >
             {/* Top Royal Gold Accent Bar */}
             <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600" />
 
             {/* Login Card Heading */}
-            <div className="space-y-1 text-center sm:text-left">
-              <div className="flex items-center justify-center sm:justify-start gap-1.5 mb-0.5">
-                <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-900 border border-amber-300/80 shadow-2xs">
+            <div className="space-y-0.5 text-center sm:text-left">
+              <div className="flex items-center justify-center sm:justify-start gap-1.5">
+                <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-900 border border-amber-300/80 shadow-2xs">
                   APPSC GROUP 2
                 </span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black text-stone-900 tracking-tight flex items-center justify-center sm:justify-start gap-2">
+              <h2 className="text-base sm:text-lg font-black text-stone-900 tracking-tight flex items-center justify-center sm:justify-start gap-1.5">
                 <span>{language === 'te' ? 'అభ్యర్థి సైన్ ఇన్ వేదిక' : 'Aspirant Portal Sign In'}</span>
-                <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />
+                <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
               </h2>
-              <p className="text-xs sm:text-sm text-stone-600 font-semibold">
-                {language === 'te' 
-                  ? 'APPSC GROUP 2 సాధన కోసం Google లేదా మీ ఈమెయిల్‌తో తక్షణమే లాగిన్ అవ్వండి' 
-                  : 'Log in to APPSC GROUP 2 Portal with Google One-Tap or Email account'}
-              </p>
             </div>
 
             {/* Alerts */}
@@ -419,9 +372,9 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2.5 shadow-xs"
+                  className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold flex items-center gap-2 shadow-xs"
                 >
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                   <span className="flex-1 leading-snug">{errorMsg}</span>
                 </motion.div>
               )}
@@ -431,9 +384,9 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                   initial={{ opacity: 0, y: -6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5 shadow-xs"
+                  className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold flex items-center gap-2 shadow-xs"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span className="flex-1 leading-snug">{successMsg}</span>
                 </motion.div>
               )}
@@ -442,21 +395,21 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
             {/* ======================================================== */}
             {/* 1. GOOGLE ONE-TAP & SIGN-IN BUTTON                       */}
             {/* ======================================================== */}
-            <div className="space-y-3">
+            <div className="space-y-2">
               <button
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={isGoogleSubmitting || isSubmitting}
-                className="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-stone-50 text-stone-800 font-extrabold text-sm transition-all flex items-center justify-center gap-3 shadow-sm hover:shadow-md cursor-pointer border-2 border-stone-200 hover:border-amber-400 active:scale-[0.99] disabled:opacity-50"
+                className="w-full py-2.5 px-3.5 rounded-xl bg-white hover:bg-stone-50 text-stone-800 font-extrabold text-xs transition-all flex items-center justify-center gap-2 shadow-sm hover:shadow-md cursor-pointer border-2 border-stone-200 hover:border-amber-400 active:scale-[0.99] disabled:opacity-50"
               >
                 {isGoogleSubmitting ? (
                   <>
-                    <RotateCw className="w-4 h-4 animate-spin text-amber-600" />
+                    <RotateCw className="w-3.5 h-3.5 animate-spin text-amber-600" />
                     <span>{language === 'te' ? 'Google లాగిన్ అవుతోంది...' : 'Signing in with Google...'}</span>
                   </>
                 ) : (
                   <>
-                    <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
@@ -467,9 +420,9 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                 )}
               </button>
 
-              <div className="relative flex items-center justify-center my-2">
+              <div className="relative flex items-center justify-center my-1.5">
                 <div className="border-t border-stone-200 w-full" />
-                <span className="bg-white px-3 text-[10px] text-stone-500 font-extrabold uppercase tracking-wider shrink-0">
+                <span className="bg-white px-2.5 text-[9px] text-stone-500 font-extrabold uppercase tracking-wider shrink-0">
                   {language === 'te' ? 'లేదా ఈమెయిల్ ఖాతాతో' : 'or with email account'}
                 </span>
               </div>
@@ -478,9 +431,9 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
             {/* ======================================================== */}
             {/* 2. EMAIL AUTHENTICATION MODE TABS & FORM                 */}
             {/* ======================================================== */}
-            <div className="space-y-4">
+            <div className="space-y-3">
               {/* Sub Mode Selector Tabs */}
-              <div className="grid grid-cols-3 gap-1 bg-[#FAF7F2] p-1.5 rounded-2xl border border-amber-200/80 text-xs font-bold">
+              <div className="grid grid-cols-3 gap-1 bg-[#FAF7F2] p-1 rounded-xl border border-amber-200/80 text-[11px] font-bold">
                 <button
                   type="button"
                   onClick={() => {
@@ -488,13 +441,13 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                     setErrorMsg('');
                     setSuccessMsg('');
                   }}
-                  className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all cursor-pointer ${
                     emailAuthMode === 'signin'
                       ? 'bg-white text-amber-900 border border-amber-300/80 shadow-xs font-extrabold'
                       : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
-                  <LogIn className="w-3.5 h-3.5 text-amber-600" />
+                  <LogIn className="w-3 h-3 text-amber-600" />
                   <span>{language === 'te' ? 'సైన్ ఇన్' : 'Sign In'}</span>
                 </button>
 
@@ -505,13 +458,13 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                     setErrorMsg('');
                     setSuccessMsg('');
                   }}
-                  className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all cursor-pointer ${
                     emailAuthMode === 'register'
                       ? 'bg-white text-amber-900 border border-amber-300/80 shadow-xs font-extrabold'
                       : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
-                  <UserPlus className="w-3.5 h-3.5 text-amber-600" />
+                  <UserPlus className="w-3 h-3 text-amber-600" />
                   <span>{language === 'te' ? 'కొత్త ఖాతా' : 'Create Account'}</span>
                 </button>
 
@@ -522,23 +475,23 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                     setErrorMsg('');
                     setSuccessMsg('');
                   }}
-                  className={`py-2 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all cursor-pointer ${
                     emailAuthMode === 'forgot'
                       ? 'bg-white text-amber-900 border border-amber-300/80 shadow-xs font-extrabold'
                       : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
-                  <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                  <KeyRound className="w-3 h-3 text-amber-600" />
                   <span>{language === 'te' ? 'రీసెట్' : 'Forgot Password'}</span>
                 </button>
               </div>
 
               {/* Email Authentication Form */}
-              <form onSubmit={handleEmailAuthSubmit} className="space-y-3.5">
+              <form onSubmit={handleEmailAuthSubmit} className="space-y-2.5">
                 {emailAuthMode === 'register' && (
                   <div>
-                    <label className="text-xs font-bold text-stone-700 block mb-1 flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-amber-600" />
+                    <label className="text-[11px] font-bold text-stone-700 block mb-1 flex items-center gap-1">
+                      <User className="w-3 h-3 text-amber-600" />
                       <span>{language === 'te' ? 'పూర్తి పేరు' : 'Full Name'}</span>
                     </label>
                     <input
@@ -546,14 +499,14 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                       value={emailDisplayName}
                       onChange={(e) => setEmailDisplayName(e.target.value)}
                       placeholder={language === 'te' ? 'అభ్యర్థి పేరు' : 'Full Name (e.g., K. Srinivas)'}
-                      className="w-full bg-[#FAF8F5] border-2 border-stone-200 focus:border-amber-600 focus:bg-white rounded-xl px-3.5 py-3 text-xs font-bold text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-4 focus:ring-amber-200/50 shadow-inner transition-all"
+                      className="w-full bg-[#FAF8F5] border-2 border-stone-200 focus:border-amber-600 focus:bg-white rounded-xl px-3 py-2 text-[11px] font-bold text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-4 focus:ring-amber-200/50 shadow-inner transition-all"
                     />
                   </div>
                 )}
 
                 <div>
-                  <label className="text-xs font-bold text-stone-700 block mb-1 flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-amber-600" />
+                  <label className="text-[11px] font-bold text-stone-700 block mb-1 flex items-center gap-1">
+                    <Mail className="w-3 h-3 text-amber-600" />
                     <span>{language === 'te' ? 'ఈమెయిల్ చిరునామా' : 'Email Address'}</span>
                   </label>
                   <input
@@ -562,15 +515,15 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                     onChange={(e) => setEmailAddress(e.target.value)}
                     placeholder="aspirant@gmail.com"
                     required
-                    className="w-full bg-[#FAF8F5] border-2 border-stone-200 focus:border-amber-600 focus:bg-white rounded-xl px-3.5 py-3 text-xs font-bold text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-4 focus:ring-amber-200/50 shadow-inner transition-all"
+                    className="w-full bg-[#FAF8F5] border-2 border-stone-200 focus:border-amber-600 focus:bg-white rounded-xl px-3 py-2 text-[11px] font-bold text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-4 focus:ring-amber-200/50 shadow-inner transition-all"
                   />
                 </div>
 
                 {emailAuthMode !== 'forgot' && (
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
-                        <Lock className="w-3.5 h-3.5 text-amber-600" />
+                      <label className="text-[11px] font-bold text-stone-700 flex items-center gap-1">
+                        <Lock className="w-3 h-3 text-amber-600" />
                         <span>{language === 'te' ? 'పాస్‌వర్డ్' : 'Password'}</span>
                       </label>
                       {emailAuthMode === 'signin' && (
@@ -581,7 +534,7 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                             setErrorMsg('');
                             setSuccessMsg('');
                           }}
-                          className="text-[11px] font-bold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer"
+                          className="text-[10px] font-bold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer"
                         >
                           {language === 'te' ? 'పాస్‌వర్డ్ మర్చిపోయారా?' : 'Forgot Password?'}
                         </button>
@@ -594,13 +547,13 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                       placeholder="••••••••"
                       required
                       minLength={6}
-                      className="w-full bg-[#FAF8F5] border-2 border-stone-200 focus:border-amber-600 focus:bg-white rounded-xl px-3.5 py-3 text-xs font-bold text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-4 focus:ring-amber-200/50 shadow-inner transition-all"
+                      className="w-full bg-[#FAF8F5] border-2 border-stone-200 focus:border-amber-600 focus:bg-white rounded-xl px-3 py-2 text-[11px] font-bold text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-4 focus:ring-amber-200/50 shadow-inner transition-all"
                     />
                   </div>
                 )}
 
                 {emailAuthMode === 'forgot' && (
-                  <p className="text-[11px] text-stone-500 font-medium leading-relaxed bg-amber-50/60 p-2.5 rounded-xl border border-amber-200/60">
+                  <p className="text-[10px] text-stone-500 font-medium leading-relaxed bg-amber-50/60 p-2 rounded-xl border border-amber-200/60">
                     {language === 'te'
                       ? 'మీ ఇమెయిల్‌కి పాస్‌వర్డ్ రీసెట్ లింక్ పంపబడుతుంది. దాన్ని నొక్కి కొత్త పాస్‌వర్డ్ సృష్టించుకోవచ్చు.'
                       : 'We will send a password reset verification link to your email address. Click the link to reset your password.'}
@@ -610,11 +563,11 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                 <button
                   type="submit"
                   disabled={isSubmitting || isGoogleSubmitting}
-                  className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-500 text-white font-black text-xs sm:text-sm active:scale-[0.99] disabled:opacity-50 transition-all shadow-md shadow-amber-600/20 flex items-center justify-center gap-2 cursor-pointer mt-2"
+                  className="w-full py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-500 text-white font-black text-xs active:scale-[0.99] disabled:opacity-50 transition-all shadow-md shadow-amber-600/20 flex items-center justify-center gap-1.5 cursor-pointer mt-1.5"
                 >
                   {isSubmitting ? (
                     <>
-                      <RotateCw className="w-4 h-4 animate-spin text-white" />
+                      <RotateCw className="w-3.5 h-3.5 animate-spin text-white" />
                       <span>
                         {emailAuthMode === 'register' 
                           ? (language === 'te' ? 'ఖాతా సృష్టిస్తోంది...' : 'Creating Account...')
@@ -632,16 +585,16 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                           ? (language === 'te' ? 'పాస్‌వర్డ్ రీసెట్ లింక్ పంపండి' : 'Send Password Reset Link')
                           : (language === 'te' ? 'పోర్టల్‌లోకి సైన్ ఇన్ చేయండి' : 'Sign In to Portal')}
                       </span>
-                      <ArrowRight className="w-4 h-4" />
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </>
                   )}
                 </button>
               </form>
 
               {/* Toggle links at bottom */}
-              <div className="text-center pt-1">
+              <div className="text-center pt-0.5">
                 {emailAuthMode === 'signin' && (
-                  <p className="text-xs text-stone-600 font-medium">
+                  <p className="text-[11px] text-stone-600 font-medium">
                     {language === 'te' ? 'ఖాతా లేదా?' : "Don't have an account?"}{' '}
                     <button
                       type="button"
@@ -658,7 +611,7 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                 )}
 
                 {emailAuthMode === 'register' && (
-                  <p className="text-xs text-stone-600 font-medium">
+                  <p className="text-[11px] text-stone-600 font-medium">
                     {language === 'te' ? 'ఇప్పటికే ఖాతా ఉందా?' : 'Already have an account?'}{' '}
                     <button
                       type="button"
@@ -682,9 +635,9 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
                       setErrorMsg('');
                       setSuccessMsg('');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 hover:text-amber-900 hover:underline cursor-pointer"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <ArrowLeft className="w-3 h-3" />
                     <span>{language === 'te' ? 'తిరిగి సైన్ ఇన్‌కి వెళ్లండి' : 'Back to Sign In'}</span>
                   </button>
                 )}
@@ -692,12 +645,12 @@ export default function LoginScreen({ activeApp, onLoginSuccess, onOpenLegal }: 
             </div>
 
             {/* Security Assurance Badge */}
-            <div className="pt-3 border-t border-stone-200 flex items-center justify-between text-[11px] text-stone-500 font-medium">
-              <div className="flex items-center gap-1.5 text-emerald-700 font-bold">
-                <ShieldCheck className="w-4 h-4 shrink-0" />
+            <div className="pt-2.5 border-t border-stone-200 flex items-center justify-between text-[10px] text-stone-500 font-medium">
+              <div className="flex items-center gap-1 text-emerald-700 font-bold">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>{language === 'te' ? '256-బిట్ సురక్షిత పోర్టల్' : '256-Bit Encrypted Portal'}</span>
               </div>
-              <div className="flex items-center gap-2 font-semibold">
+              <div className="flex items-center gap-1.5 font-semibold">
                 <button
                   type="button"
                   onClick={() => onOpenLegal('privacy')}

@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { CarouselSceneItem } from './lib/carouselTransitions';
+
 export interface AppConfig {
   id: string;
   name: string;
@@ -538,6 +540,44 @@ export interface MockTestAttempt {
   passed?: boolean;
 }
 
+export type BookmarkRevisionStatus = 'none' | 'needs_revision' | 'mastered' | 'easy' | 'difficult';
+export type BookmarkAttemptStatus = 'unattempted' | 'correct' | 'incorrect';
+export type BookmarkDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface BookmarkCollection {
+  id: string;
+  name: string;
+  color: string; // hex or semantic token ('amber' | 'rose' | 'indigo' | 'cyan' | 'emerald' | 'violet' | 'orange')
+  description?: string;
+  isDefault?: boolean;
+  createdAt: string;
+}
+
+export interface BookmarkRevisionActivity {
+  date: string; // YYYY-MM-DD
+  revisedCount: number;
+  quizCount: number;
+  masteredCount: number;
+}
+
+export interface BookmarkFlashcardSession {
+  index: number;
+  shuffledIds: string[];
+  revisedIds: string[];
+  hideOptions: boolean;
+  isShuffled: boolean;
+  filterKey: string;
+  updatedAt: string;
+}
+
+export interface BookmarkQuizLaunchConfig {
+  questions: Question[];
+  title: string;
+  shuffleOptions: boolean;
+  countdownMinutes?: number;
+  sourceLabel?: string;
+}
+
 export interface BookmarkItem {
   id: string; // `${userId}_${itemType}_${itemId}`
   userId: string;
@@ -546,6 +586,7 @@ export interface BookmarkItem {
   itemId: string; // questionId or caId
   question?: Question;
   currentAffairs?: CurrentAffairsItem;
+  examName?: string;
   subjectId?: string;
   subjectName?: string;
   unitId?: string;
@@ -554,8 +595,19 @@ export interface BookmarkItem {
   topicName?: string;
   month?: string; // e.g., "August 2026"
   category?: string;
+  difficulty?: BookmarkDifficulty;
+  collections?: string[];
+  revisionStatus?: BookmarkRevisionStatus;
+  attemptStatus?: BookmarkAttemptStatus;
+  lastUserAnswer?: 'A' | 'B' | 'C' | 'D';
+  attemptCount?: number;
+  correctCount?: number;
+  wrongCount?: number;
+  revisionCount?: number;
+  lastRevisedAt?: string;
   notes?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export type PaymentGatewayId = 'razorpay' | 'cashfree' | 'google_play';
@@ -598,6 +650,7 @@ export interface AppState {
   mockTests?: MockTest[];
   mockTestAttempts?: MockTestAttempt[];
   bookmarks?: BookmarkItem[];
+  carouselScenes?: CarouselSceneItem[];
 }
 
 export interface AuditLog {

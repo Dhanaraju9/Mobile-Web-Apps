@@ -44,7 +44,7 @@ export default function LegalView({ activeApp, onBack, type }: LegalViewProps) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-[#FFFFFF] rounded-2xl p-4 border border-[#E6D5B8] flex flex-col justify-between space-y-3 shadow-2xs">
+        <div className="bg-[#FFF8EB] rounded-2xl p-4 border border-[#E6D5B8] flex flex-col justify-between space-y-3 shadow-2xs">
           <div className="space-y-1.5">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#9A6B13] block">Email Support</span>
             <p className="text-xs font-bold text-[#2C2013] font-mono truncate" title={email}>{email}</p>
@@ -58,7 +58,7 @@ export default function LegalView({ activeApp, onBack, type }: LegalViewProps) {
           </a>
         </div>
 
-        <div className="bg-[#FFFFFF] rounded-2xl p-4 border border-[#E6D5B8] flex flex-col justify-between space-y-3 shadow-2xs">
+        <div className="bg-[#FFF8EB] rounded-2xl p-4 border border-[#E6D5B8] flex flex-col justify-between space-y-3 shadow-2xs">
           <div className="space-y-1.5">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#15803D] block">WhatsApp Support</span>
             <p className="text-xs font-bold text-[#2C2013] font-mono">{formattedWa}</p>
@@ -74,7 +74,7 @@ export default function LegalView({ activeApp, onBack, type }: LegalViewProps) {
           </a>
         </div>
 
-        <div className="bg-[#FFFFFF] rounded-2xl p-4 border border-[#E6D5B8] flex flex-col justify-between space-y-3 shadow-2xs">
+        <div className="bg-[#FFF8EB] rounded-2xl p-4 border border-[#E6D5B8] flex flex-col justify-between space-y-3 shadow-2xs">
           <div className="space-y-1.5">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0369A1] block">Telegram Support</span>
             <p className="text-xs font-bold text-[#2C2013] font-mono">@{cleanTg}</p>
@@ -259,9 +259,9 @@ export default function LegalView({ activeApp, onBack, type }: LegalViewProps) {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-[#DFEAFF] via-[#EFE7FF] to-[#FCEFD9] pb-20">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 py-4 sm:px-6">
+      <div className="sticky top-0 z-50 bg-[#EAEFFF]/90 backdrop-blur-md border-b border-indigo-200/80 px-4 py-4 sm:px-6">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <button 
             onClick={onBack}

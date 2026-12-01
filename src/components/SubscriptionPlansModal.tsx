@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { SubscriptionPackage, AppConfig, CouponCode } from '../types';
 import { 
+  ArrowLeft,
   Check, 
   X, 
   ChevronLeft, 
@@ -477,10 +478,10 @@ export default function SubscriptionPlansModal({
         <div className="flex items-center gap-3">
           <button
             onClick={onClose}
-            className="flex items-center gap-1.5 text-[#1E1B4B] hover:bg-[#FFF1CC] transition-all cursor-pointer p-2 rounded-2xl bg-white border border-amber-300 shadow-2xs"
+            className="flex items-center gap-1.5 text-[#1E1B4B] hover:bg-[#FFF1CC] transition-all cursor-pointer p-2 rounded-2xl bg-[#FFFDF7] border border-amber-300 shadow-2xs"
             aria-label="Back to App"
           >
-            <ChevronLeft className="h-5 w-5 stroke-[2.5]" />
+            <ArrowLeft className="h-5 w-5 stroke-[2.5]" />
           </button>
 
           <div className="text-left">
@@ -644,17 +645,25 @@ export default function SubscriptionPlansModal({
 
           <button
             onClick={() => {
-              const pass24: SubscriptionPackage = subscriptions.find(s => s.id === 'sub-24h' || s.price === 15) || {
-                id: 'sub-24h',
-                appId: activeApp.id,
-                name: '24 Hours Access',
-                price: 15,
-                billingCycle: '24 Hours',
-                currencySymbol: '₹',
-                status: 'active',
-                features: ['24 Hours Unlimited Practice', 'All Subjects Unlocked', 'Detailed Explanations'],
-                startDate: new Date().toISOString()
-              };
+              const existingPass = subscriptions.find(s => s.id === 'sub-24h' || s.billingCycle === '24 Hours');
+              const pass24: SubscriptionPackage = existingPass
+                ? {
+                    ...existingPass,
+                    price: Number(existingPass.price) === 49 ? 15 : Number(existingPass.price) || 15,
+                    originalPrice: existingPass.originalPrice && existingPass.originalPrice > 15 ? existingPass.originalPrice : 49,
+                  }
+                : {
+                    id: 'sub-24h',
+                    appId: activeApp.id,
+                    name: '24 Hours Access',
+                    price: 15,
+                    originalPrice: 49,
+                    billingCycle: '24 Hours',
+                    currencySymbol: '₹',
+                    status: 'active',
+                    features: ['24 Hours Unlimited Practice', 'All Subjects Unlocked', 'Detailed Explanations'],
+                    startDate: new Date().toISOString()
+                  };
               onSelectPackage(pass24);
             }}
             className="w-full sm:w-auto bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:brightness-105 text-white font-black text-[10px] py-2 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0 hover:scale-105 active:scale-95"

@@ -9,13 +9,15 @@ import {
   GraduationCap, RefreshCw, ShieldCheck, Menu, X, Home, User, 
   CreditCard, BarChart2, Newspaper, Info, Trophy, Lock, HelpCircle, 
   MessageSquare, Shield, FileText, Type, Sliders, Mail, AlertTriangle, 
-  Sun, Moon, BookmarkCheck, LogOut, Sparkles, ChevronRight, Compass, Crown, Copy, Check
+  Sun, Moon, BookmarkCheck, LogOut, Sparkles, ChevronRight, Compass, Crown, Copy, Check,
+  Palette, ZoomIn, ZoomOut, RotateCcw
 } from 'lucide-react';
 
 import { LanguageCode, getTranslation } from '../lib/i18n';
 import AppNetworkSelectorModal from './AppNetworkSelectorModal';
 import AboutAppScreen from './AboutAppScreen';
 import { getStoredSupportConfig, SupportConfig } from './SupportCenterModal';
+import { useMcqFontSize } from '../lib/mcqFontStore';
 
 interface HeaderProps {
   apps: AppConfig[];
@@ -28,6 +30,7 @@ interface HeaderProps {
   onOpenLegal?: (type: 'privacy' | 'terms') => void;
   onOpenSubscriptions?: () => void;
   onOpenSettings?: () => void;
+  onOpenPracticeAppearance?: () => void;
   onLogout?: () => void;
   currentView: 'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks';
   onSelectView: (view: 'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks') => void;
@@ -48,6 +51,7 @@ function Header({
   onOpenLegal,
   onOpenSubscriptions,
   onOpenSettings,
+  onOpenPracticeAppearance,
   onLogout,
   currentView,
   onSelectView,
@@ -56,6 +60,15 @@ function Header({
   showFullHeader = true,
   isPracticeMode = false,
 }: HeaderProps) {
+  const {
+    percentage: mcqFontPct,
+    isModified: isMcqFontModified,
+    isMin: isMcqFontMin,
+    isMax: isMcqFontMax,
+    increase: increaseMcqFont,
+    decrease: decreaseMcqFont,
+    reset: resetMcqFont,
+  } = useMcqFontSize();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isAppNetworkModalOpen, setIsAppNetworkModalOpen] = useState(false);
@@ -132,7 +145,7 @@ function Header({
   return (
     <>
       {showFullHeader ? (
-        <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-xs">
+        <header className="sticky top-0 z-50 w-full border-b border-indigo-200/75 bg-[#F3F6FF]/95 backdrop-blur-md shadow-xs">
           <div className="mx-auto flex max-w-[1720px] 2xl:max-w-[1920px] h-13 sm:h-16 items-center justify-between px-2.5 sm:px-6 lg:px-10 xl:px-12">
             
             {/* Left Side: 3 Lines Hamburger Menu & App Branding */}
@@ -262,7 +275,7 @@ function Header({
               {isAdminLoggedIn && (
                 <button
                   onClick={onOpenAdmin}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-stone-900 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer active:scale-95"
+                  className="flex items-center gap-1.5 px-3 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer active:scale-95"
                 >
                   <ShieldCheck className="h-4 w-4 text-amber-400" />
                   <span className="hidden sm:inline">ADMIN</span>
@@ -320,20 +333,79 @@ function Header({
           </div>
         </div>
       ) : (
-        /* Common Main Side Navigation Trigger Only (No Top Bar Header) for all other non-home screens */
+        /* Common Main Side Navigation Trigger Only (plus Practice Appearance & Font Zoom on Practice Screen) */
         <div
           ref={menuRef}
-          className="sticky top-0 z-40 w-full pointer-events-none px-2.5 sm:px-4 pt-2.5 pb-0.5"
+          className="sticky top-0 z-40 w-full pointer-events-none px-2.5 sm:px-4 pt-2.5 pb-0.5 flex items-center gap-2"
         >
           <button
             type="button"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="pointer-events-auto h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-slate-100/95 hover:bg-slate-200 active:scale-95 text-slate-800 border border-slate-200/80 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation"
+            className="pointer-events-auto h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-slate-100/95 hover:bg-slate-200 active:scale-95 text-slate-800 border border-slate-200/80 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation shrink-0"
             title="Toggle Menu"
             aria-label="Toggle navigation menu"
           >
             <Menu className="h-4.5 w-4.5" />
           </button>
+
+          {isPracticeMode && (
+            <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+              {/* Practice Appearance Settings Icon */}
+              <button
+                type="button"
+                onClick={onOpenPracticeAppearance || onOpenSettings}
+                className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-br from-indigo-50 via-white to-purple-50 hover:from-indigo-100 hover:to-purple-100 active:scale-95 text-indigo-700 border border-indigo-200/90 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation shrink-0"
+                title="Practice Appearance Settings (Colors & Themes)"
+                aria-label="Practice Appearance Settings"
+              >
+                <Palette className="h-4.5 w-4.5 stroke-[2.2]" />
+              </button>
+
+              {/* Font Zoom Out / Zoom In for Questions, Options & Explanations */}
+              <div
+                className="inline-flex items-center gap-1 h-9 sm:h-10 px-1.5 rounded-xl bg-[#F3F6FF]/95 border border-indigo-200/90 shadow-sm backdrop-blur-md select-none"
+                aria-label="Question, Options & Explanation Font Size Controls"
+              >
+                <button
+                  type="button"
+                  onClick={decreaseMcqFont}
+                  disabled={isMcqFontMin}
+                  className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-slate-100 hover:bg-indigo-50 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed text-slate-800 hover:text-indigo-700 flex items-center justify-center transition-all cursor-pointer touch-manipulation"
+                  title="Zoom Out Text (Questions, Options & Explanations)"
+                  aria-label="Zoom out MCQ font size"
+                >
+                  <ZoomOut className="h-4 w-4 stroke-[2.3]" />
+                </button>
+
+                <span className="text-[11px] sm:text-xs font-black text-indigo-700 min-w-[36px] text-center tabular-nums px-0.5">
+                  {mcqFontPct}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={increaseMcqFont}
+                  disabled={isMcqFontMax}
+                  className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-slate-100 hover:bg-indigo-50 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed text-slate-800 hover:text-indigo-700 flex items-center justify-center transition-all cursor-pointer touch-manipulation"
+                  title="Zoom In Text (Questions, Options & Explanations)"
+                  aria-label="Zoom in MCQ font size"
+                >
+                  <ZoomIn className="h-4 w-4 stroke-[2.3]" />
+                </button>
+
+                {isMcqFontModified && (
+                  <button
+                    type="button"
+                    onClick={resetMcqFont}
+                    className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer shadow-2xs touch-manipulation"
+                    title="Reset Font Size to 100%"
+                    aria-label="Reset MCQ font size"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 stroke-[2.5]" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -355,21 +427,21 @@ function Header({
 
                   {/* Left Slide-in Drawer Container */}
                   <aside
-                    className={`fixed top-0 left-0 bottom-0 z-[10000] w-[88vw] max-w-[320px] bg-white border-r border-slate-200/90 shadow-2xl flex flex-col h-full overflow-hidden text-slate-800 transform transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
+                    className={`fixed top-0 left-0 bottom-0 z-[10000] w-[88vw] max-w-[320px] bg-[#F4F7FF] border-r border-indigo-200/80 shadow-2xl flex flex-col h-full overflow-hidden text-slate-800 transform transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
                       isMenuOpen ? 'translate-x-0' : '-translate-x-full'
                     }`}
                   >
                         {/* Drawer Header Banner */}
-                        <div className="p-2.5 sm:p-3 border-b border-slate-100 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between shrink-0 shadow-xs">
+                        <div className="p-2.5 sm:p-3 border-b border-indigo-300/40 bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-600 text-white flex items-center justify-between shrink-0 shadow-xs">
                           <div className="flex items-center gap-2 min-w-0">
                             <div 
-                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center font-black text-xs text-white shadow-md border border-white/20 shrink-0"
+                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center font-black text-xs text-white shadow-md border border-white/25 shrink-0"
                               style={{ backgroundColor: activeApp.accentColor || '#4f46e5' }}
                             >
                               {activeApp.name.substring(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <span className="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-widest text-indigo-300 block truncate">Exam Prep Portal</span>
+                              <span className="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-widest text-indigo-100 block truncate">Exam Prep Portal</span>
                               <h2 className="text-xs sm:text-sm font-black text-white truncate leading-tight">{activeApp.name}</h2>
                             </div>
                           </div>
@@ -401,7 +473,7 @@ function Header({
                                 onClick={() => { setIsMenuOpen(false); onSelectView('home'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'home'
-                                    ? 'bg-gradient-to-r from-purple-500/10 via-purple-50/60 to-white border-purple-400/80 ring-1 ring-purple-500/30'
+                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
                                     : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
                                 }`}
                               >
@@ -426,7 +498,7 @@ function Header({
                                 onClick={() => { setIsMenuOpen(false); onSelectView('profile'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'profile'
-                                    ? 'bg-gradient-to-r from-purple-500/10 via-purple-50/60 to-white border-purple-400/80 ring-1 ring-purple-500/30'
+                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
                                     : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
                                 }`}
                               >
@@ -451,7 +523,7 @@ function Header({
                                 onClick={() => { setIsMenuOpen(false); onSelectView('mock-tests'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'mock-tests'
-                                    ? 'bg-gradient-to-r from-purple-500/10 via-purple-50/60 to-white border-purple-400/80 ring-1 ring-purple-500/30'
+                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
                                     : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
                                 }`}
                               >
@@ -479,7 +551,7 @@ function Header({
                                 onClick={() => { setIsMenuOpen(false); onSelectView('bookmarks'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'bookmarks'
-                                    ? 'bg-gradient-to-r from-purple-500/10 via-purple-50/60 to-white border-purple-400/80 ring-1 ring-purple-500/30'
+                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
                                     : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
                                 }`}
                               >
@@ -504,7 +576,7 @@ function Header({
                                 onClick={() => { setIsMenuOpen(false); onSelectView('current-affairs'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'current-affairs'
-                                    ? 'bg-gradient-to-r from-purple-500/10 via-purple-50/60 to-white border-purple-400/80 ring-1 ring-purple-500/30'
+                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
                                     : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
                                 }`}
                               >
@@ -544,7 +616,7 @@ function Header({
                                 onClick={() => { setIsMenuOpen(false); onSelectView('performance'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'performance'
-                                    ? 'bg-gradient-to-r from-purple-500/10 via-purple-50/60 to-white border-purple-400/80 ring-1 ring-purple-500/30'
+                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
                                     : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
                                 }`}
                               >
@@ -569,7 +641,7 @@ function Header({
                                 onClick={() => { setIsMenuOpen(false); onSelectView('leaderboard'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'leaderboard'
-                                    ? 'bg-gradient-to-r from-purple-500/10 via-purple-50/60 to-white border-purple-400/80 ring-1 ring-purple-500/30'
+                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
                                     : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
                                 }`}
                               >
@@ -613,7 +685,7 @@ function Header({
                                 onClick={() => { setIsMenuOpen(false); onOpenAdmin(); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   isAdminLoggedIn
-                                    ? 'bg-gradient-to-r from-purple-500/10 via-purple-50/60 to-white border-purple-400/80 ring-1 ring-purple-500/30'
+                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
                                     : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
                                 }`}
                               >

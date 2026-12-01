@@ -5,6 +5,7 @@ import { SupportConfig, DEFAULT_SUPPORT_CONFIG, getStoredSupportConfig, saveSupp
 import { CloudflareR2SyncCard } from './admin/CloudflareR2SyncCard';
 import AdminCurrentAffairsStudio from './AdminCurrentAffairsStudio';
 import AdminPaymentGatewaysPanel from './AdminPaymentGatewaysPanel';
+import { uploadLocalImageFile } from '../utils/imageUpload';
 import { 
   ShieldCheck, 
   Plus, 
@@ -100,9 +101,9 @@ const AppTargetingSelector = ({
   );
 
   return (
-    <div className="bg-slate-50 border border-slate-200 p-4 rounded-2xl space-y-3.5 shadow-2xs">
+    <div className="bg-[#EEF2FF]/90 border border-indigo-200/90 p-4 rounded-2xl space-y-3.5 shadow-2xs">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
+        <h4 className="text-xs font-black text-indigo-950 uppercase tracking-wider flex items-center gap-2">
           <Smartphone className="w-4 h-4 text-indigo-600 shrink-0" />
           Target Applications ({selectedIds.length})
         </h4>
@@ -110,11 +111,11 @@ const AppTargetingSelector = ({
           <button 
             type="button"
             onClick={onSelectAll}
-            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
+            className="text-xs font-bold text-indigo-700 hover:text-indigo-950 transition-colors cursor-pointer"
           >
             Select All
           </button>
-          <span className="text-slate-300">|</span>
+          <span className="text-indigo-300">|</span>
           <button 
             type="button"
             onClick={onClear}
@@ -126,13 +127,13 @@ const AppTargetingSelector = ({
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-400 pointer-events-none" />
         <input 
           type="text"
           placeholder="Search apps by name or ID..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-2xs transition-all"
+          className="w-full pl-10 pr-4 py-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 shadow-2xs transition-all"
         />
       </div>
 
@@ -142,8 +143,8 @@ const AppTargetingSelector = ({
             key={app.id} 
             className={`flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer ${
               selectedIds.includes(app.id)
-                ? 'bg-indigo-50/80 border-indigo-300 shadow-2xs'
-                : 'bg-white border-slate-200 hover:bg-slate-100/70'
+                ? 'bg-[#FFF3D8] border-amber-400 text-indigo-950 shadow-2xs'
+                : 'bg-[#F4F6FF] border-indigo-200/80 hover:bg-[#ECEBFF] text-indigo-950'
             }`}
           >
             <div className="relative flex items-center">
@@ -151,17 +152,17 @@ const AppTargetingSelector = ({
                 type="checkbox"
                 checked={selectedIds.includes(app.id)}
                 onChange={() => onToggle(app.id)}
-                className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500 cursor-pointer"
+                className="w-4 h-4 text-indigo-600 border-indigo-300 rounded focus:ring-indigo-500 cursor-pointer"
               />
             </div>
             <div className="flex flex-col min-w-0 flex-1">
-              <span className="text-xs font-bold text-slate-900 truncate">{app.name}</span>
-              <span className="text-[10px] text-slate-500 font-semibold truncate">{app.id}</span>
+              <span className="text-xs font-bold text-indigo-950 truncate">{app.name}</span>
+              <span className="text-[10px] text-indigo-900/70 font-semibold truncate">{app.id}</span>
             </div>
           </label>
         ))}
         {filteredApps.length === 0 && (
-          <div className="col-span-full py-4 text-center text-xs font-bold text-slate-500">
+          <div className="col-span-full py-4 text-center text-xs font-bold text-indigo-900/70">
             No matching apps found.
           </div>
         )}
@@ -407,6 +408,11 @@ export default function AdminPanel({
   } | null>(null);
 
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
+  const subjectImageInputRef = useRef<HTMLInputElement>(null);
+  const unitImageInputRef = useRef<HTMLInputElement>(null);
+  const topicImageInputRef = useRef<HTMLInputElement>(null);
+  const editItemImageInputRef = useRef<HTMLInputElement>(null);
+  const [syllabusImageUploading, setSyllabusImageUploading] = useState<'subject' | 'unit' | 'topic' | 'editing' | null>(null);
 
   // Single Question Form State
   const [singleQuestionText, setSingleQuestionText] = useState('');
@@ -775,8 +781,38 @@ export default function AdminPanel({
     setTimeout(() => setSuccessMsg(null), 3500);
   };
 
-  // Banner direct image file reader with responsive canvas compression
-  const handlePosterImageUpload = (file: File) => {
+  // Reusable local image upload handler for Subject / Unit / Topic / Subtopic
+  const handleSyllabusLocalImageUpload = async (
+    file: File,
+    target: 'subject' | 'unit' | 'topic' | 'editing'
+  ) => {
+    setSyllabusImageUploading(target);
+    try {
+      const result = await uploadLocalImageFile(file, { maxWidth: 1280, maxHeight: 720, quality: 0.86 });
+      if (target === 'subject') setNewSubjectImageUrl(result.imageUrl);
+      else if (target === 'unit') setNewUnitImageUrl(result.imageUrl);
+      else if (target === 'topic') setNewTopicImageUrl(result.imageUrl);
+      else if (target === 'editing') {
+        setEditingItem((prev) => (prev ? { ...prev, imageUrl: result.imageUrl } : prev));
+      }
+      setSuccessMsg(`Image "${file.name}" uploaded from local storage!`);
+      setTimeout(() => setSuccessMsg(null), 3500);
+    } catch (err: any) {
+      setUploadStatusModal({
+        isOpen: true,
+        status: 'error',
+        fileName: file.name,
+        fileType: file.type || 'unknown',
+        title: 'Image Upload Failed',
+        message: err?.message || 'Could not process or upload the selected image file.',
+      });
+    } finally {
+      setSyllabusImageUploading(null);
+    }
+  };
+
+  // Banner / Carousel Poster direct local image upload with responsive compression & server persistence
+  const handlePosterImageUpload = async (file: File) => {
     if (!file.type.startsWith('image/')) {
       setUploadStatusModal({
         isOpen: true,
@@ -788,65 +824,29 @@ export default function AdminPanel({
       });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      if (!e.target?.result) return;
-      const rawDataUrl = e.target.result as string;
-      
-      // Auto-compress high-res uploads to max 1280px to protect database and memory
-      const img = new Image();
-      img.onload = () => {
-        const maxWidth = 1280;
-        const maxHeight = 720;
-        let width = img.width;
-        let height = img.height;
 
-        if (width > maxWidth || height > maxHeight) {
-          if (width / height > maxWidth / maxHeight) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
-          } else {
-            width = Math.round((width * maxHeight) / height);
-            height = maxHeight;
-          }
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          setPosterImageUrl(compressedDataUrl);
-        } else {
-          setPosterImageUrl(rawDataUrl);
-        }
-
-        setUploadStatusModal({
-          isOpen: true,
-          status: 'success',
-          fileName: file.name,
-          fileType: file.type || 'image',
-          fileSize: `${Math.round(file.size / 1024)} KB`,
-          title: 'Banner Image Loaded Successfully',
-          message: `The image file "${file.name}" has been loaded and optimized for display on the home screen.`
-        });
-      };
-      img.onerror = () => {
-        setPosterImageUrl(rawDataUrl);
-        setUploadStatusModal({
-          isOpen: true,
-          status: 'error',
-          fileName: file.name,
-          fileType: file.type,
-          title: 'Image Load Warning',
-          message: 'Could not compress image preview; loaded raw image directly.'
-        });
-      };
-      img.src = rawDataUrl;
-    };
-    reader.readAsDataURL(file);
+    try {
+      const result = await uploadLocalImageFile(file, { maxWidth: 1440, maxHeight: 810, quality: 0.88 });
+      setPosterImageUrl(result.imageUrl);
+      setUploadStatusModal({
+        isOpen: true,
+        status: 'success',
+        fileName: file.name,
+        fileType: file.type || 'image',
+        fileSize: `${Math.round(file.size / 1024)} KB`,
+        title: 'Banner / Carousel Image Uploaded',
+        message: `The image "${file.name}" has been optimized and saved for display.`
+      });
+    } catch (err: any) {
+      setUploadStatusModal({
+        isOpen: true,
+        status: 'error',
+        fileName: file.name,
+        fileType: file.type || 'unknown',
+        title: 'Image Upload Warning',
+        message: err?.message || 'Could not upload selected poster image.'
+      });
+    }
   };
 
   // Coupon & Subscription & Poster & Notification State
@@ -3225,23 +3225,23 @@ export default function AdminPanel({
   const currentTopicObj = newTopicId ? currentUnitObj?.topics?.find(t => t.id === newTopicId) : undefined;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#FAF9F6] text-slate-900 flex flex-col font-sans overflow-hidden">
-      {/* Top Universal Header - Luxurious Light Theme */}
-      <div className="flex-none flex flex-col lg:flex-row items-stretch lg:items-center justify-between px-4 sm:px-6 py-3 bg-white border-b border-slate-200 gap-3 shadow-xs z-30">
+    <div className="fixed inset-0 z-50 bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF] text-indigo-950 flex flex-col font-sans overflow-hidden">
+      {/* Top Universal Header - Badges & Leagues Theme */}
+      <div className="flex-none flex flex-col lg:flex-row items-stretch lg:items-center justify-between px-4 sm:px-6 py-3 bg-gradient-to-r from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] border-b border-amber-300/80 gap-3 shadow-xs z-30">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-black shadow-2xs shrink-0">
-              <ShieldCheck className="h-6 w-6 text-[#C5A059]" />
+            <div className="h-10 w-10 rounded-2xl bg-[#FFF3D8]/90 text-amber-700 border border-amber-300/80 flex items-center justify-center font-black shadow-2xs shrink-0">
+              <ShieldCheck className="h-6 w-6 text-amber-600" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-900">Admin Management Center</h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black uppercase tracking-wider hidden sm:inline-block">
+                <h2 className="text-base sm:text-lg font-black tracking-tight text-indigo-950">Admin Management Center</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#FFF3D8]/90 text-amber-800 border border-amber-300/80 text-[10px] font-black uppercase tracking-wider hidden sm:inline-block">
                   Full Network Control
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 truncate max-w-xs sm:max-w-md font-medium">
-                Managing <span className="text-amber-700 font-bold">{selectedAdminApp.name}</span> • Centralized Studio
+              <p className="text-[11px] text-indigo-900/75 truncate max-w-xs sm:max-w-md font-medium">
+                Managing <span className="text-amber-800 font-bold">{selectedAdminApp.name}</span> • Centralized Studio
               </p>
             </div>
           </div>
@@ -3250,11 +3250,11 @@ export default function AdminPanel({
           <div className="flex items-center gap-1.5 lg:hidden">
             <button
               onClick={toggleFullScreen}
-              className="p-2 rounded-xl bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200"
+              className="p-2 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] text-indigo-950 border border-indigo-300/80 cursor-pointer"
             >
               {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
-            <button onClick={onClose} className="p-2 text-slate-500 hover:text-slate-900 rounded-xl bg-slate-100 border border-slate-200">
+            <button onClick={onClose} className="p-2 text-indigo-950 bg-[#F4F6FF] hover:bg-[#E7ECFF] rounded-xl border border-indigo-300/80 cursor-pointer">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -3262,10 +3262,10 @@ export default function AdminPanel({
 
         {/* Global Controls: Direct App Management by App ID and App Name */}
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2 sm:gap-3">
-          <div className="flex items-center gap-1.5 bg-[#FAF8F5] p-1.5 rounded-2xl border border-slate-200 shadow-2xs">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl text-xs border border-slate-200 shadow-2xs">
-              <Layers className="h-3.5 w-3.5 text-[#C5A059] shrink-0" />
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 hidden sm:inline">Active App:</span>
+          <div className="flex items-center gap-1.5 bg-[#F4F6FF]/90 p-1.5 rounded-2xl border border-amber-300/80 shadow-2xs">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#EEF2FF] rounded-xl text-xs border border-indigo-200/80 shadow-2xs">
+              <Layers className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+              <span className="text-[10px] font-black uppercase tracking-wider text-indigo-900/75 hidden sm:inline">Active App:</span>
               <select
                 value={selectedAppId}
                 onChange={(e) => {
@@ -3273,10 +3273,10 @@ export default function AdminPanel({
                   setSelectedAppId(appId);
                   onSelectApp?.(appId);
                 }}
-                className="bg-transparent text-slate-900 font-black border-0 focus:outline-none cursor-pointer text-xs max-w-[210px] truncate"
+                className="bg-transparent text-indigo-950 font-black border-0 focus:outline-none cursor-pointer text-xs max-w-[210px] truncate"
               >
                 {state.apps.map(app => (
-                  <option key={app.id} value={app.id} className="bg-white text-slate-900 font-bold">
+                  <option key={app.id} value={app.id} className="bg-[#F5F4FF] text-indigo-950 font-bold">
                     {app.name} ({app.id})
                   </option>
                 ))}
@@ -3287,8 +3287,8 @@ export default function AdminPanel({
           <div className="hidden lg:flex items-center gap-2">
             <button
               onClick={() => setIsWideLayout(prev => !prev)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 ${
-                isWideLayout ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-2xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5 cursor-pointer ${
+                isWideLayout ? 'bg-gradient-to-r from-amber-500 to-indigo-600 text-white border-amber-500 shadow-sm' : 'bg-[#F4F6FF] hover:bg-[#E7ECFF] text-indigo-950 border-indigo-300/80'
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -3296,7 +3296,7 @@ export default function AdminPanel({
             </button>
             <button
               onClick={toggleFullScreen}
-              className="p-2 rounded-xl bg-white text-slate-700 hover:text-slate-900 border border-slate-200 shadow-2xs"
+              className="p-2 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] text-indigo-950 border border-indigo-300/80 shadow-2xs cursor-pointer"
             >
               {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
@@ -3304,19 +3304,19 @@ export default function AdminPanel({
 
           <button
             onClick={() => { onSelectApp?.(selectedAppId); onClose(); }}
-            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition-all shadow-md flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 text-xs font-black transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
             <Globe className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Launch App</span>
           </button>
 
           {onLogout && (
-            <button onClick={onLogout} className="px-3 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold shadow-md">
+            <button onClick={onLogout} className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm cursor-pointer">
               Logout
             </button>
           )}
           
-          <button onClick={onClose} className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 border border-slate-700 hidden lg:block">
+          <button onClick={onClose} className="p-2 text-indigo-950 bg-[#F4F6FF] hover:bg-[#E7ECFF] rounded-xl border border-indigo-300/80 hidden lg:block cursor-pointer">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -3324,12 +3324,12 @@ export default function AdminPanel({
 
       {/* Main Panel Content Area */}
       <div className="flex-1 flex overflow-hidden">
-        {/* SIDEBAR: Grouped Navigation - Luxurious Light Theme */}
-        <aside className="w-64 sm:w-72 bg-white border-r border-slate-200 flex flex-col shrink-0 hidden lg:flex overflow-y-auto custom-scrollbar">
+        {/* SIDEBAR: Grouped Navigation - Badges & Leagues Theme */}
+        <aside className="w-64 sm:w-72 bg-gradient-to-b from-[#FFF7E2]/95 via-[#F1F3FF]/95 to-[#F3ECFF]/95 border-r border-amber-200/90 flex flex-col shrink-0 hidden lg:flex overflow-y-auto custom-scrollbar">
           <div className="p-4 space-y-8">
             {navGroups.map((group, gIdx) => (
               <div key={gIdx} className="space-y-3">
-                <h4 className="px-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">{group.title}</h4>
+                <h4 className="px-4 text-[10px] font-black text-indigo-900/65 uppercase tracking-[0.2em]">{group.title}</h4>
                 <div className="space-y-1">
                   {group.items.map((item) => {
                     if (item.adminOnly && !isAdmin) return null;
@@ -3339,18 +3339,18 @@ export default function AdminPanel({
                       <button
                         key={item.id}
                         onClick={() => setActiveTab(item.id as any)}
-                        className={`w-full text-left px-4 py-3 rounded-2xl flex items-center justify-between transition-all group cursor-pointer ${
+                        className={`w-full text-left px-4 py-3 rounded-2xl flex items-center justify-between transition-all group cursor-pointer border ${
                           isActive 
-                            ? 'bg-[#0F2942] text-white shadow-md' 
-                            : 'text-slate-600 hover:bg-[#FAF8F5] hover:text-slate-900'
+                            ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm' 
+                            : 'bg-transparent border-transparent text-indigo-950/80 hover:bg-[#ECEBFF] hover:border-indigo-200/80 hover:text-indigo-950'
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <Icon className={`h-4.5 w-4.5 ${isActive ? 'text-[#C5A059]' : 'text-slate-500 group-hover:text-[#0F2942]'}`} />
+                          <Icon className={`h-4.5 w-4.5 ${isActive ? 'text-white' : 'text-indigo-600 group-hover:text-indigo-800'}`} />
                           <span className="text-xs font-bold">{item.label}</span>
                         </div>
                         {item.count !== undefined && (
-                          <span className={`px-2 py-0.5 rounded-lg text-[10px] font-mono ${isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                          <span className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold ${isActive ? 'bg-white/25 text-white' : 'bg-[#E5EAFF] text-indigo-900'}`}>
                             {item.count}
                           </span>
                         )}
@@ -3362,14 +3362,14 @@ export default function AdminPanel({
             ))}
           </div>
           
-          <div className="mt-auto p-4 border-t border-slate-200 bg-[#FAF8F5]">
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-2">
+          <div className="mt-auto p-4 border-t border-amber-200/80 bg-[#F4F6FF]/85">
+            <div className="bg-[#EEF2FF]/90 rounded-2xl p-4 border border-indigo-200/80 shadow-2xs space-y-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">Active Role</span>
+                <span className="text-[10px] font-black text-indigo-900/75 uppercase tracking-widest">Active Role</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900 capitalize">{adminRole} Mode</span>
+                <span className="text-xs font-bold text-indigo-950 capitalize">{adminRole} Mode</span>
                 <div className="h-2 w-2 rounded-full bg-emerald-500" />
               </div>
             </div>
@@ -3377,9 +3377,9 @@ export default function AdminPanel({
         </aside>
 
         {/* MAIN WORK AREA */}
-        <main className="flex-1 flex flex-col min-w-0 bg-[#FAF9F6] overflow-hidden relative">
+        <main className="flex-1 flex flex-col min-w-0 bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF] overflow-hidden relative">
           {/* Mobile Grouped Nav Scroller */}
-          <div className="lg:hidden flex-none bg-white border-b border-slate-200 overflow-x-auto no-scrollbar py-2 px-4">
+          <div className="lg:hidden flex-none bg-[#F1F3FF]/95 border-b border-amber-200/80 overflow-x-auto no-scrollbar py-2 px-4">
             <div className="flex gap-2">
               {navGroups.flatMap(g => g.items).map((item) => {
                 if (item.adminOnly && !isAdmin) return null;
@@ -3389,8 +3389,10 @@ export default function AdminPanel({
                   <button
                     key={item.id}
                     onClick={() => setActiveTab(item.id as any)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                      isActive ? 'bg-[#0F2942] text-white shadow-sm' : 'bg-slate-100 text-slate-700'
+                    className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border cursor-pointer ${
+                      isActive
+                        ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm'
+                        : 'bg-[#ECEBFF] hover:bg-[#E1DFFF] border-indigo-200/80 text-indigo-950'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -3431,91 +3433,94 @@ export default function AdminPanel({
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: 'Registered Apps', value: state.apps.length, icon: Smartphone, color: 'indigo', detail: `${state.apps.filter(a => a.syllabus.length > 0).length} Active Content` },
+                  { label: 'Registered Apps', value: state.apps.length, icon: Smartphone, iconBg: 'bg-[#E5EAFF] border border-indigo-200/80', iconColor: 'text-indigo-600', detail: `${state.apps.filter(a => a.syllabus.length > 0).length} Active Content` },
                   { 
                     label: 'Promotions', 
                     value: state.posters.length, 
                     icon: ImageIcon, 
-                    color: 'amber',
+                    iconBg: 'bg-[#FFF3D8] border border-amber-300/80',
+                    iconColor: 'text-amber-600',
                     detail: `${state.posters.filter(p => p.status === 'active').length} Active • ${state.posters.filter(p => p.status === 'scheduled').length} Future`
                   },
                   { 
                     label: 'Coupon Status', 
                     value: state.coupons.length, 
                     icon: Tag, 
-                    color: 'emerald',
+                    iconBg: 'bg-emerald-50 border border-emerald-200/80',
+                    iconColor: 'text-emerald-600',
                     detail: `${state.coupons.reduce((sum, c) => sum + (c.redemptionCount || 0), 0)} Redemptions`
                   },
                   { 
                     label: 'System Revenue', 
                     value: `₹${state.purchases?.reduce((sum, p) => sum + (Number(p.amount) || 0), 0).toLocaleString('en-IN')}`, 
                     icon: Wallet, 
-                    color: 'rose',
+                    iconBg: 'bg-rose-50 border border-rose-200/80',
+                    iconColor: 'text-rose-600',
                     detail: `${state.purchases?.length || 0} Successful Transactions`
                   },
                 ].map((stat, i) => (
-                  <div key={i} className="bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-sm space-y-2">
+                  <div key={i} className="bg-gradient-to-br from-[#F4F6FF] via-[#F7F2FF] to-[#FFF6EA] border border-amber-200/85 p-6 rounded-3xl shadow-sm space-y-2">
                     <div className="flex items-center justify-between">
-                      <div className={`p-2 rounded-xl`} style={{ backgroundColor: `rgba(var(--${stat.color}-500-rgb), 0.1)` }}>
-                        <stat.icon className={`w-5 h-5 text-${stat.color}-400`} />
+                      <div className={`p-2 rounded-xl ${stat.iconBg}`}>
+                        <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
                       </div>
-                      <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">Live Metrics</span>
+                      <span className="text-[10px] font-black text-indigo-900/65 uppercase tracking-wider">Live Metrics</span>
                     </div>
                     <div>
-                      <div className="text-2xl font-black text-white">{stat.value}</div>
-                      <div className="text-xs font-bold text-slate-300">{stat.label}</div>
-                      <div className="text-[10px] text-slate-500 mt-1">{stat.detail}</div>
+                      <div className="text-2xl font-black text-indigo-950">{stat.value}</div>
+                      <div className="text-xs font-bold text-indigo-950">{stat.label}</div>
+                      <div className="text-[10px] text-indigo-900/70 mt-1">{stat.detail}</div>
                     </div>
                   </div>
                 ))}
               </div>
 
               {/* Bookmark & Saved Questions Vault Overview */}
-              <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl shadow-xl space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div className="bg-[#F5F4FF]/95 border border-amber-200/85 p-6 rounded-3xl shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-200/70 pb-3">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <div className="p-2 rounded-xl bg-[#FFF3D8] text-amber-700 border border-amber-300/80">
                       <BookmarkCheck className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black text-white">Bookmark & Saved Questions Analytics</h3>
-                      <p className="text-xs text-slate-400">Aggregate telemetry on saved MCQs and Current Affairs</p>
+                      <h3 className="text-sm font-black text-indigo-950">Bookmark & Saved Questions Analytics</h3>
+                      <p className="text-xs text-indigo-900/75">Aggregate telemetry on saved MCQs and Current Affairs</p>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 self-start sm:self-auto">
+                  <span className="text-xs font-bold text-amber-800 bg-[#FFF3D8] px-3 py-1 rounded-full border border-amber-300/80 self-start sm:self-auto">
                     Isolated Per-User & App
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3.5 bg-slate-800/60 rounded-2xl border border-slate-700/60">
-                    <div className="text-[11px] text-slate-400 font-medium">MCQ Question Bank</div>
-                    <div className="text-xl font-black text-white mt-0.5">{state.questions.length} Active</div>
+                  <div className="p-3.5 bg-[#EEF2FF]/85 rounded-2xl border border-indigo-200/80">
+                    <div className="text-[11px] text-indigo-900/75 font-medium">MCQ Question Bank</div>
+                    <div className="text-xl font-black text-indigo-950 mt-0.5">{state.questions.length} Active</div>
                   </div>
-                  <div className="p-3.5 bg-slate-800/60 rounded-2xl border border-slate-700/60">
-                    <div className="text-[11px] text-slate-400 font-medium">Current Affairs Vault</div>
-                    <div className="text-xl font-black text-cyan-400 mt-0.5">{state.currentAffairs.length} Articles</div>
+                  <div className="p-3.5 bg-[#EEF2FF]/85 rounded-2xl border border-indigo-200/80">
+                    <div className="text-[11px] text-indigo-900/75 font-medium">Current Affairs Vault</div>
+                    <div className="text-xl font-black text-indigo-700 mt-0.5">{state.currentAffairs.length} Articles</div>
                   </div>
-                  <div className="p-3.5 bg-slate-800/60 rounded-2xl border border-slate-700/60">
-                    <div className="text-[11px] text-slate-400 font-medium">Mock Test Series</div>
-                    <div className="text-xl font-black text-purple-400 mt-0.5">{state.mockTests?.length || 0} Created</div>
+                  <div className="p-3.5 bg-[#EEF2FF]/85 rounded-2xl border border-indigo-200/80">
+                    <div className="text-[11px] text-indigo-900/75 font-medium">Mock Test Series</div>
+                    <div className="text-xl font-black text-amber-700 mt-0.5">{state.mockTests?.length || 0} Created</div>
                   </div>
-                  <div className="p-3.5 bg-slate-800/60 rounded-2xl border border-slate-700/60">
-                    <div className="text-[11px] text-slate-400 font-medium">Persistence Sync</div>
-                    <div className="text-xl font-black text-emerald-400 mt-0.5">Firestore & Local</div>
+                  <div className="p-3.5 bg-[#EEF2FF]/85 rounded-2xl border border-indigo-200/80">
+                    <div className="text-[11px] text-indigo-900/75 font-medium">Persistence Sync</div>
+                    <div className="text-xl font-black text-emerald-700 mt-0.5">Firestore & Local</div>
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Upcoming Schedules */}
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl lg:col-span-1">
-                  <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-                    <h3 className="text-sm font-black text-white flex items-center gap-2">
-                      <CalendarDays className="w-4 h-4 text-indigo-400" />
+                <div className="bg-[#F5F4FF]/95 border border-amber-200/85 rounded-3xl overflow-hidden shadow-sm lg:col-span-1">
+                  <div className="p-6 border-b border-indigo-200/70 flex items-center justify-between bg-[#EEF2FF]/70">
+                    <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
+                      <CalendarDays className="w-4 h-4 text-indigo-600" />
                       Future Activations
                     </h3>
                   </div>
-                  <div className="divide-y divide-slate-800">
+                  <div className="divide-y divide-indigo-200/60">
                     {[
                       ...state.posters.map(p => ({ ...p, type: 'Poster' })),
                       ...state.coupons.map(c => ({ ...c, type: 'Coupon', title: c.code })),
@@ -3526,45 +3531,45 @@ export default function AdminPanel({
                     .sort((a, b) => new Date(a.startDate || 0).getTime() - new Date(b.startDate || 0).getTime())
                     .slice(0, 6)
                     .map((item, i) => (
-                      <div key={i} className="p-4 hover:bg-slate-800/30 transition-colors flex items-center justify-between">
+                      <div key={i} className="p-4 hover:bg-[#EEF2FF]/75 transition-colors flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <div className={`w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-[10px] font-black ${
-                            item.type === 'Poster' ? 'text-amber-400' : item.type === 'Coupon' ? 'text-emerald-400' : 'text-sky-400'
+                          <div className={`w-8 h-8 rounded-lg bg-[#E5EAFF] border border-indigo-200/80 flex items-center justify-center text-[10px] font-black ${
+                            item.type === 'Poster' ? 'text-amber-700' : item.type === 'Coupon' ? 'text-emerald-700' : 'text-indigo-700'
                           }`}>
                             {item.type[0]}
                           </div>
                           <div>
-                            <div className="text-xs font-bold text-white truncate max-w-[120px]">{item.title}</div>
-                            <div className="text-[10px] text-slate-500">{item.type} • {new Date(item.startDate || 0).toLocaleDateString()}</div>
+                            <div className="text-xs font-bold text-indigo-950 truncate max-w-[120px]">{item.title}</div>
+                            <div className="text-[10px] text-indigo-900/70">{item.type} • {new Date(item.startDate || 0).toLocaleDateString()}</div>
                           </div>
                         </div>
-                        <span className="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 text-[9px] font-black rounded-md uppercase">Wait</span>
+                        <span className="px-2 py-0.5 bg-[#FFF3D8] text-amber-800 border border-amber-300/80 text-[9px] font-black rounded-md uppercase">Wait</span>
                       </div>
                     ))}
                     {(state.posters.filter(p => p.status === 'scheduled').length === 0 && 
                       state.coupons.filter(c => c.status === 'scheduled').length === 0) && (
-                      <div className="p-8 text-center text-slate-500 text-xs italic">No future activations scheduled.</div>
+                      <div className="p-8 text-center text-indigo-900/65 text-xs italic">No future activations scheduled.</div>
                     )}
                   </div>
                 </div>
 
                 {/* Audit Logs Preview */}
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl lg:col-span-2">
-                  <div className="p-6 border-b border-slate-800 flex items-center justify-between">
-                    <h3 className="text-sm font-black text-white flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <div className="bg-[#F5F4FF]/95 border border-amber-200/85 rounded-3xl overflow-hidden shadow-sm lg:col-span-2">
+                  <div className="p-6 border-b border-indigo-200/70 flex items-center justify-between bg-[#EEF2FF]/70">
+                    <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
                       Security Audit Trail
                     </h3>
                     <button 
                       onClick={() => setActiveTab('reports')}
-                      className="text-[10px] font-black text-emerald-400 uppercase tracking-widest hover:text-emerald-300"
+                      className="text-[10px] font-black text-indigo-700 uppercase tracking-widest hover:text-indigo-950 cursor-pointer"
                     >
                       Full Audit Logs
                     </button>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-950 text-slate-500 font-black uppercase tracking-wider">
+                      <thead className="bg-[#E5EAFF]/75 border-b border-indigo-200/80 text-indigo-900 font-black uppercase tracking-wider">
                         <tr>
                           <th className="px-6 py-3">Timestamp</th>
                           <th className="px-6 py-3">Administrator</th>
@@ -3572,32 +3577,32 @@ export default function AdminPanel({
                           <th className="px-6 py-3">Details</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800">
+                      <tbody className="divide-y divide-indigo-200/60">
                         {(state.auditLogs || []).slice(0, 8).map((log, i) => (
-                          <tr key={i} className="hover:bg-slate-800/20 transition-colors">
-                            <td className="px-6 py-4 text-slate-400 whitespace-nowrap">
+                          <tr key={i} className="hover:bg-[#EEF2FF]/75 transition-colors">
+                            <td className="px-6 py-4 text-indigo-900/75 whitespace-nowrap">
                               {new Date(log.timestamp).toLocaleString(undefined, { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' })}
                             </td>
-                            <td className="px-6 py-4 font-bold text-slate-200">
+                            <td className="px-6 py-4 font-bold text-indigo-950">
                               {log.adminEmail.split('@')[0]}
                             </td>
                             <td className="px-6 py-4">
                               <span className={`px-2 py-0.5 rounded-md font-black text-[9px] uppercase ${
-                                log.action.includes('DELETE') ? 'bg-rose-500/10 text-rose-400' : 
-                                log.action.includes('CREATE') ? 'bg-emerald-500/10 text-emerald-400' :
-                                'bg-indigo-500/10 text-indigo-400'
+                                log.action.includes('DELETE') ? 'bg-rose-50 text-rose-700 border border-rose-200' : 
+                                log.action.includes('CREATE') ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                                'bg-[#E5EAFF] text-indigo-700 border border-indigo-200'
                               }`}>
                                 {log.action.replace(/_/g, ' ')}
                               </span>
                             </td>
-                            <td className="px-6 py-4 text-slate-400 italic">
+                            <td className="px-6 py-4 text-indigo-900/75 italic">
                               {log.details || `Modified ${log.targetType} (${log.targetId})`}
                             </td>
                           </tr>
                         ))}
                         {(!state.auditLogs || state.auditLogs.length === 0) && (
                           <tr>
-                            <td colSpan={4} className="px-6 py-8 text-center text-slate-500 italic">
+                            <td colSpan={4} className="px-6 py-8 text-center text-indigo-900/65 italic">
                               Initial audit trail is empty. System actions will appear here.
                             </td>
                           </tr>
@@ -3608,10 +3613,10 @@ export default function AdminPanel({
                 </div>
 
                 {/* App Distribution */}
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl lg:col-span-3">
-                  <div className="p-6 border-b border-slate-800">
-                    <h3 className="text-sm font-black text-white flex items-center gap-2">
-                      <Smartphone className="w-4 h-4 text-indigo-400" />
+                <div className="bg-[#F5F4FF]/95 border border-amber-200/85 rounded-3xl overflow-hidden shadow-sm lg:col-span-3">
+                  <div className="p-6 border-b border-indigo-200/70 bg-[#EEF2FF]/70">
+                    <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
+                      <Smartphone className="w-4 h-4 text-indigo-600" />
                       Multi-App Content Distribution
                     </h3>
                   </div>
@@ -3622,20 +3627,20 @@ export default function AdminPanel({
                       const appCA = state.currentAffairs.filter(ca => ca.appIds?.includes(app.id));
                       
                       return (
-                        <div key={i} className="space-y-3 bg-slate-950/40 p-4 rounded-2xl border border-slate-800/50">
+                        <div key={i} className="space-y-3 bg-[#EEF2FF]/85 p-4 rounded-2xl border border-indigo-200/80">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-slate-200 truncate pr-2">{app.name}</span>
-                            <span className="text-slate-500 font-mono text-[9px] shrink-0">{app.id}</span>
+                            <span className="font-bold text-indigo-950 truncate pr-2">{app.name}</span>
+                            <span className="text-indigo-900/65 font-mono text-[9px] shrink-0">{app.id}</span>
                           </div>
-                          <div className="flex gap-1 h-1.5 rounded-full overflow-hidden bg-slate-800">
+                          <div className="flex gap-1 h-1.5 rounded-full overflow-hidden bg-[#E5EAFF]">
                             <div className="bg-amber-500" style={{ width: `${Math.min(100, appPosters.length * 10)}%` }} />
                             <div className="bg-emerald-500" style={{ width: `${Math.min(100, appCoupons.length * 10)}%` }} />
-                            <div className="bg-sky-500" style={{ width: `${Math.min(100, appCA.length * 10)}%` }} />
+                            <div className="bg-indigo-500" style={{ width: `${Math.min(100, appCA.length * 10)}%` }} />
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9px] font-black text-indigo-900/75 uppercase tracking-widest">
                             <span className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-amber-500" /> {appPosters.length} Posters</span>
                             <span className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> {appCoupons.length} Coupons</span>
-                            <span className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-sky-500" /> {appCA.length} News</span>
+                            <span className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-indigo-500" /> {appCA.length} News</span>
                           </div>
                         </div>
                       );
@@ -3650,23 +3655,23 @@ export default function AdminPanel({
           {activeTab === 'reports' && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
               {/* Search & Filter Section */}
-              <div className="bg-white text-slate-900 p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
+              <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-3xl border border-amber-200/85 shadow-sm space-y-6">
                 <div className="flex flex-col md:flex-row items-center gap-4">
                   <div className="relative flex-1 w-full">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Search className="h-4 w-4 text-slate-400" />
+                      <Search className="h-4 w-4 text-indigo-400" />
                     </div>
                     <input
                       type="text"
                       placeholder={`Search by ${searchField.replace(/([A-Z])/g, ' $1').toLowerCase()}...`}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-medium"
+                      className="w-full pl-10 pr-4 py-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-sm text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-medium"
                     />
                     <select
                       value={searchField}
                       onChange={(e) => setSearchField(e.target.value as any)}
-                      className="absolute right-2 top-2 bottom-2 px-3 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-800 uppercase tracking-wider outline-none cursor-pointer"
+                      className="absolute right-2 top-2 bottom-2 px-3 bg-[#ECEBFF] border border-indigo-200/80 rounded-xl text-[10px] font-black text-indigo-950 uppercase tracking-wider outline-none cursor-pointer"
                     >
                       <option value="email">Email</option>
                       <option value="transactionId">Txn ID</option>
@@ -3687,7 +3692,7 @@ export default function AdminPanel({
                         setFilterPlatform('all');
                         setFilterCurrency('all');
                       }}
-                      className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl text-xs font-black transition-all flex items-center gap-2"
+                      className="px-4 py-3 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-2xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer"
                     >
                       <RefreshCw className="h-4 w-4" /> Reset
                     </button>
@@ -3696,15 +3701,15 @@ export default function AdminPanel({
 
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Exam</label>
-                    <select value={filterExam} onChange={(e) => setFilterExam(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none cursor-pointer">
+                    <label className="block text-[10px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Exam</label>
+                    <select value={filterExam} onChange={(e) => setFilterExam(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer">
                       <option value="all">All Exams</option>
                       {state.apps.map(app => <option key={app.id} value={app.id}>{app.name}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Plan Status</label>
-                    <select value={filterPlanStatus} onChange={(e) => setFilterPlanStatus(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none cursor-pointer">
+                    <label className="block text-[10px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Plan Status</label>
+                    <select value={filterPlanStatus} onChange={(e) => setFilterPlanStatus(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer">
                       <option value="all">All Status</option>
                       <option value="active">Active</option>
                       <option value="expired">Expired</option>
@@ -3712,12 +3717,12 @@ export default function AdminPanel({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Date</label>
-                    <input type="text" placeholder="Aug 2026" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 placeholder:text-slate-400 outline-none" />
+                    <label className="block text-[10px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Date</label>
+                    <input type="text" placeholder="Aug 2026" value={filterDate} onChange={(e) => setFilterDate(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none" />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Platform</label>
-                    <select value={filterPlatform} onChange={(e) => setFilterPlatform(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none cursor-pointer">
+                    <label className="block text-[10px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Platform</label>
+                    <select value={filterPlatform} onChange={(e) => setFilterPlatform(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer">
                       <option value="all">All Platforms</option>
                       <option value="Android">Android</option>
                       <option value="iOS">iOS</option>
@@ -3725,8 +3730,8 @@ export default function AdminPanel({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Currency</label>
-                    <select value={filterCurrency} onChange={(e) => setFilterCurrency(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 outline-none cursor-pointer">
+                    <label className="block text-[10px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Currency</label>
+                    <select value={filterCurrency} onChange={(e) => setFilterCurrency(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer">
                       <option value="all">All Currencies</option>
                       <option value="INR">INR (₹)</option>
                       <option value="USD">USD ($)</option>
@@ -3738,32 +3743,32 @@ export default function AdminPanel({
               </div>
 
               {/* Reports Generation Section */}
-              <div className="bg-white text-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xl space-y-8">
+              <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 sm:p-8 rounded-3xl border border-amber-200/85 shadow-sm space-y-8">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
                   <div className="space-y-1">
-                    <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
+                    <h3 className="text-xl font-black text-indigo-950 flex items-center gap-2">
                       <BarChart3 className="h-6 w-6 text-indigo-600" />
                       Reports Hub
                     </h3>
-                    <p className="text-xs text-slate-500 font-medium">Generate detailed financial and subscription audit logs.</p>
+                    <p className="text-xs text-indigo-900/75 font-medium">Generate detailed financial and subscription audit logs.</p>
                   </div>
                   
                   <div className="flex items-center gap-3">
                     <button 
                       onClick={() => exportToExcel(generateReportData(), `Elite_Mastery_${reportType}_Report`)}
-                      className="p-3 bg-emerald-50 text-emerald-600 rounded-2xl hover:bg-emerald-100 transition-all shadow-sm border border-emerald-100 flex items-center gap-2 text-xs font-black"
+                      className="p-3 bg-emerald-50 text-emerald-700 rounded-2xl hover:bg-emerald-100 transition-all shadow-sm border border-emerald-200 flex items-center gap-2 text-xs font-black cursor-pointer"
                     >
                       <FileSpreadsheet className="h-4 w-4" /> EXCEL
                     </button>
                     <button 
                       onClick={() => exportToCSV(generateReportData(), `Elite_Mastery_${reportType}_Report`)}
-                      className="p-3 bg-amber-50 text-amber-700 rounded-2xl hover:bg-amber-100 transition-all shadow-sm border border-amber-100 flex items-center gap-2 text-xs font-black"
+                      className="p-3 bg-[#FFF3D8] text-amber-800 rounded-2xl hover:bg-[#FFEAB8] transition-all shadow-sm border border-amber-300 flex items-center gap-2 text-xs font-black cursor-pointer"
                     >
                       <FileText className="h-4 w-4" /> CSV
                     </button>
                     <button 
                       onClick={() => exportToPDF(generateReportData(), `Elite_Mastery_${reportType}_Report`, `${reportType.toUpperCase()} REPORT`)}
-                      className="p-3 bg-rose-50 text-rose-600 rounded-2xl hover:bg-rose-100 transition-all shadow-sm border border-rose-100 flex items-center gap-2 text-xs font-black"
+                      className="p-3 bg-rose-50 text-rose-700 rounded-2xl hover:bg-rose-100 transition-all shadow-sm border border-rose-200 flex items-center gap-2 text-xs font-black cursor-pointer"
                     >
                       <Download className="h-4 w-4" /> PDF
                     </button>
@@ -3795,19 +3800,19 @@ export default function AdminPanel({
                     }
                   ].map((group, gIdx) => (
                     <div key={gIdx} className="space-y-3">
-                      <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{group.title}</h4>
+                      <h4 className="text-[10px] font-black text-indigo-900/65 uppercase tracking-[0.2em] ml-1">{group.title}</h4>
                       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                         {group.items.map((btn) => (
                           <button
                             key={btn.id}
                             onClick={() => setReportType(btn.id as any)}
-                            className={`flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2 group ${
+                            className={`flex flex-col items-center justify-center p-4 rounded-2xl border transition-all gap-2 group cursor-pointer ${
                               reportType === btn.id 
-                                ? 'bg-slate-900 border-slate-900 text-white shadow-xl scale-105' 
-                                : 'bg-white border-slate-200 text-slate-500 hover:border-indigo-300 hover:bg-indigo-50'
+                                ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-md scale-105' 
+                                : 'bg-[#ECEBFF] hover:bg-[#E1DFFF] border-indigo-200/80 text-indigo-950'
                             }`}
                           >
-                            <btn.icon className={`h-5 w-5 transition-transform group-hover:scale-110 ${reportType === btn.id ? 'text-indigo-400' : 'text-slate-400'}`} />
+                            <btn.icon className={`h-5 w-5 transition-transform group-hover:scale-110 ${reportType === btn.id ? 'text-white' : 'text-indigo-600'}`} />
                             <span className="text-[10px] font-black uppercase tracking-widest text-center">{btn.label}</span>
                           </button>
                         ))}
@@ -3816,25 +3821,25 @@ export default function AdminPanel({
                   ))}
                 </div>
 
-                <div className="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden">
+                <div className="bg-[#EEF2FF]/85 rounded-2xl border border-indigo-200/80 overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-slate-200/50 border-b border-slate-200 text-[10px] font-black text-slate-600 uppercase tracking-widest">
+                        <tr className="bg-[#E5EAFF]/75 border-b border-indigo-200/80 text-[10px] font-black text-indigo-900 uppercase tracking-widest">
                           {generateReportData().length > 0 && Object.keys(generateReportData()[0]).map((key) => (
                             <th key={key} className="p-4">{key}</th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-xs font-bold text-slate-700">
+                      <tbody className="divide-y divide-indigo-200/60 text-xs font-bold text-indigo-950">
                         {generateReportData().map((row, i) => (
-                          <tr key={i} className="bg-white hover:bg-indigo-50/30 transition-colors">
+                          <tr key={i} className="bg-[#F5F4FF]/80 hover:bg-[#EEF2FF]/75 transition-colors">
                             {Object.values(row).map((val: any, j) => (
                               <td key={j} className="p-4 whitespace-nowrap">
                                 {val === 'success' || val === 'active' ? (
-                                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-lg text-[9px] uppercase">{val}</span>
+                                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[9px] uppercase">{val}</span>
                                 ) : val === 'failed' || val === 'cancelled' || val === 'refunded' ? (
-                                  <span className="px-2 py-0.5 bg-rose-50 text-rose-600 rounded-lg text-[9px] uppercase">{val}</span>
+                                  <span className="px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-[9px] uppercase">{val}</span>
                                 ) : val}
                               </td>
                             ))}
@@ -3842,7 +3847,7 @@ export default function AdminPanel({
                         ))}
                         {generateReportData().length === 0 && (
                           <tr>
-                            <td colSpan={8} className="p-12 text-center text-slate-400 font-medium italic">
+                            <td colSpan={8} className="p-12 text-center text-indigo-900/65 font-medium italic">
                               No records found for the current selection. Adjust your filters or select a different report type.
                             </td>
                           </tr>
@@ -3857,14 +3862,14 @@ export default function AdminPanel({
           {activeTab === 'content' && (
             <div className="space-y-6">
               {/* Mode Switcher: Bulk File Upload vs Single Question Entry */}
-              <div className="flex items-center gap-2 p-1.5 bg-slate-900 rounded-2xl border border-slate-800 w-fit">
+              <div className="flex items-center gap-2 p-1.5 bg-[#EEF2FF] rounded-2xl border border-indigo-200/80 w-fit">
                 <button
                   type="button"
                   onClick={() => setUploadMode('bulk')}
-                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer border ${
                     uploadMode === 'bulk'
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                      ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm'
+                      : 'bg-transparent border-transparent text-indigo-950 hover:bg-[#E1DFFF]'
                   }`}
                 >
                   <UploadCloud className="h-4 w-4" />
@@ -3873,10 +3878,10 @@ export default function AdminPanel({
                 <button
                   type="button"
                   onClick={() => setUploadMode('single')}
-                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer ${
+                  className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 cursor-pointer border ${
                     uploadMode === 'single'
-                      ? 'bg-indigo-600 text-white shadow-md'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                      ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm'
+                      : 'bg-transparent border-transparent text-indigo-950 hover:bg-[#E1DFFF]'
                   }`}
                 >
                   <FilePlus className="h-4 w-4" />
@@ -3886,50 +3891,50 @@ export default function AdminPanel({
 
               {/* MODE 1: BULK FILE UPLOAD (EXCEL, CSV, JSON) */}
               {uploadMode === 'bulk' && (
-                <div className="bg-slate-900 text-white p-6 rounded-3xl border border-slate-800 shadow-xl space-y-5">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-3xl border border-amber-200/85 shadow-sm space-y-5">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-indigo-200/70 pb-4">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center font-bold shrink-0">
+                      <div className="h-10 w-10 rounded-2xl bg-[#FFF3D8] text-amber-700 border border-amber-300/80 flex items-center justify-center font-bold shrink-0">
                         <UploadCloud className="h-5 w-5" />
                       </div>
                       <div>
-                        <h4 className="text-sm sm:text-base font-black text-white">
+                        <h4 className="text-sm sm:text-base font-black text-indigo-950">
                           Universal Bulk Upload Studio ({selectedAdminApp.name})
                         </h4>
-                        <p className="text-xs text-slate-400">
-                          Import hundreds of MCQs instantly via Excel (<span className="text-emerald-400">.xlsx</span>), CSV (<span className="text-sky-400">.csv</span>), or JSON (<span className="text-amber-400">.json</span>).
+                        <p className="text-xs text-indigo-900/75">
+                          Import hundreds of MCQs instantly via Excel (<span className="text-emerald-700 font-bold">.xlsx</span>), CSV (<span className="text-indigo-700 font-bold">.csv</span>), or JSON (<span className="text-amber-700 font-bold">.json</span>).
                         </p>
                       </div>
                     </div>
 
                     {/* Download Sample Templates */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-bold text-slate-400">Sample Templates:</span>
+                      <span className="text-[11px] font-bold text-indigo-900/75">Sample Templates:</span>
                       <button
                         type="button"
                         onClick={downloadSampleExcel}
-                        className="px-2.5 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/60 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                         title="Download sample Excel (.xlsx) file"
                       >
-                        <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" />
+                        <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
                         <span>Excel Template</span>
                       </button>
                       <button
                         type="button"
                         onClick={downloadSampleCSV}
-                        className="px-2.5 py-1.5 bg-sky-950/80 hover:bg-sky-900 text-sky-300 border border-sky-700/60 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-2.5 py-1.5 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-900 border border-indigo-200/80 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                         title="Download sample CSV (.csv) file"
                       >
-                        <FileCode className="h-3.5 w-3.5 text-sky-400" />
+                        <FileCode className="h-3.5 w-3.5 text-indigo-600" />
                         <span>CSV Template</span>
                       </button>
                       <button
                         type="button"
                         onClick={downloadSampleJSON}
-                        className="px-2.5 py-1.5 bg-amber-950/80 hover:bg-amber-900 text-amber-300 border border-amber-700/60 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-2.5 py-1.5 bg-[#FFF3D8] hover:bg-[#FFEAB8] text-amber-900 border border-amber-300/80 rounded-xl text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                         title="Download sample JSON (.json) file"
                       >
-                        <FileJson className="h-3.5 w-3.5 text-amber-400" />
+                        <FileJson className="h-3.5 w-3.5 text-amber-600" />
                         <span>JSON Template</span>
                       </button>
                     </div>
@@ -3937,13 +3942,13 @@ export default function AdminPanel({
 
                   <form onSubmit={handleJsonImport} className="space-y-5">
                     {/* Subject, Unit, Topic & Subtopic Target Hierarchy */}
-                    <div className="space-y-3 bg-slate-950/80 p-4 sm:p-5 rounded-2xl border border-slate-800">
-                      <div className="text-xs font-black text-slate-300 flex items-center justify-between gap-2 uppercase tracking-wider flex-wrap">
+                    <div className="space-y-3 bg-[#EEF2FF]/85 p-4 sm:p-5 rounded-2xl border border-indigo-200/80">
+                      <div className="text-xs font-black text-indigo-950 flex items-center justify-between gap-2 uppercase tracking-wider flex-wrap">
                         <div className="flex items-center gap-2">
-                          <Layers className="h-4 w-4 text-indigo-400" />
+                          <Layers className="h-4 w-4 text-indigo-600" />
                           <span>Step 1: Choose Target Hierarchy (Subject → Unit → Topic)</span>
                         </div>
-                        <span className="text-[10px] text-amber-400 font-bold lowercase bg-amber-950/60 border border-amber-800/60 px-2.5 py-0.5 rounded-md">
+                        <span className="text-[10px] text-amber-800 font-bold lowercase bg-[#FFF3D8] border border-amber-300/80 px-2.5 py-0.5 rounded-md">
                           * all 3 levels required
                         </span>
                       </div>
@@ -3951,8 +3956,8 @@ export default function AdminPanel({
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         {/* 1. Subject */}
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                            1. Subject <span className="text-amber-400">*</span>
+                          <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                            1. Subject <span className="text-amber-600">*</span>
                           </label>
                           <select
                             value={newSubId}
@@ -3962,7 +3967,7 @@ export default function AdminPanel({
                               setNewTopicId('');
                             }}
                             required
-                            className="w-full text-xs bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white font-bold cursor-pointer focus:border-indigo-500 focus:outline-none"
+                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 font-bold cursor-pointer focus:border-indigo-500 focus:outline-none"
                           >
                             <option value="">-- Select Subject * --</option>
                             {selectedAdminApp.syllabus.map((s) => (
@@ -3973,8 +3978,8 @@ export default function AdminPanel({
 
                         {/* 2. Unit */}
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                            2. Unit <span className="text-amber-400">*</span>
+                          <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                            2. Unit <span className="text-amber-600">*</span>
                           </label>
                           <select
                             value={newUnitId}
@@ -3984,7 +3989,7 @@ export default function AdminPanel({
                             }}
                             required
                             disabled={!newSubId || !currentSubObj?.units || currentSubObj.units.length === 0}
-                            className="w-full text-xs bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white font-medium disabled:opacity-40 cursor-pointer focus:border-indigo-500 focus:outline-none"
+                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 font-medium disabled:opacity-40 cursor-pointer focus:border-indigo-500 focus:outline-none"
                           >
                             <option value="">
                               {!newSubId 
@@ -4002,8 +4007,8 @@ export default function AdminPanel({
 
                         {/* 3. Topic */}
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                            3. Topic <span className="text-amber-400">*</span>
+                          <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                            3. Topic <span className="text-amber-600">*</span>
                           </label>
                           <select
                             value={newTopicId}
@@ -4012,7 +4017,7 @@ export default function AdminPanel({
                             }}
                             required
                             disabled={!newUnitId || !currentUnitObj?.topics || currentUnitObj.topics.length === 0}
-                            className="w-full text-xs bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white font-medium disabled:opacity-40 cursor-pointer focus:border-indigo-500 focus:outline-none"
+                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 font-medium disabled:opacity-40 cursor-pointer focus:border-indigo-500 focus:outline-none"
                           >
                             <option value="">
                               {!newUnitId 
@@ -4030,17 +4035,17 @@ export default function AdminPanel({
                       </div>
 
                       {/* Hierarchy Live Indicator Breadcrumb */}
-                      <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80 text-[11px] flex-wrap">
-                        <span className="font-black text-indigo-400 uppercase tracking-wider">Target Placement:</span>
-                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newSubId && currentSubObj ? 'bg-indigo-900/60 border-indigo-700/60 text-white' : 'bg-slate-900 border-slate-800 text-slate-400'}`}>
+                      <div className="flex items-center gap-2 pt-2 border-t border-indigo-200/70 text-[11px] flex-wrap">
+                        <span className="font-black text-indigo-700 uppercase tracking-wider">Target Placement:</span>
+                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newSubId && currentSubObj ? 'bg-[#E5EAFF] border-indigo-300 text-indigo-950' : 'bg-[#F4F6FF] border-indigo-200/80 text-indigo-900/65'}`}>
                           Subject: {currentSubObj?.name || 'Required *'}
                         </span>
-                        <span className="text-slate-500">➔</span>
-                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newUnitId && currentUnitObj ? 'bg-amber-900/50 border-amber-700/60 text-amber-200' : 'bg-slate-900 border-slate-800 text-slate-400'}`}>
+                        <span className="text-indigo-400">➔</span>
+                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newUnitId && currentUnitObj ? 'bg-[#FFF3D8] border-amber-300 text-amber-900' : 'bg-[#F4F6FF] border-indigo-200/80 text-indigo-900/65'}`}>
                           Unit: {currentUnitObj ? currentUnitObj.name : 'Selection Required *'}
                         </span>
-                        <span className="text-slate-500">➔</span>
-                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newTopicId && currentTopicObj ? 'bg-emerald-900/50 border-emerald-700/60 text-emerald-200' : 'bg-slate-900 border-slate-800 text-slate-400'}`}>
+                        <span className="text-indigo-400">➔</span>
+                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newTopicId && currentTopicObj ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-[#F4F6FF] border-indigo-200/80 text-indigo-900/65'}`}>
                           Topic: {currentTopicObj ? currentTopicObj.name : 'Selection Required *'}
                         </span>
                       </div>
@@ -4068,10 +4073,10 @@ export default function AdminPanel({
                       }}
                       className={`p-5 sm:p-6 rounded-3xl border-2 border-dashed transition-all cursor-pointer ${
                         isDraggingJson 
-                          ? 'border-indigo-400 bg-indigo-950/60 scale-[1.01]' 
+                          ? 'border-indigo-500 bg-[#E5EAFF] scale-[1.01]' 
                           : importFileName
-                          ? 'border-emerald-600/70 bg-emerald-950/20'
-                          : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                          ? 'border-emerald-400 bg-emerald-50/70'
+                          : 'border-indigo-300/80 bg-[#EEF2FF]/75 hover:border-indigo-400'
                       }`}
                     >
                       <input
@@ -4091,42 +4096,42 @@ export default function AdminPanel({
                       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
                         <div className="flex items-center gap-3.5">
                           <div className={`h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                            importFileName ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                            importFileName ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' : 'bg-[#FFF3D8] text-amber-700 border border-amber-300/80'
                           }`}>
                             {importFileName ? <FileCheck className="h-6 w-6" /> : <UploadCloud className="h-6 w-6" />}
                           </div>
                           <div className="space-y-1">
-                            <div className="text-xs sm:text-sm font-black text-white flex items-center gap-2 flex-wrap">
+                            <div className="text-xs sm:text-sm font-black text-indigo-950 flex items-center gap-2 flex-wrap">
                               <span>{importFileName ? 'File Ready for Processing' : 'Drag & Drop or Tap to Upload'}</span>
-                              <span className="px-2 py-0.5 bg-slate-800 text-slate-300 rounded-md text-[10px] font-mono">
+                              <span className="px-2 py-0.5 bg-[#E5EAFF] text-indigo-900 border border-indigo-200 rounded-md text-[10px] font-mono">
                                 .json / .xlsx / .csv
                               </span>
                             </div>
 
                             {importFileName ? (
                               <div className="flex items-center gap-2 flex-wrap text-xs">
-                                <span className="text-emerald-400 font-bold break-all">📄 {importFileName}</span>
+                                <span className="text-emerald-700 font-bold break-all">📄 {importFileName}</span>
                                 {importFileSize && (
-                                  <span className="px-2 py-0.5 bg-emerald-900/50 text-emerald-300 rounded text-[10px] font-bold border border-emerald-700/50">
+                                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 rounded text-[10px] font-bold border border-emerald-200">
                                     {importFileSize}
                                   </span>
                                 )}
                                 {uploadFileType && (
-                                  <span className="px-2 py-0.5 bg-indigo-900/50 text-indigo-300 rounded text-[10px] font-bold uppercase border border-indigo-700/50">
+                                  <span className="px-2 py-0.5 bg-[#E5EAFF] text-indigo-900 rounded text-[10px] font-bold uppercase border border-indigo-200">
                                     {uploadFileType}
                                   </span>
                                 )}
                                 {parsedPreviewCount !== null && (
-                                  <span className="px-2 py-0.5 bg-amber-900/50 text-amber-300 rounded text-[10px] font-bold border border-amber-700/50">
+                                  <span className="px-2 py-0.5 bg-[#FFF3D8] text-amber-900 rounded text-[10px] font-bold border border-amber-300">
                                     {parsedPreviewCount} questions parsed
                                   </span>
                                 )}
-                                <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 rounded text-[10px] font-extrabold">
+                                <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[10px] font-extrabold">
                                   ✓ Valid Structure
                                 </span>
                               </div>
                             ) : (
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-[11px] text-indigo-900/75">
                                 Tap here or click button below to select from your phone, tablet, or PC.
                               </p>
                             )}
@@ -4143,7 +4148,7 @@ export default function AdminPanel({
                                 jsonFileInputRef.current.click();
                               }
                             }}
-                            className="px-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md min-h-[44px]"
+                            className="px-4 py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm min-h-[44px]"
                           >
                             <Upload className="h-4 w-4" />
                             <span>{importFileName ? 'Choose Another File' : 'Browse Phone / PC Files'}</span>
@@ -4162,7 +4167,7 @@ export default function AdminPanel({
                                   jsonFileInputRef.current.value = '';
                                 }
                               }}
-                              className="px-3.5 py-3 bg-slate-800 hover:bg-rose-950 hover:text-rose-300 text-slate-300 border border-slate-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px]"
+                              className="px-3.5 py-3 bg-[#ECEBFF] hover:bg-rose-50 hover:text-rose-700 text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px]"
                               title="Clear selected file"
                             >
                               <X className="h-4 w-4" /> Clear File
@@ -4175,11 +4180,11 @@ export default function AdminPanel({
                     {/* Step 3: Raw Text Editor (Paste or Preview) */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-300 flex items-center gap-2">
-                          <FileCode className="h-4 w-4 text-emerald-400" />
+                        <span className="font-bold text-indigo-950 flex items-center gap-2">
+                          <FileCode className="h-4 w-4 text-indigo-600" />
                           <span>Direct Paste / Preview Editor (JSON or CSV Text)</span>
                         </span>
-                        <span className="text-[10px] text-slate-500 font-mono">
+                        <span className="text-[10px] text-indigo-900/65 font-mono">
                           {jsonInputText ? `${jsonInputText.length} characters ready` : 'Empty'}
                         </span>
                       </div>
@@ -4188,17 +4193,16 @@ export default function AdminPanel({
                         value={jsonInputText}
                         onChange={(e) => setJsonInputText(e.target.value)}
                         placeholder={`Paste JSON array or CSV text here directly:\n[\n  {\n    "questionText": "What is the capital of Andhra Pradesh?",\n    "options": { "A": "Amaravati", "B": "Visakhapatnam", "C": "Kurnool", "D": "Vijayawada" },\n    "correctOption": "A",\n    "explanation": "Amaravati is the capital."\n  }\n]`}
-                        className="w-full text-xs font-mono bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-emerald-300 focus:outline-none focus:border-indigo-500 shadow-inner"
+                        className="w-full text-xs font-mono bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl p-3.5 text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500 shadow-inner"
                       />
                     </div>
 
-                    {/* Submit Process Button */}
                     {/* Submit Process Button */}
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
                       <button
                         type="submit"
                         disabled={isUploadingContent}
-                        className="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-2xl text-xs sm:text-sm font-black shadow-lg hover:shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer min-h-[46px]"
+                        className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed text-white border border-amber-500 rounded-2xl text-xs sm:text-sm font-black shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer min-h-[46px]"
                       >
                         {isUploadingContent ? (
                           <>
@@ -4216,10 +4220,10 @@ export default function AdminPanel({
 
                     {/* Upload Completion Report */}
                     {jsonUploadReport && (
-                      <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 text-xs shadow-xl">
-                        <div className="flex items-center justify-between font-bold border-b border-slate-800 pb-3">
-                          <span className="text-white flex items-center gap-2 font-black text-sm">
-                            <FileCheck className="h-4 w-4 text-emerald-400" /> 
+                      <div className="bg-[#EEF2FF]/90 border border-indigo-200/90 rounded-2xl p-4 sm:p-5 space-y-3 text-xs shadow-sm">
+                        <div className="flex items-center justify-between font-bold border-b border-indigo-200/70 pb-3">
+                          <span className="text-indigo-950 flex items-center gap-2 font-black text-sm">
+                            <FileCheck className="h-4 w-4 text-emerald-600" /> 
                             <span>Upload Completion Summary</span>
                           </span>
                           <div className="flex items-center gap-2">
@@ -4227,7 +4231,7 @@ export default function AdminPanel({
                               <button
                                 type="button"
                                 onClick={() => setIsReportModalOpen(true)}
-                                className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                                className="px-3 py-1 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                               >
                                 <BarChart3 className="w-3.5 h-3.5" />
                                 <span>Open Full Report Dialog</span>
@@ -4236,38 +4240,38 @@ export default function AdminPanel({
                             <button 
                               type="button"
                               onClick={() => setJsonUploadReport(null)}
-                              className="text-slate-400 hover:text-white text-xs cursor-pointer px-2 py-1 bg-slate-900 rounded-lg"
+                              className="text-indigo-950 hover:bg-[#E1DFFF] text-xs cursor-pointer px-2.5 py-1 bg-[#ECEBFF] border border-indigo-200/80 rounded-lg font-bold"
                             >
                               ✕ Dismiss
                             </button>
                           </div>
                         </div>
                         <div className="grid grid-cols-3 gap-3 text-center py-1">
-                          <div className="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
-                            <div className="text-slate-400 text-[10px] font-bold uppercase">Total Processed</div>
-                            <div className="text-white font-black text-base mt-0.5">{jsonUploadReport.total}</div>
+                          <div className="bg-[#F4F6FF] p-3 rounded-xl border border-indigo-200/80">
+                            <div className="text-indigo-900/75 text-[10px] font-bold uppercase">Total Processed</div>
+                            <div className="text-indigo-950 font-black text-base mt-0.5">{jsonUploadReport.total}</div>
                           </div>
-                          <div className="bg-emerald-950/60 p-3 rounded-xl border border-emerald-900/50">
-                            <div className="text-emerald-400 text-[10px] font-bold uppercase">Successfully Imported</div>
-                            <div className="text-emerald-300 font-black text-base mt-0.5">{jsonUploadReport.successCount}</div>
+                          <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+                            <div className="text-emerald-800 text-[10px] font-bold uppercase">Successfully Imported</div>
+                            <div className="text-emerald-700 font-black text-base mt-0.5">{jsonUploadReport.successCount}</div>
                           </div>
-                          <div className="bg-rose-950/60 p-3 rounded-xl border border-rose-900/50">
-                            <div className="text-rose-400 text-[10px] font-bold uppercase">Failed / Skipped</div>
-                            <div className="text-rose-300 font-black text-base mt-0.5">{jsonUploadReport.failedCount}</div>
+                          <div className="bg-rose-50 p-3 rounded-xl border border-rose-200">
+                            <div className="text-rose-800 text-[10px] font-bold uppercase">Failed / Skipped</div>
+                            <div className="text-rose-700 font-black text-base mt-0.5">{jsonUploadReport.failedCount}</div>
                           </div>
                         </div>
                         {jsonUploadReport.errors.length > 0 && (
                           <div className="space-y-1.5 pt-2">
-                            <div className="text-[11px] font-bold text-rose-400">Issues Encountered:</div>
+                            <div className="text-[11px] font-bold text-rose-700">Issues Encountered:</div>
                             <div className="max-h-32 overflow-y-auto space-y-1.5 pr-1 font-mono text-[11px]">
                               {jsonUploadReport.errors.slice(0, 15).map((err, idx) => (
-                                <div key={idx} className="bg-rose-950/50 border border-rose-900/50 text-rose-300 px-3 py-1.5 rounded-lg flex justify-between items-center">
+                                <div key={idx} className="bg-rose-50 border border-rose-200 text-rose-800 px-3 py-1.5 rounded-lg flex justify-between items-center">
                                   <span>Row #{err.index}</span>
-                                  <span className="text-rose-200 font-sans font-medium">{err.reason}</span>
+                                  <span className="text-rose-900 font-sans font-medium">{err.reason}</span>
                                 </div>
                               ))}
                               {jsonUploadReport.errors.length > 15 && (
-                                <div className="text-center py-1 text-slate-400 text-[10px]">
+                                <div className="text-center py-1 text-indigo-900/75 text-[10px]">
                                   + {jsonUploadReport.errors.length - 15} more issues. Click "Open Full Report Dialog" above to view full list and download CSV.
                                 </div>
                               )}
@@ -4282,16 +4286,16 @@ export default function AdminPanel({
 
               {/* MODE 2: SINGLE MCQ MANUAL ENTRY (FAST & COMFORTABLE WITH MATH PREVIEW) */}
               {uploadMode === 'single' && (
-                <div className="bg-slate-900 text-white p-6 rounded-3xl border border-slate-800 shadow-xl space-y-5">
-                  <div className="flex items-center gap-3 border-b border-slate-800/80 pb-4">
-                    <div className="h-10 w-10 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center font-bold shrink-0">
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-3xl border border-amber-200/85 shadow-sm space-y-5">
+                  <div className="flex items-center gap-3 border-b border-indigo-200/70 pb-4">
+                    <div className="h-10 w-10 rounded-2xl bg-[#FFF3D8] text-amber-700 border border-amber-300/80 flex items-center justify-center font-bold shrink-0">
                       <FilePlus className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm sm:text-base font-black text-white">
+                      <h4 className="text-sm sm:text-base font-black text-indigo-950">
                         Single MCQ Fast Studio Entry
                       </h4>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-indigo-900/75">
                         Add individual questions with real-time MathText & equation rendering preview.
                       </p>
                     </div>
@@ -4299,12 +4303,12 @@ export default function AdminPanel({
 
                   <form onSubmit={handleAddSingleQuestion} className="space-y-5">
                     {/* Target Hierarchy: Subject -> Unit -> Topic (Mandatory) */}
-                    <div className="space-y-3 bg-slate-950/80 p-4 rounded-2xl border border-slate-800">
+                    <div className="space-y-3 bg-[#EEF2FF]/85 p-4 rounded-2xl border border-indigo-200/80">
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         {/* 1. Subject */}
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                            1. Subject <span className="text-amber-400">*</span>
+                          <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                            1. Subject <span className="text-amber-600">*</span>
                           </label>
                           <select
                             value={newSubId}
@@ -4314,7 +4318,7 @@ export default function AdminPanel({
                               setNewTopicId('');
                             }}
                             required
-                            className="w-full text-xs bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white font-bold cursor-pointer focus:border-indigo-500 focus:outline-none"
+                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 font-bold cursor-pointer focus:border-indigo-500 focus:outline-none"
                           >
                             <option value="">-- Select Subject * --</option>
                             {selectedAdminApp.syllabus.map((s) => (
@@ -4325,8 +4329,8 @@ export default function AdminPanel({
 
                         {/* 2. Unit */}
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                            2. Unit <span className="text-amber-400">*</span>
+                          <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                            2. Unit <span className="text-amber-600">*</span>
                           </label>
                           <select
                             value={newUnitId}
@@ -4336,7 +4340,7 @@ export default function AdminPanel({
                             }}
                             required
                             disabled={!newSubId || !currentSubObj?.units || currentSubObj.units.length === 0}
-                            className="w-full text-xs bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white font-medium disabled:opacity-40 cursor-pointer focus:border-indigo-500 focus:outline-none"
+                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 font-medium disabled:opacity-40 cursor-pointer focus:border-indigo-500 focus:outline-none"
                           >
                             <option value="">
                               {!newSubId 
@@ -4354,15 +4358,15 @@ export default function AdminPanel({
 
                         {/* 3. Topic */}
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                            3. Topic <span className="text-amber-400">*</span>
+                          <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                            3. Topic <span className="text-amber-600">*</span>
                           </label>
                           <select
                             value={newTopicId}
                             onChange={(e) => setNewTopicId(e.target.value)}
                             required
                             disabled={!newUnitId || !currentUnitObj?.topics || currentUnitObj.topics.length === 0}
-                            className="w-full text-xs bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white font-medium disabled:opacity-40 cursor-pointer focus:border-indigo-500 focus:outline-none"
+                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 font-medium disabled:opacity-40 cursor-pointer focus:border-indigo-500 focus:outline-none"
                           >
                             <option value="">
                               {!newUnitId 
@@ -4380,14 +4384,14 @@ export default function AdminPanel({
 
                         {/* 4. Language */}
                         <div>
-                          <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                            4. Language <span className="text-amber-400">*</span>
+                          <label className="block text-[11px] font-bold text-indigo-950 mb-1">
+                            4. Language <span className="text-amber-600">*</span>
                           </label>
                           <select
                             value={newQLanguage}
                             onChange={(e) => setNewQLanguage(e.target.value)}
                             required
-                            className="w-full text-xs bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white font-bold cursor-pointer focus:border-indigo-500 focus:outline-none"
+                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 font-bold cursor-pointer focus:border-indigo-500 focus:outline-none"
                           >
                             {LANGUAGES.map((lang) => (
                               <option key={lang.code} value={lang.code}>{lang.flag} {lang.label}</option>
@@ -4397,17 +4401,17 @@ export default function AdminPanel({
                       </div>
 
                       {/* Hierarchy Live Indicator Breadcrumb */}
-                      <div className="flex items-center gap-2 pt-2 border-t border-slate-800/80 text-[11px] flex-wrap">
-                        <span className="font-black text-indigo-400 uppercase tracking-wider">Target Placement:</span>
-                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newSubId && currentSubObj ? 'bg-indigo-900/60 border-indigo-700/60 text-white' : 'bg-slate-900 border-slate-800 text-slate-400'}`}>
+                      <div className="flex items-center gap-2 pt-2 border-t border-indigo-200/70 text-[11px] flex-wrap">
+                        <span className="font-black text-indigo-700 uppercase tracking-wider">Target Placement:</span>
+                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newSubId && currentSubObj ? 'bg-[#E5EAFF] border-indigo-300 text-indigo-950' : 'bg-[#F4F6FF] border-indigo-200/80 text-indigo-900/65'}`}>
                           Subject: {currentSubObj?.name || 'Required *'}
                         </span>
-                        <span className="text-slate-500">➔</span>
-                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newUnitId && currentUnitObj ? 'bg-amber-900/50 border-amber-700/60 text-amber-200' : 'bg-slate-900 border-slate-800 text-slate-400'}`}>
+                        <span className="text-indigo-400">➔</span>
+                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newUnitId && currentUnitObj ? 'bg-[#FFF3D8] border-amber-300 text-amber-900' : 'bg-[#F4F6FF] border-indigo-200/80 text-indigo-900/65'}`}>
                           Unit: {currentUnitObj ? currentUnitObj.name : 'Selection Required *'}
                         </span>
-                        <span className="text-slate-500">➔</span>
-                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newTopicId && currentTopicObj ? 'bg-emerald-900/50 border-emerald-700/60 text-emerald-200' : 'bg-slate-900 border-slate-800 text-slate-400'}`}>
+                        <span className="text-indigo-400">➔</span>
+                        <span className={`px-2.5 py-0.5 rounded-lg font-bold border ${newTopicId && currentTopicObj ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-[#F4F6FF] border-indigo-200/80 text-indigo-900/65'}`}>
                           Topic: {currentTopicObj ? currentTopicObj.name : 'Selection Required *'}
                         </span>
                       </div>
@@ -4415,20 +4419,20 @@ export default function AdminPanel({
 
                     {/* Question Text with Live Preview */}
                     <div className="space-y-2">
-                      <label className="block text-xs font-bold text-slate-300">
-                        Question Text <span className="text-amber-400">*</span>
+                      <label className="block text-xs font-bold text-indigo-950">
+                        Question Text <span className="text-amber-600">*</span>
                       </label>
                       <textarea
                         rows={3}
                         value={singleQuestionText}
                         onChange={(e) => setSingleQuestionText(e.target.value)}
                         placeholder="Type question text here... (Math formulas like x^2 or equations supported)"
-                        className="w-full text-xs bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-white focus:border-indigo-500 focus:outline-none"
+                        className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl p-3.5 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
                         required
                       />
                       {singleQuestionText && (
-                        <div style={scaledTextStyle} className="p-3 bg-slate-950/80 rounded-xl border border-indigo-900/50 text-xs text-indigo-200">
-                          <span className="text-[10px] font-black text-indigo-400 uppercase tracking-wider block mb-1">Preview:</span>
+                        <div style={scaledTextStyle} className="p-3 bg-[#EEF2FF] rounded-xl border border-indigo-200/80 text-xs text-indigo-950">
+                          <span className="text-[10px] font-black text-indigo-700 uppercase tracking-wider block mb-1">Preview:</span>
                           <MathText text={singleQuestionText} />
                         </div>
                       )}
@@ -4437,17 +4441,17 @@ export default function AdminPanel({
                     {/* 4 Options */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       {(['A', 'B', 'C', 'D'] as const).map((opt) => (
-                        <div key={opt} className="space-y-1.5 bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
+                        <div key={opt} className="space-y-1.5 bg-[#EEF2FF]/85 p-3 rounded-2xl border border-indigo-200/80">
                           <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-black text-slate-300">Option {opt} *</label>
-                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 cursor-pointer">
+                            <label className="text-[11px] font-black text-indigo-950">Option {opt} *</label>
+                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer">
                               <input
                                 type="radio"
                                 name="correctOption"
                                 value={opt}
                                 checked={singleCorrectOption === opt}
                                 onChange={() => setSingleCorrectOption(opt)}
-                                className="accent-emerald-500 cursor-pointer"
+                                className="accent-emerald-600 cursor-pointer"
                               />
                               <span>Correct Answer</span>
                             </label>
@@ -4457,11 +4461,11 @@ export default function AdminPanel({
                             value={singleOptions[opt]}
                             onChange={(e) => setSingleOptions(prev => ({ ...prev, [opt]: e.target.value }))}
                             placeholder={`Enter Option ${opt}...`}
-                            className="w-full text-xs bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-white focus:border-indigo-500 focus:outline-none"
+                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
                             required
                           />
                           {singleOptions[opt] && (
-                            <div style={scaledTextStyle} className="text-[11px] text-slate-400 px-1 truncate">
+                            <div style={scaledTextStyle} className="text-[11px] text-indigo-900/75 px-1 truncate">
                               <MathText text={singleOptions[opt]} />
                             </div>
                           )}
@@ -4471,7 +4475,7 @@ export default function AdminPanel({
 
                     {/* Explanation */}
                     <div className="space-y-2">
-                      <label className="block text-xs font-bold text-slate-300">
+                      <label className="block text-xs font-bold text-indigo-950">
                         Explanation (Optional)
                       </label>
                       <textarea
@@ -4479,11 +4483,11 @@ export default function AdminPanel({
                         value={singleExplanation}
                         onChange={(e) => setSingleExplanation(e.target.value)}
                         placeholder="Detailed explanation or references for this question..."
-                        className="w-full text-xs bg-slate-950 border border-slate-800 rounded-2xl p-3 text-white focus:border-indigo-500 focus:outline-none"
+                        className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl p-3 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
                       />
                       {singleExplanation && (
-                        <div style={scaledTextStyle} className="p-2.5 bg-slate-950/80 rounded-xl border border-slate-800 text-xs text-slate-300">
-                          <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider block mb-0.5">Explanation Preview:</span>
+                        <div style={scaledTextStyle} className="p-2.5 bg-[#EEF2FF] rounded-xl border border-indigo-200/80 text-xs text-indigo-950">
+                          <span className="text-[10px] font-black text-indigo-700 uppercase tracking-wider block mb-0.5">Explanation Preview:</span>
                           <MathText text={singleExplanation} />
                         </div>
                       )}
@@ -4492,7 +4496,7 @@ export default function AdminPanel({
                     <div className="flex justify-end pt-2">
                       <button
                         type="submit"
-                        className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                        className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-black shadow-sm transition-all flex items-center gap-2 cursor-pointer"
                       >
                         <Save className="h-4 w-4" /> Save MCQ to Database
                       </button>
@@ -4503,10 +4507,10 @@ export default function AdminPanel({
 
               {/* Manage Uploaded Files & Batches Section */}
               {(state.importBatches || []).filter(b => b.appId === selectedAdminApp.id).length > 0 && (
-                <div className="space-y-3 bg-slate-900 p-5 rounded-3xl border border-slate-800">
+                <div className="space-y-3 bg-[#F5F4FF]/95 p-5 rounded-3xl border border-amber-200/85 shadow-sm">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-black text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                      <FileSpreadsheet className="h-4 w-4 text-indigo-400" />
+                    <h4 className="text-xs font-black text-indigo-950 uppercase tracking-wider flex items-center gap-2">
+                      <FileSpreadsheet className="h-4 w-4 text-indigo-600" />
                       <span>Uploaded Question Batches & Files</span>
                     </h4>
                   </div>
@@ -4532,20 +4536,20 @@ export default function AdminPanel({
                         const subjectsList = Object.values(subjectsInBatch);
 
                         return (
-                          <div key={batch.id} className="bg-slate-950 p-4 rounded-2xl border border-slate-800 shadow-xs flex flex-col justify-between gap-3">
+                          <div key={batch.id} className="bg-[#EEF2FF]/90 p-4 rounded-2xl border border-indigo-200/80 shadow-xs flex flex-col justify-between gap-3">
                             <div className="flex items-start justify-between">
                               <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 rounded-xl bg-indigo-950 text-indigo-400 border border-indigo-800 flex items-center justify-center shrink-0">
+                                <div className="h-10 w-10 rounded-xl bg-[#E5EAFF] text-indigo-700 border border-indigo-200 flex items-center justify-center shrink-0">
                                   <FileSpreadsheet className="h-5 w-5" />
                                 </div>
                                 <div>
-                                  <h5 className="text-xs sm:text-sm font-black text-white line-clamp-1">{batch.fileName}</h5>
-                                  <p className="text-[10px] text-slate-400 font-bold">{batch.date} • {batch.count} MCQs</p>
+                                  <h5 className="text-xs sm:text-sm font-black text-indigo-950 line-clamp-1">{batch.fileName}</h5>
+                                  <p className="text-[10px] text-indigo-900/75 font-bold">{batch.date} • {batch.count} MCQs</p>
                                 </div>
                               </div>
                               <button 
                                 onClick={() => handleDeleteBatchQuestions(batch.id, batch.fileName)}
-                                className="p-2 text-rose-400 hover:text-rose-300 hover:bg-rose-950/60 rounded-xl transition-all cursor-pointer shrink-0"
+                                className="p-2 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-xl transition-all cursor-pointer shrink-0"
                                 title="Delete entire file and all its questions"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -4553,20 +4557,20 @@ export default function AdminPanel({
                             </div>
 
                             {subjectsList.length > 0 && (
-                              <div className="border-t border-slate-800/80 pt-2.5 space-y-1.5">
-                                <div className="text-[9px] font-black text-slate-400 uppercase tracking-wider">
+                              <div className="border-t border-indigo-200/70 pt-2.5 space-y-1.5">
+                                <div className="text-[9px] font-black text-indigo-900/70 uppercase tracking-wider">
                                   Delete Subject-wise:
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
                                   {subjectsList.map((sub) => (
                                     <div 
                                       key={sub.id} 
-                                      className="inline-flex items-center gap-1.5 px-2 py-1 bg-slate-900 border border-slate-800 hover:border-rose-800 rounded-lg text-[10px] font-bold text-slate-300 transition-all"
+                                      className="inline-flex items-center gap-1.5 px-2 py-1 bg-[#F4F6FF] border border-indigo-200/80 hover:border-rose-300 rounded-lg text-[10px] font-bold text-indigo-950 transition-all"
                                     >
                                       <span className="line-clamp-1 max-w-[120px]">{sub.name} ({sub.count})</span>
                                       <button
                                         onClick={() => handleDeleteBatchSubjectQuestions(batch.id, sub.id, sub.name)}
-                                        className="p-0.5 text-rose-400 hover:text-rose-300 rounded transition-colors cursor-pointer flex items-center justify-center"
+                                        className="p-0.5 text-rose-600 hover:text-rose-800 rounded transition-colors cursor-pointer flex items-center justify-center"
                                         title={`Delete ${sub.name} questions from this file`}
                                       >
                                         <X className="h-3 w-3 stroke-[3]" />
@@ -4584,33 +4588,33 @@ export default function AdminPanel({
               )}
 
               {/* Existing Questions and MCQ Deletion & Management */}
-              <div className="space-y-4 border-t border-slate-800 pt-6">
+              <div className="space-y-4 border-t border-amber-200/80 pt-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">
+                    <h4 className="text-xs font-black text-indigo-950 uppercase tracking-wider">
                       MCQ Management & Deletion ({filteredQuestions.length} Total MCQs)
                     </h4>
-                    <p className="text-[11px] text-slate-400 font-medium">
+                    <p className="text-[11px] text-indigo-900/75 font-medium">
                       Select a Subject and Topic to browse, edit, or delete questions.
                     </p>
                   </div>
                 </div>
 
                 {/* Subject & Topic Selectors for Deletion */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#F5F4FF]/95 p-4 rounded-2xl border border-amber-200/85 shadow-sm">
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-300 block">1. Select Subject</label>
+                    <label className="text-[11px] font-bold text-indigo-950 block">1. Select Subject</label>
                     <select
                       value={deleteFilterSubjectId}
                       onChange={(e) => {
                         setDeleteFilterSubjectId(e.target.value);
                         setDeleteFilterTopicId(''); // reset topic when subject changes
                       }}
-                      className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-indigo-500 font-bold min-h-[42px] cursor-pointer"
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl px-3 py-2.5 text-indigo-950 focus:outline-none focus:border-indigo-500 font-bold min-h-[42px] cursor-pointer"
                     >
                       <option value="">-- Choose Subject --</option>
                       {selectedAdminApp.syllabus.map((sub) => (
-                        <option key={sub.id} value={sub.id} className="bg-slate-900 text-white">
+                        <option key={sub.id} value={sub.id} className="bg-[#F5F4FF] text-indigo-950">
                           {sub.name} ({state.questions.filter(q => q.appId === selectedAdminApp.id && q.subjectId === sub.id).length} MCQs)
                         </option>
                       ))}
@@ -4618,16 +4622,16 @@ export default function AdminPanel({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-[11px] font-bold text-slate-300 block">2. Select Topic</label>
+                    <label className="text-[11px] font-bold text-indigo-950 block">2. Select Topic</label>
                     <select
                       value={deleteFilterTopicId}
                       onChange={(e) => setDeleteFilterTopicId(e.target.value)}
                       disabled={!deleteFilterSubjectId}
-                      className="w-full text-xs bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-indigo-500 font-bold disabled:opacity-50 min-h-[42px] cursor-pointer"
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl px-3 py-2.5 text-indigo-950 focus:outline-none focus:border-indigo-500 font-bold disabled:opacity-50 min-h-[42px] cursor-pointer"
                     >
                       <option value="">-- Choose Topic --</option>
                       {deleteTopicsList.map((topic) => (
-                        <option key={topic.id} value={topic.id} className="bg-slate-900 text-white">
+                        <option key={topic.id} value={topic.id} className="bg-[#F5F4FF] text-indigo-950">
                           [{topic.unitName}] {topic.name} ({state.questions.filter(q => q.appId === selectedAdminApp.id && q.subjectId === deleteFilterSubjectId && q.topicId === topic.id).length} MCQs)
                         </option>
                       ))}
@@ -4638,12 +4642,12 @@ export default function AdminPanel({
                 {/* MCQ display list & Bulk deletion option */}
                 {deleteFilterSubjectId && deleteFilterTopicId ? (
                   <div className="space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-indigo-950/40 border border-indigo-800/60 p-4 rounded-2xl">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-[#FFEAB8]/70 via-[#E2E8FF]/70 to-[#E8DBFF]/70 border border-amber-300/80 p-4 rounded-2xl">
                       <div>
-                        <h5 className="text-xs font-black text-indigo-200">
+                        <h5 className="text-xs font-black text-indigo-950">
                           Topic: {deleteTopicsList.find(t => t.id === deleteFilterTopicId)?.name || 'Selected Topic'}
                         </h5>
-                        <p className="text-[11px] text-slate-300 font-medium">
+                        <p className="text-[11px] text-indigo-900/75 font-medium">
                           Found {deleteFilteredQuestions.length} MCQs strictly scoped to this topic.
                         </p>
                       </div>
@@ -4656,7 +4660,7 @@ export default function AdminPanel({
                               handleDeleteTopicQuestions(deleteFilterSubjectId, deleteFilterTopicId, topicObj.name);
                             }
                           }}
-                          className="px-4 py-2.5 bg-rose-600/90 hover:bg-rose-600 text-white border border-rose-500 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm min-h-[42px]"
+                          className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm min-h-[42px]"
                         >
                           <Trash2 className="h-4 w-4" />
                           Delete All {deleteFilteredQuestions.length} MCQs in Topic
@@ -4666,32 +4670,32 @@ export default function AdminPanel({
 
                     <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
                       {deleteFilteredQuestions.map((q, idx) => (
-                        <div key={q.id} className="p-4 sm:p-5 bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-start justify-between gap-4 hover:border-slate-300 transition-all">
+                        <div key={q.id} className="p-4 sm:p-5 bg-[#F5F4FF]/95 text-indigo-950 rounded-2xl border border-amber-200/85 shadow-2xs flex flex-col sm:flex-row items-start justify-between gap-4 hover:border-indigo-300 transition-all">
                           <div className="space-y-1.5 flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-black text-slate-700">Q#{idx + 1}</span>
+                              <span className="px-2 py-0.5 rounded bg-[#E5EAFF] text-[10px] font-black text-indigo-900">Q#{idx + 1}</span>
                               {q.subtopic ? (
-                                <span className="px-2 py-0.5 rounded bg-indigo-50 text-[10px] font-bold text-indigo-700">Subtopic: {q.subtopic}</span>
+                                <span className="px-2 py-0.5 rounded bg-[#FFF3D8] text-[10px] font-bold text-amber-900 border border-amber-200">Subtopic: {q.subtopic}</span>
                               ) : null}
                             </div>
-                            <div style={scaledTextStyle} className="text-xs sm:text-sm font-bold text-slate-900 leading-relaxed break-words">
+                            <div style={scaledTextStyle} className="text-xs sm:text-sm font-bold text-indigo-950 leading-relaxed break-words">
                               <MathText text={q.questionText} />
                             </div>
                             {q.options && (
-                              <div style={scaledTextStyle} className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-2 text-[11px] text-slate-700 font-medium">
+                              <div style={scaledTextStyle} className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-2 text-[11px] text-indigo-950 font-medium">
                                 {Object.entries(q.options).map(([key, val]) => (
-                                  <div key={key} className={q.correctOption === key ? "text-emerald-700 font-extrabold bg-emerald-50/60 px-2 py-1 rounded-lg border border-emerald-200/60" : "px-2 py-1"}>
+                                  <div key={key} className={q.correctOption === key ? "text-emerald-800 font-extrabold bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200" : "px-2 py-1 bg-[#EEF2FF]/70 rounded-lg"}>
                                     <span className="uppercase font-bold">{key}.</span> <MathText text={val} />
                                   </div>
                                 ))}
                               </div>
                             )}
-                            <div className="text-[11px] bg-emerald-100/70 text-emerald-900 px-2.5 py-1 rounded-lg font-bold inline-block mt-2">
+                            <div className="text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-bold inline-block mt-2">
                               Correct Answer: {q.correctOption}
                             </div>
                             {q.explanation && (
-                              <div style={scaledTextStyle} className="text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200 mt-2">
-                                <span className="font-bold text-slate-800 block mb-0.5">Explanation:</span>
+                              <div style={scaledTextStyle} className="text-[11px] text-indigo-900/80 bg-[#EEF2FF]/85 p-2.5 rounded-xl border border-indigo-200/80 mt-2">
+                                <span className="font-bold text-indigo-950 block mb-0.5">Explanation:</span>
                                 <MathText text={q.explanation} />
                               </div>
                             )}
@@ -4700,7 +4704,7 @@ export default function AdminPanel({
                             <button
                               type="button"
                               onClick={() => handleStartEditQuestion(q)}
-                              className="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer min-h-[40px]"
+                              className="px-3 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer min-h-[40px]"
                               title="Edit this Question"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
@@ -4709,7 +4713,7 @@ export default function AdminPanel({
                             <button
                               type="button"
                               onClick={() => handleDeleteQuestion(q.id)}
-                              className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer min-h-[40px]"
+                              className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer min-h-[40px]"
                               title="Delete this Question"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -4719,16 +4723,16 @@ export default function AdminPanel({
                         </div>
                       ))}
                       {deleteFilteredQuestions.length === 0 && (
-                        <div className="text-center py-10 bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl text-slate-400 text-xs font-medium">
+                        <div className="text-center py-10 bg-[#F5F4FF]/70 border border-dashed border-amber-300/80 rounded-2xl text-indigo-900/75 text-xs font-medium">
                           No questions exist for the selected topic yet. You can upload questions using the form above.
                         </div>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center py-12 bg-slate-900/40 border border-dashed border-slate-800 rounded-3xl text-slate-400 text-xs font-medium space-y-2">
-                    <p className="font-bold text-slate-200">Select Subject & Topic Above</p>
-                    <p className="text-slate-400 max-w-md mx-auto">
+                  <div className="text-center py-12 bg-[#F5F4FF]/70 border border-dashed border-amber-300/80 rounded-3xl text-indigo-900/75 text-xs font-medium space-y-2">
+                    <p className="font-bold text-indigo-950">Select Subject & Topic Above</p>
+                    <p className="text-indigo-900/75 max-w-md mx-auto">
                       Please select a Subject first, and then choose a Topic to load, view, and manage/delete its MCQs.
                     </p>
                   </div>
@@ -4741,10 +4745,10 @@ export default function AdminPanel({
           {activeTab === 'syllabus' && (
             <div className="space-y-6">
               {/* Add Subject Box */}
-              <div className="bg-white text-slate-900 p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-2xl border border-amber-200/85 shadow-sm space-y-4">
+                <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
                   <FolderPlus className="h-4 w-4 text-indigo-600" />
-                  Create New Subject for <span className="text-indigo-600">{selectedAdminApp.name}</span>
+                  Create New Subject for <span className="text-indigo-700">{selectedAdminApp.name}</span>
                 </h3>
                 <form onSubmit={handleAddSubject} className="space-y-3">
                   <div className="flex flex-col sm:flex-row gap-3">
@@ -4753,12 +4757,12 @@ export default function AdminPanel({
                       value={newSubjectName}
                       onChange={(e) => setNewSubjectName(e.target.value)}
                       placeholder="e.g. Indian Polity & Constitution"
-                      className="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                      className="flex-1 text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
                     />
                     <select
                       value={newSubjectCategory}
                       onChange={(e) => setNewSubjectCategory(e.target.value as any)}
-                      className="text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                      className="text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-bold text-indigo-950 focus:outline-none focus:border-indigo-500"
                     >
                       <option value="prelims">🎯 Prelims Only</option>
                       <option value="mains">📖 Mains Only</option>
@@ -4766,42 +4770,83 @@ export default function AdminPanel({
                     </select>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-3">
-                    <input
-                      type="text"
-                      value={newSubjectImageUrl}
-                      onChange={(e) => setNewSubjectImageUrl(e.target.value)}
-                      placeholder="Image URL (Unsplash/Premium)"
-                      className="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
-                    />
+                    <div className="flex-1 flex gap-2">
+                      <input
+                        type="text"
+                        value={newSubjectImageUrl}
+                        onChange={(e) => setNewSubjectImageUrl(e.target.value)}
+                        placeholder="Image URL or upload from device"
+                        className="flex-1 text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
+                      />
+                      <input
+                        type="file"
+                        ref={subjectImageInputRef}
+                        accept="image/*"
+                        className="hidden"
+                        onClick={(e) => { (e.target as HTMLInputElement).value = ''; }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleSyllabusLocalImageUpload(file, 'subject');
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={syllabusImageUploading === 'subject'}
+                        onClick={() => subjectImageInputRef.current?.click()}
+                        className="px-3.5 py-2.5 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                        title="Upload subject image from local storage"
+                      >
+                        {syllabusImageUploading === 'subject' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                        <span>Upload</span>
+                      </button>
+                    </div>
                     <input
                       type="text"
                       value={newSubjectColor}
                       onChange={(e) => setNewSubjectColor(e.target.value)}
                       placeholder="Tailwind Gradient (e.g. from-orange-500 to-amber-600)"
-                      className="flex-1 text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                      className="flex-1 text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
                     />
-                    <button type="submit" className="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer min-h-[44px]">
+                    <button type="submit" className="px-5 py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer min-h-[44px]">
                       <Plus className="h-4 w-4" /> Add Subject
                     </button>
                   </div>
+                  {newSubjectImageUrl && (
+                    <div className="flex items-center gap-2.5 pt-1">
+                      <img
+                        src={newSubjectImageUrl}
+                        alt="Subject preview"
+                        className="h-11 w-16 object-cover rounded-lg border border-amber-300/80"
+                        referrerPolicy="no-referrer"
+                      />
+                      <span className="text-[11px] font-bold text-indigo-900/80 truncate max-w-xs">Subject thumbnail ready</span>
+                      <button
+                        type="button"
+                        onClick={() => setNewSubjectImageUrl('')}
+                        className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
                 </form>
               </div>
 
               {/* Bulk Upload Syllabus (JSON / Excel / CSV) */}
-              <div className="bg-slate-900 text-white p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
+              <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-3xl border border-amber-200/85 shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-indigo-200/70 pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center font-bold shrink-0">
+                    <div className="h-10 w-10 rounded-2xl bg-[#FFF3D8] text-amber-700 border border-amber-300/80 flex items-center justify-center font-bold shrink-0">
                       <Layers className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
+                      <h4 className="text-sm sm:text-base font-black text-indigo-950 flex items-center gap-2">
                         <span>Bulk Import Syllabus Structure</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-black bg-indigo-950 text-indigo-300 border border-indigo-800">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-black bg-[#E5EAFF] text-indigo-800 border border-indigo-200">
                           JSON / Excel / CSV
                         </span>
                       </h4>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-indigo-900/75">
                         Upload multi-tier Subjects, Units, Topics & Subtopics with instant schema validation and error reporting.
                       </p>
                     </div>
@@ -4810,7 +4855,7 @@ export default function AdminPanel({
                   <button
                     type="button"
                     onClick={() => setIsSyllabusUploadExpanded(prev => !prev)}
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#ECEBFF] hover:bg-[#E1DFFF] text-xs font-bold text-indigo-950 border border-indigo-200/80 flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
                   >
                     {isSyllabusUploadExpanded ? (
                       <>
@@ -4849,10 +4894,10 @@ export default function AdminPanel({
                       }}
                       className={`p-5 rounded-2xl border-2 border-dashed transition-all cursor-pointer ${
                         isDraggingSyllabus
-                          ? 'border-indigo-400 bg-indigo-950/60 scale-[1.01]'
+                          ? 'border-indigo-500 bg-[#E5EAFF] scale-[1.01]'
                           : syllabusFileName
-                          ? 'border-emerald-600/70 bg-emerald-950/20'
-                          : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'
+                          ? 'border-emerald-400 bg-emerald-50/70'
+                          : 'border-indigo-300/80 bg-[#EEF2FF]/75 hover:border-indigo-400'
                       }`}
                     >
                       <input
@@ -4870,15 +4915,15 @@ export default function AdminPanel({
                       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
                           <div className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 ${
-                            syllabusFileName ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                            syllabusFileName ? 'bg-emerald-100 text-emerald-700 border border-emerald-300' : 'bg-[#FFF3D8] text-amber-700 border border-amber-300/80'
                           }`}>
                             {syllabusFileName ? <FileCheck className="h-5 w-5" /> : <UploadCloud className="h-5 w-5" />}
                           </div>
                           <div>
-                            <p className="text-xs sm:text-sm font-black text-white">
+                            <p className="text-xs sm:text-sm font-black text-indigo-950">
                               {syllabusFileName ? `Selected: ${syllabusFileName}` : 'Drop Syllabus File Here or Browse'}
                             </p>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-indigo-900/75 mt-0.5">
                               {syllabusFileSize ? `Size: ${syllabusFileSize}` : 'Supported: .json (nested array) or .xlsx / .csv (Subject, Unit, Topic, Subtopic)'}
                             </p>
                           </div>
@@ -4894,7 +4939,7 @@ export default function AdminPanel({
                                 syllabusFileInputRef.current.click();
                               }
                             }}
-                            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-all cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 transition-all cursor-pointer"
                           >
                             Browse Files
                           </button>
@@ -4908,7 +4953,7 @@ export default function AdminPanel({
                                 setSyllabusInputText('');
                                 if (syllabusFileInputRef.current) syllabusFileInputRef.current.value = '';
                               }}
-                              className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all cursor-pointer"
+                              className="px-3 py-2 rounded-xl text-xs font-bold bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 transition-all cursor-pointer"
                             >
                               Clear
                             </button>
@@ -4920,11 +4965,11 @@ export default function AdminPanel({
                     {/* Textarea for JSON/Data preview or paste */}
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-300 flex items-center gap-2">
-                          <FileCode className="h-4 w-4 text-emerald-400" />
+                        <span className="font-bold text-indigo-950 flex items-center gap-2">
+                          <FileCode className="h-4 w-4 text-indigo-600" />
                           <span>Direct Paste / Syllabus Preview</span>
                         </span>
-                        <span className="text-[10px] text-slate-500 font-mono">
+                        <span className="text-[10px] text-indigo-900/65 font-mono">
                           {syllabusInputText ? `${syllabusInputText.length} characters ready` : 'Empty'}
                         </span>
                       </div>
@@ -4933,7 +4978,7 @@ export default function AdminPanel({
                         value={syllabusInputText}
                         onChange={(e) => setSyllabusInputText(e.target.value)}
                         placeholder={`Paste Syllabus JSON structure or CSV table text:\n[\n  {\n    "name": "Indian History",\n    "category": "prelims",\n    "units": [\n      { "name": "Ancient India", "topics": [{ "name": "Indus Valley", "subtopics": ["Harappa"] }] }\n    ]\n  }\n]`}
-                        className="w-full text-xs font-mono bg-slate-950 border border-slate-800 rounded-2xl p-3 text-emerald-300 focus:outline-none focus:border-indigo-500"
+                        className="w-full text-xs font-mono bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl p-3 text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
                       />
                     </div>
 
@@ -4942,7 +4987,7 @@ export default function AdminPanel({
                       <button
                         type="submit"
                         disabled={isUploadingSyllabus}
-                        className="px-5 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white transition-all flex items-center gap-2 cursor-pointer shadow-md"
+                        className="px-5 py-2.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 disabled:opacity-50 text-white border border-amber-500 transition-all flex items-center gap-2 cursor-pointer shadow-sm"
                       >
                         {isUploadingSyllabus ? (
                           <>
@@ -4963,16 +5008,16 @@ export default function AdminPanel({
 
               {/* Add Unit / Topic helper forms */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white text-slate-900 p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-                  <h4 className="text-xs font-black text-slate-900 flex items-center justify-between">
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-5 rounded-2xl border border-amber-200/85 shadow-sm space-y-3">
+                  <h4 className="text-xs font-black text-indigo-950 flex items-center justify-between">
                     <span>Add Unit to Subject</span>
-                    <span className="text-[10px] text-slate-500 font-normal">Optional image support</span>
+                    <span className="text-[10px] text-indigo-900/70 font-normal">Optional image support</span>
                   </h4>
                   <div className="space-y-2">
                     <select
                       value={targetSubjectId}
                       onChange={(e) => setTargetSubjectId(e.target.value)}
-                      className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold text-slate-800"
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-bold text-indigo-950"
                     >
                       {selectedAdminApp.syllabus.map(s => (
                         <option key={s.id} value={s.id}>{s.name}</option>
@@ -4983,25 +5028,55 @@ export default function AdminPanel({
                       value={newUnitName}
                       onChange={(e) => setNewUnitName(e.target.value)}
                       placeholder="e.g. Unit II: Central Government"
-                      className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
                     />
-                    <input
-                      type="text"
-                      value={newUnitImageUrl}
-                      onChange={(e) => setNewUnitImageUrl(e.target.value)}
-                      placeholder="Optional Unit Background Image URL (https://...)"
-                      className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
-                    />
-                    <button onClick={handleAddUnit} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold min-h-[42px] cursor-pointer">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newUnitImageUrl}
+                        onChange={(e) => setNewUnitImageUrl(e.target.value)}
+                        placeholder="Unit Image URL or upload from device"
+                        className="flex-1 text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
+                      />
+                      <input
+                        type="file"
+                        ref={unitImageInputRef}
+                        accept="image/*"
+                        className="hidden"
+                        onClick={(e) => { (e.target as HTMLInputElement).value = ''; }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleSyllabusLocalImageUpload(file, 'unit');
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={syllabusImageUploading === 'unit'}
+                        onClick={() => unitImageInputRef.current?.click()}
+                        className="px-3 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                        title="Upload unit image from local storage"
+                      >
+                        {syllabusImageUploading === 'unit' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                        <span>Upload</span>
+                      </button>
+                    </div>
+                    {newUnitImageUrl && (
+                      <div className="flex items-center gap-2">
+                        <img src={newUnitImageUrl} alt="Unit preview" className="h-10 w-14 object-cover rounded-lg border border-amber-300/80" referrerPolicy="no-referrer" />
+                        <span className="text-[10px] font-bold text-emerald-700">Unit image selected</span>
+                        <button type="button" onClick={() => setNewUnitImageUrl('')} className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Clear</button>
+                      </div>
+                    )}
+                    <button onClick={handleAddUnit} className="w-full py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-bold min-h-[42px] cursor-pointer shadow-sm">
                       Add Unit
                     </button>
                   </div>
                 </div>
 
-                <div className="bg-white text-slate-900 p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-                  <h4 className="text-xs font-black text-slate-900 flex items-center justify-between">
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-5 rounded-2xl border border-amber-200/85 shadow-sm space-y-3">
+                  <h4 className="text-xs font-black text-indigo-950 flex items-center justify-between">
                     <span>Add Topic to Unit</span>
-                    <span className="text-[10px] text-slate-500 font-normal">Optional image support</span>
+                    <span className="text-[10px] text-indigo-900/70 font-normal">Optional image support</span>
                   </h4>
                   <div className="space-y-2">
                     <select
@@ -5011,7 +5086,7 @@ export default function AdminPanel({
                         const sObj = selectedAdminApp.syllabus.find(s => s.id === e.target.value);
                         if (sObj && sObj.units[0]) setTargetUnitId(sObj.units[0].id);
                       }}
-                      className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold text-slate-800"
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-bold text-indigo-950"
                     >
                       {selectedAdminApp.syllabus.map(s => (
                         <option key={s.id} value={s.id}>{s.name}</option>
@@ -5020,7 +5095,7 @@ export default function AdminPanel({
                     <select
                       value={targetUnitId}
                       onChange={(e) => setTargetUnitId(e.target.value)}
-                      className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold text-slate-800"
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-bold text-indigo-950"
                     >
                       {selectedAdminApp.syllabus.find(s => s.id === targetSubjectId)?.units.map(u => (
                         <option key={u.id} value={u.id}>{u.name}</option>
@@ -5031,16 +5106,46 @@ export default function AdminPanel({
                       value={newTopicName}
                       onChange={(e) => setNewTopicName(e.target.value)}
                       placeholder="e.g. President & Prime Minister"
-                      className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
                     />
-                    <input
-                      type="text"
-                      value={newTopicImageUrl}
-                      onChange={(e) => setNewTopicImageUrl(e.target.value)}
-                      placeholder="Optional Topic Background Image URL (https://...)"
-                      className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
-                    />
-                    <button onClick={handleAddTopic} className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold min-h-[42px] cursor-pointer">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={newTopicImageUrl}
+                        onChange={(e) => setNewTopicImageUrl(e.target.value)}
+                        placeholder="Topic Image URL or upload from device"
+                        className="flex-1 text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
+                      />
+                      <input
+                        type="file"
+                        ref={topicImageInputRef}
+                        accept="image/*"
+                        className="hidden"
+                        onClick={(e) => { (e.target as HTMLInputElement).value = ''; }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleSyllabusLocalImageUpload(file, 'topic');
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={syllabusImageUploading === 'topic'}
+                        onClick={() => topicImageInputRef.current?.click()}
+                        className="px-3 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                        title="Upload topic image from local storage"
+                      >
+                        {syllabusImageUploading === 'topic' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                        <span>Upload</span>
+                      </button>
+                    </div>
+                    {newTopicImageUrl && (
+                      <div className="flex items-center gap-2">
+                        <img src={newTopicImageUrl} alt="Topic preview" className="h-10 w-14 object-cover rounded-lg border border-amber-300/80" referrerPolicy="no-referrer" />
+                        <span className="text-[10px] font-bold text-emerald-700">Topic image selected</span>
+                        <button type="button" onClick={() => setNewTopicImageUrl('')} className="text-[10px] font-bold text-rose-600 hover:underline cursor-pointer">Clear</button>
+                      </div>
+                    )}
+                    <button onClick={handleAddTopic} className="w-full py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-bold min-h-[42px] cursor-pointer shadow-sm">
                       Add Topic
                     </button>
                   </div>
@@ -5050,19 +5155,19 @@ export default function AdminPanel({
               {/* Complete Syllabus Tree Structure View & Delete/Modify */}
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">Current Syllabus Structure ({selectedAdminApp.name})</h4>
+                  <h4 className="text-xs font-black text-indigo-950 uppercase tracking-wider">Current Syllabus Structure ({selectedAdminApp.name})</h4>
                   {selectedAdminApp.syllabus.length > 0 && (
                     <div className="flex items-center gap-2">
                       <button
                         onClick={handleClearAutoTopics}
-                        className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#FFF3D8] hover:bg-[#FFEAB8] text-amber-900 border border-amber-300/80 rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                         title="Delete automatically created topics and subtopics"
                       >
                         🧹 Clear Auto Topics
                       </button>
                       <button
                         onClick={handleDeleteAllSubjects}
-                        className="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" /> Delete All Subjects
                       </button>
@@ -5072,25 +5177,25 @@ export default function AdminPanel({
                 
                 <div className="space-y-4">
                   {selectedAdminApp.syllabus.length === 0 && (
-                    <div className="bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center space-y-2">
+                    <div className="bg-[#F5F4FF]/80 border-2 border-dashed border-amber-300/80 rounded-2xl p-8 text-center space-y-2">
                       <div className="text-3xl">📚</div>
-                      <h4 className="text-sm font-bold text-slate-800">No Subjects Configured for {selectedAdminApp.name}</h4>
-                      <p className="text-xs text-slate-500 max-w-md mx-auto">
+                      <h4 className="text-sm font-bold text-indigo-950">No Subjects Configured for {selectedAdminApp.name}</h4>
+                      <p className="text-xs text-indigo-900/75 max-w-md mx-auto">
                         Use the "Add New Subject" form above to start building the syllabus units for this app. You can also import syllabus JSON data below.
                       </p>
                     </div>
                   )}
 
                   {selectedAdminApp.syllabus.map((subj) => (
-                    <div key={subj.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                    <div key={subj.id} className="bg-[#F5F4FF]/95 rounded-2xl border border-amber-200/85 p-5 shadow-sm space-y-4">
                       {/* Subject Header */}
-                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <div className="flex items-center justify-between border-b border-indigo-200/70 pb-3">
                         <div className="flex items-center gap-2">
-                          <span className="p-2 rounded-xl bg-indigo-50 text-indigo-600 font-bold">📚</span>
-                          <h3 className="text-sm font-black text-slate-900">{subj.name}</h3>
+                          <span className="p-2 rounded-xl bg-[#E5EAFF] text-indigo-700 font-bold">📚</span>
+                          <h3 className="text-sm font-black text-indigo-950">{subj.name}</h3>
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
-                            subj.category === 'mains' ? 'bg-blue-100 text-blue-700' :
-                            subj.category === 'both' ? 'bg-purple-100 text-purple-700' :
+                            subj.category === 'mains' ? 'bg-blue-100 text-blue-800' :
+                            subj.category === 'both' ? 'bg-purple-100 text-purple-800' :
                             'bg-amber-100 text-amber-800'
                           }`}>
                             {subj.category === 'mains' ? '📖 Mains' : subj.category === 'both' ? '⭐ Both' : '🎯 Prelims'}
@@ -5103,62 +5208,62 @@ export default function AdminPanel({
                               <span>Image Set</span>
                             </div>
                           )}
-                          <button onClick={() => handleUpdateSubject(subj.id, subj.name, subj.imageUrl, subj.color)} className="px-2.5 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-xs font-bold flex items-center gap-1">
+                          <button onClick={() => handleUpdateSubject(subj.id, subj.name, subj.imageUrl, subj.color)} className="px-2.5 py-1 bg-[#ECEBFF] text-indigo-900 hover:bg-[#E1DFFF] border border-indigo-200/80 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer">
                             <Edit2 className="w-3 h-3" /> Edit Subject
                           </button>
-                          <button onClick={() => handleDeleteSubject(subj.id, subj.name)} className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg text-xs font-bold flex items-center gap-1">
+                          <button onClick={() => handleDeleteSubject(subj.id, subj.name)} className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer">
                             <Trash2 className="h-3.5 w-3.5" /> Delete
                           </button>
                         </div>
                       </div>
 
                       {/* Units */}
-                      <div className="space-y-3 pl-4 border-l-2 border-indigo-100">
+                      <div className="space-y-3 pl-4 border-l-2 border-indigo-200">
                         {subj.units.map((unit) => (
-                          <div key={unit.id} className="bg-slate-50 rounded-xl p-4 space-y-3 border border-slate-200/60">
+                          <div key={unit.id} className="bg-[#EEF2FF]/85 rounded-xl p-4 space-y-3 border border-indigo-200/80">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
-                                <h4 className="text-xs font-extrabold text-slate-800">📌 {unit.name}</h4>
+                                <h4 className="text-xs font-extrabold text-indigo-950">📌 {unit.name}</h4>
                                 {unit.imageUrl && (
-                                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-bold">
+                                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9px] font-bold">
                                     <img src={unit.imageUrl} alt="" className="h-3.5 w-3.5 rounded object-cover" referrerPolicy="no-referrer" />
                                     <span>Image</span>
                                   </div>
                                 )}
                               </div>
                               <div className="flex items-center gap-2">
-                                <button onClick={() => handleUpdateUnit(subj.id, unit.id, unit.name, unit.imageUrl)} className="px-2 py-1 bg-slate-200 text-slate-800 hover:bg-slate-300 rounded-lg text-[11px] font-bold flex items-center gap-1">
+                                <button onClick={() => handleUpdateUnit(subj.id, unit.id, unit.name, unit.imageUrl)} className="px-2 py-1 bg-[#E5EAFF] text-indigo-950 hover:bg-[#D8E0FF] border border-indigo-200/80 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer">
                                   <Edit2 className="w-3 h-3" /> Edit Unit & Image
                                 </button>
-                                <button onClick={() => handleDeleteUnit(subj.id, unit.id, unit.name)} className="text-rose-500 hover:text-rose-700 text-[11px] font-bold">
+                                <button onClick={() => handleDeleteUnit(subj.id, unit.id, unit.name)} className="text-rose-600 hover:text-rose-800 text-[11px] font-bold cursor-pointer">
                                   Delete
                                 </button>
                               </div>
                             </div>
 
                             {/* Topics */}
-                            <div className="space-y-2 pl-4 border-l-2 border-slate-200">
+                            <div className="space-y-2 pl-4 border-l-2 border-indigo-200">
                               {unit.topics.length === 0 && (
-                                <div className="p-3.5 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-slate-500 text-xs flex items-center justify-between">
+                                <div className="p-3.5 bg-[#F4F6FF] rounded-xl border border-dashed border-indigo-200 text-indigo-900/75 text-xs flex items-center justify-between">
                                   <span>No topics yet. Add your topics manually above.</span>
                                   <button
                                     onClick={() => {
                                       setTargetSubjectId(subj.id);
                                       setTargetUnitId(unit.id);
                                     }}
-                                    className="text-indigo-600 font-bold hover:underline cursor-pointer"
+                                    className="text-indigo-700 font-bold hover:underline cursor-pointer"
                                   >
                                     + Add Topic Here
                                   </button>
                                 </div>
                               )}
                               {unit.topics.map((topic) => (
-                                <div key={topic.id} className="bg-white rounded-lg p-3 space-y-2 border border-slate-200 shadow-2xs">
+                                <div key={topic.id} className="bg-[#F4F6FF] rounded-lg p-3 space-y-2 border border-indigo-200/80 shadow-2xs">
                                   <div className="flex items-center justify-between gap-2 flex-wrap">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="text-xs font-bold text-slate-900">🔹 {topic.name}</span>
+                                      <span className="text-xs font-bold text-indigo-950">🔹 {topic.name}</span>
                                       {(topic.hasTheory || topic.theoryContent) && (
-                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-300">
+                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-[#FFF3D8] text-amber-800 border border-amber-300">
                                           📖 Theory
                                         </span>
                                       )}
@@ -5183,16 +5288,16 @@ export default function AdminPanel({
                                           subjectId: subj.id,
                                           unitId: unit.id
                                         })}
-                                        className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer transition-all shadow-2xs"
+                                        className="px-2.5 py-1 bg-[#FFF3D8] hover:bg-[#FFEAB8] text-amber-900 border border-amber-300 rounded-lg text-[10px] font-black flex items-center gap-1 cursor-pointer transition-all shadow-2xs"
                                         title="Manage Theory Content, Structured Tables & Practice Options"
                                       >
                                         <BookOpen className="w-3 h-3 text-amber-600" />
                                         <span>{topic.hasTheory || topic.theoryContent ? '📖 Edit Theory Notes' : '➕ Add Theory'}</span>
                                       </button>
-                                      <button onClick={() => handleUpdateTopic(subj.id, unit.id, topic.id, topic.name, topic.imageUrl)} className="px-2 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer">
+                                      <button onClick={() => handleUpdateTopic(subj.id, unit.id, topic.id, topic.name, topic.imageUrl)} className="px-2 py-1 bg-[#ECEBFF] text-indigo-900 hover:bg-[#E1DFFF] rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer">
                                         <Edit2 className="w-2.5 h-2.5" /> Edit
                                       </button>
-                                      <button onClick={() => handleDeleteTopic(subj.id, unit.id, topic.id, topic.name)} className="text-rose-500 text-[10px] font-bold hover:underline cursor-pointer">
+                                      <button onClick={() => handleDeleteTopic(subj.id, unit.id, topic.id, topic.name)} className="text-rose-600 text-[10px] font-bold hover:underline cursor-pointer">
                                         Delete
                                       </button>
                                     </div>
@@ -5221,21 +5326,21 @@ export default function AdminPanel({
 
             return (
               <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <div className="bg-white text-slate-900 p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-3xl border border-amber-200/85 shadow-sm space-y-6">
+                  <div className="flex items-center justify-between border-b border-indigo-200/70 pb-4">
                     <div className="flex items-center gap-3">
-                      <div className="p-3 bg-indigo-50 rounded-2xl">
-                        <Tag className="w-6 h-6 text-indigo-600" />
+                      <div className="p-3 bg-[#FFF3D8] border border-amber-300/80 rounded-2xl">
+                        <Tag className="w-6 h-6 text-amber-700" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-black text-slate-900">Coupon Generator</h3>
-                        <p className="text-xs text-slate-500 font-medium">Create discount codes with smart targeting and usage limits.</p>
+                        <h3 className="text-lg font-black text-indigo-950">Coupon Generator</h3>
+                        <p className="text-xs text-indigo-900/75 font-medium">Create discount codes with smart targeting and usage limits.</p>
                       </div>
                     </div>
                     {editingCoupon && (
                       <button 
                         onClick={() => { setEditingCoupon(null); setCouponCode(''); setCouponValue(0); }}
-                        className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer"
+                        className="px-4 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer"
                       >
                         <X className="w-4 h-4" /> Cancel Edit
                       </button>
@@ -5247,64 +5352,64 @@ export default function AdminPanel({
                       <div className="space-y-4">
                         <div className="grid grid-cols-2 gap-4">
                           <div className="col-span-2 sm:col-span-1">
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Coupon Code *</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Coupon Code *</label>
                             <input 
                               type="text" 
                               value={couponCode} 
                               onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                               placeholder="e.g. WELCOME50"
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                               required
                             />
                           </div>
                           <div className="col-span-2 sm:col-span-1">
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Discount Type</label>
-                            <select value={couponType} onChange={(e) => setCouponType(e.target.value as any)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer">
-                              <option value="percentage" className="text-slate-900 bg-white">Percentage (%)</option>
-                              <option value="fixed" className="text-slate-900 bg-white">Fixed Amount (₹)</option>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Discount Type</label>
+                            <select value={couponType} onChange={(e) => setCouponType(e.target.value as any)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none cursor-pointer">
+                              <option value="percentage" className="text-indigo-950 bg-[#F5F4FF]">Percentage (%)</option>
+                              <option value="fixed" className="text-indigo-950 bg-[#F5F4FF]">Fixed Amount (₹)</option>
                             </select>
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Discount Value *</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Discount Value *</label>
                             <input 
                               type="number" 
                               value={couponValue} 
                               onChange={(e) => setCouponValue(Number(e.target.value))}
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                               required
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Min Purchase (₹)</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Min Purchase (₹)</label>
                             <input 
                               type="number" 
                               value={couponMinPurchase} 
                               onChange={(e) => setCouponMinPurchase(Number(e.target.value))}
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                             />
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Total Limit</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Total Limit</label>
                             <input 
                               type="number" 
                               value={couponMaxRedemptions} 
                               onChange={(e) => setCouponMaxRedemptions(Number(e.target.value))}
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Per User Limit</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Per User Limit</label>
                             <input 
                               type="number" 
                               value={couponPerUserLimit} 
                               onChange={(e) => setCouponPerUserLimit(Number(e.target.value))}
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                             />
                           </div>
                         </div>
@@ -5321,21 +5426,21 @@ export default function AdminPanel({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-100 pt-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-indigo-200/70 pt-6">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Start Date</label>
-                        <input type="datetime-local" value={couponStartDate} onChange={(e) => setCouponStartDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+                        <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Start Date</label>
+                        <input type="datetime-local" value={couponStartDate} onChange={(e) => setCouponStartDate(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none" />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Expiry Date</label>
-                        <input type="datetime-local" value={couponEndDate} onChange={(e) => setCouponEndDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+                        <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Expiry Date</label>
+                        <input type="datetime-local" value={couponEndDate} onChange={(e) => setCouponEndDate(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none" />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Status</label>
-                        <select value={couponStatus} onChange={(e) => setCouponStatus(e.target.value as any)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer">
-                          <option value="active" className="text-slate-900 bg-white">Active</option>
-                          <option value="scheduled" className="text-slate-900 bg-white">Scheduled</option>
-                          <option value="disabled" className="text-slate-900 bg-white">Disabled</option>
+                        <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Status</label>
+                        <select value={couponStatus} onChange={(e) => setCouponStatus(e.target.value as any)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none cursor-pointer">
+                          <option value="active" className="text-indigo-950 bg-[#F5F4FF]">Active</option>
+                          <option value="scheduled" className="text-indigo-950 bg-[#F5F4FF]">Scheduled</option>
+                          <option value="disabled" className="text-indigo-950 bg-[#F5F4FF]">Disabled</option>
                         </select>
                       </div>
                     </div>
@@ -5343,7 +5448,7 @@ export default function AdminPanel({
                     <div className="flex justify-end pt-4">
                       <button 
                         type="submit"
-                        className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 cursor-pointer"
+                        className="px-8 py-3.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-2xl text-sm font-black shadow-md transition-all flex items-center gap-2 cursor-pointer"
                       >
                         <Save className="w-4 h-4" /> {editingCoupon ? 'Update Coupon' : 'Create Coupon Code'}
                       </button>
@@ -5353,22 +5458,22 @@ export default function AdminPanel({
 
                 <div className="space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h4 className="text-xs font-black text-slate-200 uppercase tracking-widest">Active Coupons ({filteredCoupons.length})</h4>
+                    <h4 className="text-xs font-black text-indigo-950 uppercase tracking-widest">Active Coupons ({filteredCoupons.length})</h4>
                     <div className="flex items-center gap-3 flex-1 max-w-sm">
                       <div className="relative w-full">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-400 pointer-events-none" />
                         <input 
                           type="text" 
                           placeholder="Search coupon code or discount..." 
                           value={couponSearch} 
                           onChange={(e) => setCouponSearch(e.target.value)} 
-                          className="w-full pl-10 pr-4 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 shadow-2xs" 
+                          className="w-full pl-10 pr-4 py-2 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500 shadow-2xs" 
                         />
                       </div>
                       {state.coupons.length > 0 && (
                         <button 
                           onClick={handleBulkDisableCoupons}
-                          className="px-3 py-2 bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 rounded-xl text-[10px] font-black uppercase tracking-widest border border-amber-600/30 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
+                          className="px-3 py-2 bg-[#FFF3D8] hover:bg-[#FFEAB8] text-amber-800 rounded-xl text-[10px] font-black uppercase tracking-widest border border-amber-300/80 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
                         >
                           <Zap className="w-3 h-3" /> Disable All
                         </button>
@@ -5378,26 +5483,26 @@ export default function AdminPanel({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {filteredCoupons.map(coupon => (
-                      <div key={coupon.id} className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-4 shadow-sm group">
+                      <div key={coupon.id} className="bg-[#F5F4FF]/95 border border-amber-200/85 p-5 rounded-3xl space-y-4 shadow-sm group">
                         <div className="flex items-center justify-between">
-                          <div className="px-3 py-1 bg-emerald-500/10 text-emerald-400 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-500/20">
+                          <div className="px-3 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200">
                             {coupon.type === 'percentage' ? `${coupon.discountValue}% OFF` : `₹${coupon.discountValue} OFF`}
                           </div>
                           <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
-                            coupon.status === 'active' ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-white'
+                            coupon.status === 'active' ? 'bg-emerald-600 text-white' : 'bg-[#ECEBFF] text-indigo-900 border border-indigo-200'
                           }`}>{coupon.status}</span>
                         </div>
                         <div>
-                          <h4 className="text-lg font-black text-white group-hover:text-indigo-400 transition-colors">{coupon.code}</h4>
-                          <p className="text-xs text-slate-300 font-bold uppercase tracking-tight mt-1">Valid until: {new Date(coupon.expiryDate).toLocaleDateString()}</p>
+                          <h4 className="text-lg font-black text-indigo-950 group-hover:text-indigo-700 transition-colors">{coupon.code}</h4>
+                          <p className="text-xs text-indigo-900/75 font-bold uppercase tracking-tight mt-1">Valid until: {new Date(coupon.expiryDate).toLocaleDateString()}</p>
                         </div>
-                        <div className="pt-3 border-t border-slate-800 space-y-2">
+                        <div className="pt-3 border-t border-indigo-200/70 space-y-2">
                           <div className="flex justify-between text-[10px] font-bold">
-                            <span className="text-slate-400">REDEMPTIONS</span>
-                            <span className="text-slate-200">{coupon.redemptionCount} / {coupon.maxTotalRedemptions}</span>
+                            <span className="text-indigo-900/70">REDEMPTIONS</span>
+                            <span className="text-indigo-950">{coupon.redemptionCount} / {coupon.maxTotalRedemptions}</span>
                           </div>
-                          <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
-                            <div className="h-full bg-indigo-500 rounded-full" style={{ width: `${(coupon.redemptionCount / coupon.maxTotalRedemptions) * 100}%` }} />
+                          <div className="h-1.5 bg-[#E5EAFF] rounded-full overflow-hidden">
+                            <div className="h-full bg-gradient-to-r from-amber-500 to-indigo-600 rounded-full" style={{ width: `${(coupon.redemptionCount / coupon.maxTotalRedemptions) * 100}%` }} />
                           </div>
                         </div>
                         <div className="flex items-center gap-2 pt-1">
@@ -5409,18 +5514,18 @@ export default function AdminPanel({
                               setCouponType(coupon.type);
                               setSelectedTargetAppIds(coupon.appIds);
                             }}
-                            className="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-black rounded-xl transition-all cursor-pointer"
+                            className="flex-1 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 text-[10px] font-black rounded-xl transition-all cursor-pointer"
                           >
                             EDIT
                           </button>
-                          <button onClick={() => handleDeleteCoupon(coupon.id, coupon.code)} className="p-2 bg-rose-900/20 hover:bg-rose-900/40 text-rose-400 rounded-xl transition-all cursor-pointer">
+                          <button onClick={() => handleDeleteCoupon(coupon.id, coupon.code)} className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl transition-all cursor-pointer">
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
                     ))}
                     {filteredCoupons.length === 0 && (
-                      <div className="col-span-full p-12 text-center text-slate-400 text-xs italic bg-slate-900/30 rounded-3xl border border-dashed border-slate-800 font-bold">
+                      <div className="col-span-full p-12 text-center text-indigo-900/75 text-xs italic bg-[#F5F4FF]/70 rounded-3xl border border-dashed border-amber-300/80 font-bold">
                         {couponSearch ? 'No coupons matched your search.' : 'No coupon codes found.'}
                       </div>
                     )}
@@ -5438,39 +5543,39 @@ export default function AdminPanel({
           {/* TAB 4: SUBSCRIPTION MANAGEMENT */}
           {activeTab === 'subscriptions' && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-gradient-to-r from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] border border-amber-300/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
                     <Wallet className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white">Payment Gateways (Razorpay · Cashfree · Google Play)</h4>
-                    <p className="text-xs text-slate-400">Enable or disable payment options for all apps, selective apps, or a single app.</p>
+                    <h4 className="text-sm font-bold text-indigo-950">Payment Gateways (Razorpay · Cashfree · Google Play)</h4>
+                    <p className="text-xs text-indigo-900/75">Enable or disable payment options for all apps, selective apps, or a single app.</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('payment-gateways')}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 text-xs font-bold transition-all cursor-pointer shrink-0 whitespace-nowrap shadow-sm"
                 >
                   Manage Payment Gateways
                 </button>
               </div>
-              <div className="bg-white text-slate-900 p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-3xl border border-amber-200/85 shadow-sm space-y-6">
+                <div className="flex items-center justify-between border-b border-indigo-200/70 pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 bg-indigo-50 rounded-2xl">
-                      <CreditCard className="w-6 h-6 text-indigo-600" />
+                    <div className="p-3 bg-[#FFF3D8] border border-amber-300/80 rounded-2xl">
+                      <CreditCard className="w-6 h-6 text-amber-700" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-black text-slate-900">Subscription Plans</h3>
-                      <p className="text-xs text-slate-500 font-medium">Configure independent pricing and benefits for each app.</p>
+                      <h3 className="text-lg font-black text-indigo-950">Subscription Plans</h3>
+                      <p className="text-xs text-indigo-900/75 font-medium">Configure independent pricing and benefits for each app.</p>
                     </div>
                   </div>
                   {editingSub && (
                     <button 
                       onClick={handleCancelEditSub}
-                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-black flex items-center gap-2"
+                      className="px-4 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer"
                     >
                       <X className="w-4 h-4" /> Cancel Edit
                     </button>
@@ -5481,21 +5586,21 @@ export default function AdminPanel({
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Plan Name *</label>
+                        <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Plan Name *</label>
                         <input 
                           type="text" 
                           value={planName} 
                           onChange={(e) => setPlanName(e.target.value)}
                           placeholder="e.g. 1 Year Complete Pass"
-                          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none"
+                          className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-sm font-bold text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 outline-none"
                           required
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Billing Cycle</label>
-                          <select value={subBillingCycle} onChange={(e) => setSubBillingCycle(e.target.value as any)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                          <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Billing Cycle</label>
+                          <select value={subBillingCycle} onChange={(e) => setSubBillingCycle(e.target.value as any)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none">
                             <option value="monthly">Monthly</option>
                             <option value="quarterly">Quarterly</option>
                             <option value="half-yearly">Half Yearly</option>
@@ -5505,60 +5610,60 @@ export default function AdminPanel({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Duration (Days)</label>
+                          <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Duration (Days)</label>
                           <input 
                             type="number" 
                             value={subDurationDays} 
                             onChange={(e) => setSubDurationDays(Number(e.target.value))}
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
+                            className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none"
                           />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Price ({planSymbol}) *</label>
+                          <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Price ({planSymbol}) *</label>
                           <input 
                             type="number" 
                             value={planPrice} 
                             onChange={(e) => setPlanPrice(Number(e.target.value))}
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
+                            className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none"
                             required
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Trial Period (Days)</label>
+                          <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Trial Period (Days)</label>
                           <input 
                             type="number" 
                             value={subTrialDays} 
                             onChange={(e) => setSubTrialDays(Number(e.target.value))}
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none"
+                            className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none"
                           />
                         </div>
                       </div>
                     </div>
 
                     <div className="space-y-4">
-                      <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Plan Features</label>
+                      <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Plan Features</label>
                       <div className="flex gap-2">
                         <input 
                           type="text" 
                           value={newFeature} 
                           onChange={(e) => setNewFeature(e.target.value)}
                           placeholder="e.g. 500+ Video Lessons"
-                          className="flex-1 p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
+                          className="flex-1 p-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-medium text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 outline-none"
                         />
                         <button 
                           type="button" 
                           onClick={() => { if(newFeature) { setSubFeatures([...subFeatures, newFeature]); setNewFeature(''); } }}
-                          className="px-4 bg-indigo-600 text-white rounded-xl text-xs font-black"
+                          className="px-4 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-xl text-xs font-black cursor-pointer"
                         >
                           ADD
                         </button>
                       </div>
                       <div className="flex flex-wrap gap-2 pt-2">
                         {subFeatures.map((f, i) => (
-                          <span key={i} className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full text-[10px] font-bold flex items-center gap-2">
+                          <span key={i} className="px-3 py-1 bg-[#E5EAFF] text-indigo-900 border border-indigo-200 rounded-full text-[10px] font-bold flex items-center gap-2">
                             {f}
                             <X className="w-3 h-3 cursor-pointer" onClick={() => setSubFeatures(subFeatures.filter((_, idx) => idx !== i))} />
                           </span>
@@ -5567,24 +5672,24 @@ export default function AdminPanel({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-100 pt-6">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-indigo-200/70 pt-6">
                     <div>
-                      <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Activation Date</label>
-                      <input type="datetime-local" value={subStartDate} onChange={(e) => setSubStartDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none" />
+                      <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Activation Date</label>
+                      <input type="datetime-local" value={subStartDate} onChange={(e) => setSubStartDate(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none" />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Target App</label>
+                      <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Target App</label>
                       <select 
                         value={selectedAppId} 
                         onChange={(e) => setSelectedAppId(e.target.value)}
-                        className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none cursor-pointer"
+                        className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none cursor-pointer"
                       >
                         {state.apps.map(app => <option key={app.id} value={app.id}>{app.name}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Plan Status</label>
-                      <select value={subStatus} onChange={(e) => setSubStatus(e.target.value as any)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold outline-none">
+                      <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Plan Status</label>
+                      <select value={subStatus} onChange={(e) => setSubStatus(e.target.value as any)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none">
                         <option value="active">Active</option>
                         <option value="scheduled">Scheduled</option>
                         <option value="disabled">Disabled</option>
@@ -5596,7 +5701,7 @@ export default function AdminPanel({
                   <div className="flex justify-end pt-4">
                     <button 
                       type="submit"
-                      className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2"
+                      className="px-8 py-3.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-2xl text-sm font-black shadow-md transition-all flex items-center gap-2 cursor-pointer"
                     >
                       <Save className="w-4 h-4" /> {editingSub ? 'Update Plan' : 'Save Plan'}
                     </button>
@@ -5606,11 +5711,11 @@ export default function AdminPanel({
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-black text-slate-300 uppercase tracking-widest">Available Plans ({state.subscriptions.length})</h4>
+                  <h4 className="text-xs font-black text-indigo-950 uppercase tracking-widest">Available Plans ({state.subscriptions.length})</h4>
                   {state.subscriptions.length > 0 && (
                     <button 
                       onClick={handleBulkDisablePlans}
-                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-[10px] font-black uppercase tracking-widest border border-slate-700 transition-all flex items-center gap-2"
+                      className="px-3 py-1.5 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 rounded-xl text-[10px] font-black uppercase tracking-widest border border-indigo-200/80 transition-all flex items-center gap-2 cursor-pointer"
                     >
                       <Layers className="w-3 h-3" /> Archive All Plans
                     </button>
@@ -5618,41 +5723,41 @@ export default function AdminPanel({
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {state.subscriptions.map(sub => (
-                    <div key={sub.id} className="bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-4 shadow-sm group">
+                    <div key={sub.id} className="bg-[#F5F4FF]/95 border border-amber-200/85 p-6 rounded-3xl space-y-4 shadow-sm group">
                       <div className="flex items-center justify-between">
-                        <div className="p-2 bg-indigo-500/10 rounded-xl">
-                          <CreditCard className="w-5 h-5 text-indigo-400" />
+                        <div className="p-2 bg-[#FFF3D8] border border-amber-300/80 rounded-xl">
+                          <CreditCard className="w-5 h-5 text-amber-700" />
                         </div>
                         <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
-                          sub.status === 'active' ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-white'
+                          sub.status === 'active' ? 'bg-emerald-600 text-white' : 'bg-[#ECEBFF] text-indigo-900 border border-indigo-200'
                         }`}>{sub.status}</span>
                       </div>
                       <div>
-                        <h4 className="text-lg font-black text-white">{sub.name}</h4>
+                        <h4 className="text-lg font-black text-indigo-950">{sub.name}</h4>
                         <div className="flex items-baseline gap-1 mt-1">
-                          <span className="text-2xl font-black text-indigo-400">{sub.currencySymbol}{sub.price}</span>
-                          <span className="text-xs text-slate-500 font-bold uppercase">/ {sub.billingCycle}</span>
+                          <span className="text-2xl font-black text-indigo-700">{sub.currencySymbol}{sub.price}</span>
+                          <span className="text-xs text-indigo-900/70 font-bold uppercase">/ {sub.billingCycle}</span>
                         </div>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase mt-2">Target App: {state.apps.find(a => a.id === sub.appId)?.name || sub.appId}</p>
+                        <p className="text-[10px] text-indigo-900/75 font-bold uppercase mt-2">Target App: {state.apps.find(a => a.id === sub.appId)?.name || sub.appId}</p>
                       </div>
-                      <ul className="space-y-1.5 border-t border-slate-800 pt-4">
+                      <ul className="space-y-1.5 border-t border-indigo-200/70 pt-4">
                         {sub.features.slice(0, 3).map((f, i) => (
-                          <li key={i} className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
-                            <div className="w-1 h-1 rounded-full bg-indigo-500" />
+                          <li key={i} className="flex items-center gap-2 text-[11px] text-indigo-900/80 font-medium">
+                            <div className="w-1 h-1 rounded-full bg-indigo-600" />
                             {f}
                           </li>
                         ))}
                       </ul>
                       <div className="flex items-center gap-2 pt-2">
-                        <button onClick={() => handleEditSub(sub)} className="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-black rounded-xl transition-all">EDIT</button>
-                        <button onClick={() => handleDeleteSub(sub.id, sub.name)} className="p-2 bg-rose-900/20 hover:bg-rose-900/40 text-rose-400 rounded-xl transition-all">
+                        <button onClick={() => handleEditSub(sub)} className="flex-1 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 text-[10px] font-black rounded-xl transition-all cursor-pointer">EDIT</button>
+                        <button onClick={() => handleDeleteSub(sub.id, sub.name)} className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl transition-all cursor-pointer">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
                   ))}
                   {state.subscriptions.length === 0 && (
-                    <div className="col-span-full p-12 text-center text-slate-500 text-xs italic bg-slate-900/30 rounded-3xl border border-dashed border-slate-800">
+                    <div className="col-span-full p-12 text-center text-indigo-900/75 text-xs italic bg-[#F5F4FF]/70 rounded-3xl border border-dashed border-amber-300/80">
                       No subscription plans created yet.
                     </div>
                   )}
@@ -5673,22 +5778,22 @@ export default function AdminPanel({
 
             return (
               <div className="space-y-6">
-                <div className="bg-white text-slate-900 p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-3xl border border-amber-200/85 shadow-sm space-y-6">
+                  <div className="flex items-center justify-between border-b border-indigo-200/70 pb-4">
                     <div className="flex items-center gap-3">
-                      <div className="p-3 bg-indigo-50 rounded-2xl">
-                        <ImageIcon className="w-6 h-6 text-indigo-600" />
+                      <div className="p-3 bg-[#FFF3D8] border border-amber-300/80 rounded-2xl">
+                        <ImageIcon className="w-6 h-6 text-amber-700" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-black text-slate-900">Promotion Studio</h3>
-                        <p className="text-xs text-slate-500 font-medium">Create and schedule banners, carousel items, and targeted exam promotions.</p>
+                        <h3 className="text-lg font-black text-indigo-950">Promotion Studio</h3>
+                        <p className="text-xs text-indigo-900/75 font-medium">Create and schedule banners, carousel items, and targeted exam promotions.</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <button 
                         type="button"
                         onClick={handleSeedCuratedPosters}
-                        className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 border border-indigo-200 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-900 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 border border-indigo-200/80 cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5" /> Curated Templates
                       </button>
@@ -5696,7 +5801,7 @@ export default function AdminPanel({
                         <button 
                           type="button"
                           onClick={handleCancelEditPoster}
-                          className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer"
+                          className="px-4 py-1.5 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer"
                         >
                           <X className="w-4 h-4" /> Cancel Edit
                         </button>
@@ -5708,85 +5813,85 @@ export default function AdminPanel({
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Poster Title *</label>
+                          <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Poster Title *</label>
                           <input 
                             type="text" 
                             value={posterTitle} 
                             onChange={(e) => setPosterTitle(e.target.value)}
                             placeholder="e.g. Grand Mock Test Series 2026"
-                            className="w-full p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                            className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                             required
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Subtitle / Key Highlight</label>
+                          <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Subtitle / Key Highlight</label>
                           <input 
                             type="text" 
                             value={posterSubtitle} 
                             onChange={(e) => setPosterSubtitle(e.target.value)}
                             placeholder="e.g. Master Indian History & Polity with 5,000+ Topic MCQs"
-                            className="w-full p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                            className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                           />
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Position</label>
-                            <select value={posterPosition} onChange={(e) => setPosterPosition(e.target.value as any)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer">
-                              <option value="home-banner" className="text-slate-900 bg-white">Home Main Banner</option>
-                              <option value="home-carousel" className="text-slate-900 bg-white">Home Carousel</option>
-                              <option value="sidebar" className="text-slate-900 bg-white">Sidebar Widget</option>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Position</label>
+                            <select value={posterPosition} onChange={(e) => setPosterPosition(e.target.value as any)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none cursor-pointer">
+                              <option value="home-banner" className="text-indigo-950 bg-[#F5F4FF]">Home Main Banner</option>
+                              <option value="home-carousel" className="text-indigo-950 bg-[#F5F4FF]">Home Carousel</option>
+                              <option value="sidebar" className="text-indigo-950 bg-[#F5F4FF]">Sidebar Widget</option>
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Badge Text</label>
-                            <input type="text" value={posterBadge} onChange={(e) => setPosterBadge(e.target.value)} placeholder="NEW / 50% OFF / BATCH" className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Badge Text</label>
+                            <input type="text" value={posterBadge} onChange={(e) => setPosterBadge(e.target.value)} placeholder="NEW / 50% OFF / BATCH" className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none" />
                           </div>
                         </div>
 
                         {/* Destination / Target Action */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Target Action</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Target Action</label>
                             <select 
                               value={posterTargetType || 'prelims'} 
                               onChange={(e) => setPosterTargetType(e.target.value as any)} 
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer"
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none cursor-pointer"
                             >
-                              <option value="prelims" className="text-slate-900 bg-white">🎯 Prelims Syllabus & Practice</option>
-                              <option value="mains" className="text-slate-900 bg-white">📖 Mains Syllabus & Study</option>
-                              <option value="current-affairs" className="text-slate-900 bg-white">⚡ Daily Current Affairs</option>
-                              <option value="mock-tests" className="text-slate-900 bg-white">📝 Full-Length Mock Tests</option>
-                              <option value="bookmarks" className="text-slate-900 bg-white">🔖 Bookmarks Collection</option>
-                              <option value="subscription" className="text-slate-900 bg-white">⭐ Subscription & Pro Pass</option>
-                              <option value="subject" className="text-slate-900 bg-white">📚 Specific Subject</option>
-                              <option value="url" className="text-slate-900 bg-white">🔗 External Link (URL)</option>
+                              <option value="prelims" className="text-indigo-950 bg-[#F5F4FF]">🎯 Prelims Syllabus & Practice</option>
+                              <option value="mains" className="text-indigo-950 bg-[#F5F4FF]">📖 Mains Syllabus & Study</option>
+                              <option value="current-affairs" className="text-indigo-950 bg-[#F5F4FF]">⚡ Daily Current Affairs</option>
+                              <option value="mock-tests" className="text-indigo-950 bg-[#F5F4FF]">📝 Full-Length Mock Tests</option>
+                              <option value="bookmarks" className="text-indigo-950 bg-[#F5F4FF]">🔖 Bookmarks Collection</option>
+                              <option value="subscription" className="text-indigo-950 bg-[#F5F4FF]">⭐ Subscription & Pro Pass</option>
+                              <option value="subject" className="text-indigo-950 bg-[#F5F4FF]">📚 Specific Subject</option>
+                              <option value="url" className="text-indigo-950 bg-[#F5F4FF]">🔗 External Link (URL)</option>
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">CTA Button Text</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">CTA Button Text</label>
                             <input 
                               type="text" 
                               value={posterCtaText} 
                               onChange={(e) => setPosterCtaText(e.target.value)} 
                               placeholder="e.g. Start Practice" 
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" 
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none" 
                             />
                           </div>
                         </div>
 
                         {posterTargetType === 'subject' && (
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Target Subject</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Target Subject</label>
                             <select 
                               value={posterTargetSubjectId} 
                               onChange={(e) => setPosterTargetSubjectId(e.target.value)} 
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer"
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none cursor-pointer"
                             >
-                              <option value="" className="text-slate-900 bg-white">-- Choose Subject --</option>
+                              <option value="" className="text-indigo-950 bg-[#F5F4FF]">-- Choose Subject --</option>
                               {(selectedAdminApp.syllabus || []).map(s => (
-                                <option key={s.id} value={s.id} className="text-slate-900 bg-white">{s.name} ({s.category?.toUpperCase() || 'GENERAL'})</option>
+                                <option key={s.id} value={s.id} className="text-indigo-950 bg-[#F5F4FF]">{s.name} ({s.category?.toUpperCase() || 'GENERAL'})</option>
                               ))}
                             </select>
                           </div>
@@ -5794,32 +5899,32 @@ export default function AdminPanel({
 
                         {posterTargetType === 'url' && (
                           <div>
-                            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Action URL</label>
+                            <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Action URL</label>
                             <input 
                               type="url" 
                               value={posterActionUrl} 
                               onChange={(e) => setPosterActionUrl(e.target.value)} 
                               placeholder="https://example.com/notification" 
-                              className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" 
+                              className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none" 
                             />
                           </div>
                         )}
 
                         <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Image URL or Direct Upload *</label>
+                          <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Image URL or Direct Upload *</label>
                           <div className="flex gap-2">
                             <input 
                               type="text" 
                               value={posterImageUrl} 
-                              onChange={(e) => setPosterImageUrl(e.target.value)}
-                              placeholder="https://images.unsplash.com/..."
-                              className="flex-1 p-3 bg-slate-50 border border-slate-300 rounded-2xl text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                              onChange={(e) => setPosterImageUrl(e.target.value)} 
+                              placeholder="https://images.unsplash.com/..." 
+                              className="flex-1 p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                               required
                             />
                             <button 
                               type="button" 
                               onClick={() => bannerFileInputRef.current?.click()}
-                              className="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl flex items-center gap-1.5 text-xs font-black transition-all cursor-pointer"
+                              className="px-4 py-3 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-2xl flex items-center gap-1.5 text-xs font-black transition-all cursor-pointer"
                               title="Upload image from computer"
                             >
                               <Upload className="w-4 h-4" /> Upload
@@ -5835,8 +5940,8 @@ export default function AdminPanel({
                       <div className="space-y-4">
                         {/* Live Card Preview */}
                         <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Live Home Screen Preview</label>
-                          <div className="relative aspect-[16/9] rounded-3xl overflow-hidden border border-slate-200 shadow-lg bg-slate-950 p-5 text-white flex flex-col justify-between">
+                          <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Live Home Screen Preview</label>
+                          <div className="relative aspect-[16/9] rounded-3xl overflow-hidden border border-amber-300/80 shadow-lg bg-slate-950 p-5 text-white flex flex-col justify-between">
                             {posterImageUrl ? (
                               <div className="absolute inset-0 w-full h-full pointer-events-none">
                                 <img src={posterImageUrl} alt="Preview" className="w-full h-full object-cover" />
@@ -5885,22 +5990,22 @@ export default function AdminPanel({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-100 pt-6">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-indigo-200/70 pt-6">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Start Date</label>
-                        <input type="datetime-local" value={posterStartDate} onChange={(e) => setPosterStartDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+                        <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Start Date</label>
+                        <input type="datetime-local" value={posterStartDate} onChange={(e) => setPosterStartDate(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none" />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">End Date</label>
-                        <input type="datetime-local" value={posterEndDate} onChange={(e) => setPosterEndDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+                        <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">End Date</label>
+                        <input type="datetime-local" value={posterEndDate} onChange={(e) => setPosterEndDate(e.target.value)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none" />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 ml-1">Status</label>
-                        <select value={posterStatus} onChange={(e) => setPosterStatus(e.target.value as any)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none cursor-pointer">
-                          <option value="active" className="text-slate-900 bg-white">Active (Visible immediately)</option>
-                          <option value="scheduled" className="text-slate-900 bg-white">Scheduled</option>
-                          <option value="draft" className="text-slate-900 bg-white">Draft (Hidden)</option>
-                          <option value="disabled" className="text-slate-900 bg-white">Disabled</option>
+                        <label className="block text-xs font-bold text-indigo-950 uppercase tracking-wider mb-1.5 ml-1">Status</label>
+                        <select value={posterStatus} onChange={(e) => setPosterStatus(e.target.value as any)} className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none cursor-pointer">
+                          <option value="active" className="text-indigo-950 bg-[#F5F4FF]">Active (Visible immediately)</option>
+                          <option value="scheduled" className="text-indigo-950 bg-[#F5F4FF]">Scheduled</option>
+                          <option value="draft" className="text-indigo-950 bg-[#F5F4FF]">Draft (Hidden)</option>
+                          <option value="disabled" className="text-indigo-950 bg-[#F5F4FF]">Disabled</option>
                         </select>
                       </div>
                     </div>
@@ -5908,7 +6013,7 @@ export default function AdminPanel({
                     <div className="flex justify-end pt-4">
                       <button 
                         type="submit"
-                        className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+                        className="px-8 py-3.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-2xl text-sm font-black shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
                       >
                         <Save className="h-4 w-4" /> {editingPoster ? 'Update Poster' : 'Publish Poster'}
                       </button>
@@ -5919,26 +6024,26 @@ export default function AdminPanel({
                 <div className="space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                      <h4 className="text-xs font-black text-slate-200 uppercase tracking-widest">Active Promotions ({filteredPosters.length})</h4>
-                      <span className="text-[10px] text-slate-300 font-bold bg-slate-800 px-2.5 py-0.5 rounded-full border border-slate-700">
+                      <h4 className="text-xs font-black text-indigo-950 uppercase tracking-widest">Active Promotions ({filteredPosters.length})</h4>
+                      <span className="text-[10px] text-amber-800 font-bold bg-[#FFF3D8] px-2.5 py-0.5 rounded-full border border-amber-300/80">
                         {(filteredPosters || []).filter(p => p.status === 'active').length} Live
                       </span>
                     </div>
                     <div className="flex items-center gap-2 flex-1 max-w-md justify-end">
                       <div className="relative flex-1 max-w-xs">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-400 pointer-events-none" />
                         <input 
                           type="text" 
                           placeholder="Search promotions..." 
                           value={posterSearch} 
                           onChange={(e) => setPosterSearch(e.target.value)} 
-                          className="w-full pl-10 pr-4 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 shadow-2xs" 
+                          className="w-full pl-10 pr-4 py-2 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500 shadow-2xs" 
                         />
                       </div>
                       <button 
                         type="button"
                         onClick={handleSeedCuratedPosters}
-                        className="px-3 py-2 bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 rounded-xl text-[10px] font-black uppercase tracking-widest border border-indigo-600/30 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        className="px-3 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-900 rounded-xl text-[10px] font-black uppercase tracking-widest border border-indigo-200/80 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
                       >
                         <Sparkles className="w-3 h-3" /> Restore Curated
                       </button>
@@ -5946,7 +6051,7 @@ export default function AdminPanel({
                         <button 
                           type="button"
                           onClick={handleBulkDeletePosters}
-                          className="px-3 py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 rounded-xl text-[10px] font-black uppercase tracking-widest border border-rose-600/30 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
+                          className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-[10px] font-black uppercase tracking-widest border border-rose-200 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" /> Purge All
                         </button>
@@ -5956,17 +6061,17 @@ export default function AdminPanel({
 
                   <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                     {filteredPosters.map((poster, index) => (
-                      <div key={poster.id} className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden group flex flex-col justify-between">
+                      <div key={poster.id} className="bg-[#F5F4FF]/95 border border-amber-200/85 rounded-3xl overflow-hidden group flex flex-col justify-between shadow-sm">
                         <div className="relative aspect-[16/9] overflow-hidden">
                           <img src={poster.imageUrl} alt={poster.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                          <div className="absolute top-3 left-3 flex gap-2">
+                          <div className="absolute top-3 left-3 flex gap-2 z-10">
                             <span className="px-2.5 py-1 bg-white text-slate-900 text-[9px] font-black rounded-lg shadow-sm">{poster.badge || 'PROMO'}</span>
                             <span className={`px-2.5 py-1 text-[9px] font-black rounded-lg shadow-sm ${
                               poster.status === 'active' ? 'bg-emerald-500 text-white' : 
                               poster.status === 'scheduled' ? 'bg-amber-500 text-white' : 'bg-slate-700 text-white'
                             }`}>{poster.status}</span>
                           </div>
-                          <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                          <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
                             <span className="px-2 py-1 bg-black/60 backdrop-blur-md text-slate-200 text-[9px] font-black rounded-lg border border-white/10">
                               #{index + 1}
                             </span>
@@ -5978,16 +6083,16 @@ export default function AdminPanel({
                         </div>
                         <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                           <div className="space-y-1">
-                            <h4 className="text-sm font-bold text-white line-clamp-1">{poster.title}</h4>
+                            <h4 className="text-sm font-bold text-indigo-950 line-clamp-1">{poster.title}</h4>
                             {poster.subtitle && (
-                              <p className="text-xs text-slate-300 font-medium line-clamp-2">{poster.subtitle}</p>
+                              <p className="text-xs text-indigo-900/75 font-medium line-clamp-2">{poster.subtitle}</p>
                             )}
-                            <p className="text-xs text-slate-400 font-bold pt-1">
+                            <p className="text-xs text-indigo-900/65 font-bold pt-1">
                               {poster.appIds?.includes('all') ? 'All Apps' : `${poster.appIds?.length || 0} Apps`} • {poster.position}
                             </p>
                           </div>
 
-                          <div className="space-y-2 pt-3 border-t border-slate-800">
+                          <div className="space-y-2 pt-3 border-t border-indigo-200/70">
                             {/* Quick Toggle Active / Paused */}
                             <button
                               type="button"
@@ -5999,8 +6104,8 @@ export default function AdminPanel({
                               }}
                               className={`w-full py-1.5 px-3 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                                 poster.status === 'active'
-                                  ? 'bg-emerald-950/60 text-emerald-400 hover:bg-emerald-900/60 border border-emerald-500/30'
-                                  : 'bg-amber-950/60 text-amber-400 hover:bg-amber-900/60 border border-amber-500/30'
+                                  ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                                  : 'bg-[#FFF3D8] text-amber-800 hover:bg-[#FFEAB8] border border-amber-300/80'
                               }`}
                             >
                               {poster.status === 'active' ? '● Active (Click to Pause)' : '○ Paused (Click to Activate)'}
@@ -6008,12 +6113,12 @@ export default function AdminPanel({
 
                             <div className="flex items-center gap-2">
                               {/* Reorder Buttons */}
-                              <div className="flex items-center bg-slate-800 rounded-xl p-0.5 border border-slate-700">
+                              <div className="flex items-center bg-[#EEF2FF] rounded-xl p-0.5 border border-indigo-200/80">
                                 <button
                                   type="button"
                                   disabled={index === 0}
                                   onClick={() => handleMovePoster(index, -1)}
-                                  className="p-1.5 text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
+                                  className="p-1.5 text-indigo-700 hover:text-indigo-950 disabled:opacity-30 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
                                   title="Move Earlier in Carousel Order"
                                 >
                                   <ChevronUp className="w-3.5 h-3.5" />
@@ -6022,14 +6127,14 @@ export default function AdminPanel({
                                   type="button"
                                   disabled={index === state.posters.length - 1}
                                   onClick={() => handleMovePoster(index, 1)}
-                                  className="p-1.5 text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
+                                  className="p-1.5 text-indigo-700 hover:text-indigo-950 disabled:opacity-30 disabled:cursor-not-allowed rounded-lg transition-all cursor-pointer"
                                   title="Move Later in Carousel Order"
                                 >
                                   <ChevronDown className="w-3.5 h-3.5" />
                                 </button>
                               </div>
-                              <button onClick={() => handleEditPoster(poster)} className="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-black rounded-xl transition-all cursor-pointer">EDIT</button>
-                              <button onClick={() => handleDeletePoster(poster.id, poster.title)} className="p-2 bg-rose-900/20 hover:bg-rose-900/40 text-rose-400 rounded-xl transition-all cursor-pointer" title="Delete Poster">
+                              <button onClick={() => handleEditPoster(poster)} className="flex-1 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 text-[10px] font-black rounded-xl transition-all cursor-pointer">EDIT</button>
+                              <button onClick={() => handleDeletePoster(poster.id, poster.title)} className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl transition-all cursor-pointer" title="Delete Poster">
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
@@ -6038,13 +6143,13 @@ export default function AdminPanel({
                       </div>
                     ))}
                     {filteredPosters.length === 0 && (
-                      <div className="col-span-full p-12 text-center text-slate-400 text-xs bg-slate-900/40 rounded-3xl border border-dashed border-slate-800 space-y-3 font-bold">
+                      <div className="col-span-full p-12 text-center text-indigo-900/75 text-xs bg-[#F5F4FF]/70 rounded-3xl border border-dashed border-amber-300/80 space-y-3 font-bold">
                         <p>{posterSearch ? 'No promotions matched your search.' : 'No banners or promotional posters configured.'}</p>
                         {!posterSearch && (
                           <button
                             type="button"
                             onClick={handleSeedCuratedPosters}
-                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-4 py-2 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white font-bold rounded-xl text-xs transition-all inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Sparkles className="w-4 h-4" /> Restore Curated Exam Banners
                           </button>
@@ -6060,24 +6165,24 @@ export default function AdminPanel({
           {/* TAB 6: PUSH NOTIFICATIONS MANAGEMENT */}
           {activeTab === 'notifications' && (
             <div className="space-y-6">
-              <form onSubmit={handleSendNotification} className="bg-white text-slate-900 p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+              <form onSubmit={handleSendNotification} className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-2xl border border-amber-200/85 shadow-sm space-y-4">
+                <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
                   <Bell className="h-4 w-4 text-indigo-600" />
-                  Send Push Notification to Students of <span className="text-indigo-600">{selectedAdminApp.name}</span>
+                  Send Push Notification to Students of <span className="text-indigo-700">{selectedAdminApp.name}</span>
                 </h3>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Notification Title</label>
-                  <input type="text" value={notifTitle} onChange={(e) => setNotifTitle(e.target.value)} placeholder="e.g. 🚨 New Mock Test Live Now!" className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500" />
+                  <label className="block text-[11px] font-bold text-indigo-950 mb-1">Notification Title</label>
+                  <input type="text" value={notifTitle} onChange={(e) => setNotifTitle(e.target.value)} placeholder="e.g. 🚨 New Mock Test Live Now!" className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500" />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Notification Message</label>
-                  <textarea rows={3} value={notifMsg} onChange={(e) => setNotifMsg(e.target.value)} placeholder="Enter push notification message..." className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500" />
+                  <label className="block text-[11px] font-bold text-indigo-950 mb-1">Notification Message</label>
+                  <textarea rows={3} value={notifMsg} onChange={(e) => setNotifMsg(e.target.value)} placeholder="Enter push notification message..." className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500" />
                 </div>
 
                 <div className="flex justify-end pt-2">
-                  <button type="submit" className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-2 cursor-pointer">
+                  <button type="submit" className="px-6 py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer">
                     <Bell className="h-4 w-4" />
                     Broadcast Push Notification
                   </button>
@@ -6085,25 +6190,25 @@ export default function AdminPanel({
               </form>
 
               <div className="space-y-3">
-                <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">Broadcasted Notifications ({filteredNotifs.length})</h4>
+                <h4 className="text-xs font-black text-indigo-950 uppercase tracking-wider">Broadcasted Notifications ({filteredNotifs.length})</h4>
                 <div className="space-y-2">
                   {filteredNotifs.map((n) => (
-                    <div key={n.id} className="p-4 bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between">
+                    <div key={n.id} className="p-4 bg-[#F5F4FF]/95 text-indigo-950 rounded-2xl border border-amber-200/85 shadow-2xs flex items-center justify-between">
                       <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-slate-400">
+                        <div className="flex items-center gap-2 text-[10px] font-bold text-indigo-900/65">
                           <span>{n.date}</span>
-                          <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded font-bold">Broadcasted</span>
+                          <span className="px-2 py-0.5 bg-[#E5EAFF] text-indigo-800 border border-indigo-200 rounded font-bold">Broadcasted</span>
                         </div>
-                        <h4 className="text-xs font-bold text-slate-900"><MathText text={n.title} /></h4>
-                        <div className="text-xs text-slate-600"><MathText text={n.message} /></div>
+                        <h4 className="text-xs font-bold text-indigo-950"><MathText text={n.title} /></h4>
+                        <div className="text-xs text-indigo-900/75"><MathText text={n.message} /></div>
                       </div>
-                      <button onClick={() => handleDeleteNotification(n.id, n.title)} title="Delete Notification" className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer shrink-0">
+                      <button onClick={() => handleDeleteNotification(n.id, n.title)} title="Delete Notification" className="p-2 text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer shrink-0">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
                   {filteredNotifs.length === 0 && (
-                    <div className="text-center py-8 text-slate-400 text-xs bg-slate-900/40 rounded-2xl border border-slate-800">No push notifications sent yet for {selectedAdminApp.name}.</div>
+                    <div className="text-center py-8 text-indigo-900/75 text-xs bg-[#F5F4FF]/70 rounded-2xl border border-dashed border-amber-300/80">No push notifications sent yet for {selectedAdminApp.name}.</div>
                   )}
                 </div>
               </div>
@@ -6134,13 +6239,13 @@ export default function AdminPanel({
           {activeTab === 'app-settings' && (
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
               {/* Dashboard Header & Add App Button */}
-              <div className="bg-gradient-to-r from-indigo-900 via-slate-900 to-indigo-950 p-8 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+              <div className="bg-gradient-to-br from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] border border-amber-300/80 p-8 rounded-3xl text-indigo-950 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-400 bg-indigo-950/80 px-3 py-1 rounded-full border border-indigo-700/50">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-[#FFF3D8]/90 px-3 py-1 rounded-full border border-amber-300/80">
                     All India Competitive Exams Apps Network
                   </span>
-                  <h3 className="text-2xl font-black mt-2 tracking-tight">Apps Management Dashboard</h3>
-                  <p className="text-xs text-slate-300 mt-1">
+                  <h3 className="text-2xl font-black mt-2 tracking-tight text-indigo-950">Apps Management Dashboard</h3>
+                  <p className="text-xs text-indigo-900/75 mt-1">
                     Manage active recruitment exams, central portals, state services, and police boards directly without mandatory regional steps.
                   </p>
                 </div>
@@ -6148,17 +6253,17 @@ export default function AdminPanel({
                   <button
                     type="button"
                     onClick={handlePopulateAllIndiaExams}
-                    className="px-5 py-3.5 bg-gradient-to-r from-indigo-500 via-purple-600 to-indigo-600 hover:brightness-110 text-white rounded-2xl text-xs font-black shadow-lg shadow-indigo-500/25 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap active:scale-95 border border-white/20"
+                    className="px-5 py-3.5 bg-[#F4F6FF] hover:bg-[#E7ECFF] text-indigo-950 rounded-2xl text-xs font-black shadow-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap active:scale-95 border border-indigo-300/80"
                     title="Merge and activate all 25+ All India Competitive Exam portals (State PSCs, Police, Railways, SSC, Forest, Teaching, Endowments)"
                   >
-                    <Globe className="w-4 h-4 text-amber-300" />
+                    <Globe className="w-4 h-4 text-amber-600" />
                     <span>Merge All India Exams Network</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setIsAddAppModalOpen(true)}
-                    className="px-6 py-3.5 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl text-xs font-black shadow-lg shadow-amber-500/20 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap active:scale-95"
+                    className="px-6 py-3.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-2xl text-xs font-black shadow-lg shadow-amber-500/20 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap active:scale-95"
                   >
                     <Plus className="w-4 h-4" />
                     <span>+ Add New Exam App</span>
@@ -6167,15 +6272,15 @@ export default function AdminPanel({
               </div>
 
               {/* Apps Registry List & Management Grid */}
-              <div className="bg-white text-slate-900 p-8 rounded-3xl border border-slate-200 shadow-xl space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="bg-[#F5F4FF]/95 text-indigo-950 p-8 rounded-3xl border border-amber-200/85 shadow-xl space-y-6">
+                <div className="flex items-center justify-between border-b border-indigo-200/70 pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 bg-indigo-100 text-indigo-700 rounded-2xl">
+                    <div className="p-3 bg-[#FFF3D8] border border-amber-300/80 text-amber-700 rounded-2xl">
                       <Smartphone className="w-6 h-6" />
                     </div>
                     <div>
-                      <h4 className="text-lg font-black text-slate-900">Registered Exam Applications ({state.apps.length})</h4>
-                      <p className="text-xs text-slate-500">Select an application to edit its configuration or toggle active status.</p>
+                      <h4 className="text-lg font-black text-indigo-950">Registered Exam Applications ({state.apps.length})</h4>
+                      <p className="text-xs text-indigo-900/75">Select an application to edit its configuration or toggle active status.</p>
                     </div>
                   </div>
                 </div>
@@ -6189,13 +6294,13 @@ export default function AdminPanel({
                         key={app.id}
                         className={`p-5 rounded-2xl border-2 transition-all flex flex-col justify-between gap-4 ${
                           isSelected 
-                            ? 'border-indigo-600 bg-indigo-50/40 shadow-md' 
-                            : 'border-slate-200 bg-white hover:border-slate-300'
+                            ? 'border-amber-400 bg-[#FFF3D8]/70 shadow-md' 
+                            : 'border-indigo-200/80 bg-[#EEF2FF]/75 hover:border-indigo-300'
                         }`}
                       >
                         <div className="space-y-2">
                           <div className="flex items-start justify-between gap-2">
-                            <h5 className="text-sm font-black text-slate-900 line-clamp-1">{app.name}</h5>
+                            <h5 className="text-sm font-black text-indigo-950 line-clamp-1">{app.name}</h5>
                             <button
                               onClick={() => handleToggleAppActiveStatus(app.id)}
                               className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
@@ -6208,10 +6313,10 @@ export default function AdminPanel({
                             </button>
                           </div>
                           <div className="flex flex-wrap gap-1.5 pt-1">
-                            <span className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded-md text-[10px] font-mono font-bold">
+                            <span className="px-2 py-0.5 bg-[#ECEBFF] text-indigo-900 rounded-md text-[10px] font-mono font-bold border border-indigo-200/80">
                               ID: {app.id}
                             </span>
-                            <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-md text-[10px] font-bold">
+                            <span className="px-2 py-0.5 bg-[#E5EAFF] text-indigo-800 rounded-md text-[10px] font-bold">
                               {app.examCategory || 'State PSC'}
                             </span>
                             {app.jurisdiction && (
@@ -6220,18 +6325,18 @@ export default function AdminPanel({
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-500 font-medium">
-                            Mediums: <strong className="text-slate-800">{(app.mediums || ['EM', 'TM']).join(', ')}</strong>
+                          <div className="text-[11px] text-indigo-900/75 font-medium">
+                            Mediums: <strong className="text-indigo-950">{(app.mediums || ['EM', 'TM']).join(', ')}</strong>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
+                        <div className="flex items-center gap-2 pt-3 border-t border-indigo-200/60">
                           <button
                             onClick={() => setSelectedAppId(app.id)}
                             className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-indigo-600 text-white shadow-md'
-                                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                ? 'bg-gradient-to-r from-amber-500 to-indigo-600 text-white shadow-md'
+                                : 'bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80'
                             }`}
                           >
                             {isSelected ? 'Currently Configuring' : 'Configure App'}
@@ -6244,41 +6349,41 @@ export default function AdminPanel({
               </div>
 
               {/* Selected App Configuration Form */}
-              <div className="bg-white text-slate-900 p-8 rounded-3xl border border-slate-200 shadow-xl space-y-8">
-                <div className="flex items-center gap-4 border-b border-slate-100 pb-6">
-                  <div className="p-4 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-200 text-white">
+              <div className="bg-[#F5F4FF]/95 text-indigo-950 p-8 rounded-3xl border border-amber-200/85 shadow-xl space-y-8">
+                <div className="flex items-center gap-4 border-b border-indigo-200/70 pb-6">
+                  <div className="p-4 bg-gradient-to-r from-amber-500 to-indigo-600 rounded-2xl shadow-lg shadow-indigo-500/20 text-white">
                     <Smartphone className="w-8 h-8" />
                   </div>
                   <div>
-                    <h3 className="text-2xl font-black text-slate-900 tracking-tight">Configure: {selectedAdminApp.name}</h3>
-                    <p className="text-sm text-slate-500 font-medium">Update branding, exam categories, mediums, and package metadata for App ID: <span className="font-mono text-indigo-600 font-bold">{selectedAdminApp.id}</span></p>
+                    <h3 className="text-2xl font-black text-indigo-950 tracking-tight">Configure: {selectedAdminApp.name}</h3>
+                    <p className="text-sm text-indigo-900/75 font-medium">Update branding, exam categories, mediums, and package metadata for App ID: <span className="font-mono text-indigo-700 font-bold">{selectedAdminApp.id}</span></p>
                   </div>
                 </div>
 
                 <form onSubmit={handleUpdateAppConfig} className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                   <div className="space-y-6">
                     <div className="space-y-4">
-                      <h4 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Basic Branding & Classification</h4>
+                      <h4 className="text-xs font-black text-indigo-900/70 uppercase tracking-[0.2em]">Basic Branding & Classification</h4>
                       
                       <div className="space-y-4">
                         <div>
-                          <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Application Name *</label>
+                          <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Application Name *</label>
                           <input 
                             type="text" 
                             value={configAppName} 
                             onChange={(e) => setConfigAppName(e.target.value)}
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                            className="w-full p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-sm font-bold text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
                             required
                           />
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Exam Category</label>
+                            <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Exam Category</label>
                             <select
                               value={configAppCategory}
                               onChange={(e) => setConfigAppCategory(e.target.value)}
-                              className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold outline-none cursor-pointer"
+                              className="w-full p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-bold text-indigo-950 focus:border-indigo-500 outline-none cursor-pointer"
                             >
                               <option value="State PSC">State Public Service Commission (Group 1, 2, 3, 4)</option>
                               <option value="State Police">State Police (SI, Constable, ASI)</option>
@@ -6290,24 +6395,24 @@ export default function AdminPanel({
                             </select>
                           </div>
                           <div>
-                            <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Mediums / Languages</label>
+                            <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Mediums / Languages</label>
                             <input 
                               type="text" 
                               value={configAppMediums} 
                               onChange={(e) => setConfigAppMediums(e.target.value)}
                               placeholder="EM, TM, HM, UM"
-                              className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold"
+                              className="w-full p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                             />
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Theme Color</label>
+                            <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Theme Color</label>
                             <select 
                               value={configAppTheme} 
                               onChange={(e) => setConfigAppTheme(e.target.value)}
-                              className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold outline-none cursor-pointer"
+                              className="w-full p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-bold text-indigo-950 focus:border-indigo-500 outline-none cursor-pointer"
                             >
                               <option value="indigo">Indigo (Corporate)</option>
                               <option value="rose">Rose (Vibrant)</option>
@@ -6318,19 +6423,19 @@ export default function AdminPanel({
                             </select>
                           </div>
                           <div>
-                            <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Accent Hex</label>
+                            <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Accent Hex</label>
                             <div className="flex gap-2">
                               <input 
                                 type="color" 
                                 value={configAppAccent} 
                                 onChange={(e) => setConfigAppAccent(e.target.value)}
-                                className="h-12 w-12 p-1 bg-white border border-slate-200 rounded-xl cursor-pointer"
+                                className="h-12 w-12 p-1 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl cursor-pointer"
                               />
                               <input 
                                 type="text" 
                                 value={configAppAccent} 
                                 onChange={(e) => setConfigAppAccent(e.target.value)}
-                                className="flex-1 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-mono font-bold uppercase"
+                                className="flex-1 p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-mono font-bold uppercase text-indigo-950 focus:border-indigo-500 outline-none"
                               />
                             </div>
                           </div>
@@ -6339,36 +6444,36 @@ export default function AdminPanel({
                     </div>
 
                     <div className="space-y-4">
-                      <h4 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Technical Identifiers & Metadata</h4>
+                      <h4 className="text-xs font-black text-indigo-900/70 uppercase tracking-[0.2em]">Technical Identifiers & Metadata</h4>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Unique App ID (Canonical)</label>
+                          <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Unique App ID (Canonical)</label>
                           <input 
                             type="text" 
                             disabled
                             value={selectedAdminApp.id} 
-                            className="w-full p-4 bg-slate-100 border border-slate-200 rounded-2xl text-sm font-bold text-slate-600 font-mono cursor-not-allowed"
+                            className="w-full p-4 bg-[#EEF2FF]/85 border border-indigo-200/80 rounded-2xl text-sm font-bold text-indigo-900/70 font-mono cursor-not-allowed"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Package ID (Android/App Store)</label>
+                          <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Package ID (Android/App Store)</label>
                           <input 
                             type="text" 
                             value={configAppPackageId} 
                             onChange={(e) => setConfigAppPackageId(e.target.value)}
                             placeholder="com.exam.app"
-                            className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-mono font-bold"
+                            className="w-full p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-mono font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                           />
                         </div>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Jurisdiction Metadata (Optional)</label>
+                        <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Jurisdiction Metadata (Optional)</label>
                         <input 
                           type="text" 
                           value={configAppJurisdiction} 
                           onChange={(e) => setConfigAppJurisdiction(e.target.value)}
                           placeholder="e.g. Andhra Pradesh, Central Government, Telangana"
-                          className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold"
+                          className="w-full p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-sm font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                         />
                       </div>
                     </div>
@@ -6376,20 +6481,20 @@ export default function AdminPanel({
 
                   <div className="space-y-6">
                     <div className="space-y-4">
-                      <h4 className="text-xs font-black text-slate-400 uppercase tracking-[0.2em]">Visual Assets & Status</h4>
+                      <h4 className="text-xs font-black text-indigo-900/70 uppercase tracking-[0.2em]">Visual Assets & Status</h4>
                       <div>
-                        <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Primary Banner Image URL</label>
+                        <label className="block text-[11px] font-black text-indigo-900/75 uppercase tracking-widest mb-1.5 ml-1">Primary Banner Image URL</label>
                         <input 
                           type="text" 
                           value={configAppBanner} 
                           onChange={(e) => setConfigAppBanner(e.target.value)}
                           placeholder="https://images.unsplash.com/..."
-                          className="w-full p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 outline-none"
+                          className="w-full p-4 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-medium text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                         />
                       </div>
                       
                       {configAppBanner && (
-                        <div className="relative aspect-[21/9] rounded-3xl overflow-hidden border-4 border-white shadow-2xl group">
+                        <div className="relative aspect-[21/9] rounded-3xl overflow-hidden border-4 border-amber-200/85 shadow-2xl group">
                           <img src={configAppBanner} alt="Banner Preview" className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-6">
                             <div className="text-white">
@@ -6400,24 +6505,24 @@ export default function AdminPanel({
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+                      <div className="flex items-center justify-between p-4 bg-[#EEF2FF]/85 border border-indigo-200/80 rounded-2xl">
                         <div>
-                          <h5 className="text-xs font-black text-slate-900 uppercase">Application Active Status</h5>
-                          <p className="text-[11px] text-slate-500">Enable or disable this exam app in the student portal network.</p>
+                          <h5 className="text-xs font-black text-indigo-950 uppercase">Application Active Status</h5>
+                          <p className="text-[11px] text-indigo-900/75">Enable or disable this exam app in the student portal network.</p>
                         </div>
                         <input 
                           type="checkbox"
                           checked={configAppIsActive}
                           onChange={(e) => setConfigAppIsActive(e.target.checked)}
-                          className="w-5 h-5 text-indigo-600 rounded cursor-pointer"
+                          className="w-5 h-5 accent-indigo-600 rounded cursor-pointer"
                         />
                       </div>
                     </div>
 
-                    <div className="pt-6 border-t border-slate-100 flex justify-end">
+                    <div className="pt-6 border-t border-indigo-200/70 flex justify-end">
                       <button 
                         type="submit"
-                        className="px-10 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-black shadow-xl shadow-indigo-600/30 transition-all transform hover:-translate-y-1 active:scale-95 flex items-center gap-2 cursor-pointer"
+                        className="px-10 py-4 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-2xl text-sm font-black shadow-xl shadow-indigo-500/25 transition-all transform hover:-translate-y-1 active:scale-95 flex items-center gap-2 cursor-pointer"
                       >
                         <Save className="w-5 h-5" />
                         Save Application Configuration
@@ -6429,25 +6534,25 @@ export default function AdminPanel({
 
               {/* Add New App Modal */}
               {isAddAppModalOpen && (
-                <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div className="fixed inset-0 bg-indigo-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
                   <motion.div 
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    className="bg-white text-slate-900 w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col"
+                    className="bg-[#F5F4FF] text-indigo-950 w-full max-w-2xl rounded-3xl shadow-2xl border border-amber-300/80 overflow-hidden max-h-[90vh] flex flex-col"
                   >
-                    <div className="p-6 bg-gradient-to-r from-indigo-900 to-slate-900 text-white flex items-center justify-between">
+                    <div className="p-6 bg-gradient-to-r from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] border-b border-amber-300/80 text-indigo-950 flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-amber-500 rounded-xl text-white">
+                        <div className="p-2.5 bg-gradient-to-r from-amber-500 to-indigo-600 rounded-xl text-white shadow-sm">
                           <Plus className="w-5 h-5" />
                         </div>
                         <div>
-                          <h4 className="text-lg font-black">Add New Competitive Exam App</h4>
-                          <p className="text-xs text-slate-300">Create or update an exam app without mandatory country/state dropdown steps.</p>
+                          <h4 className="text-lg font-black text-indigo-950">Add New Competitive Exam App</h4>
+                          <p className="text-xs text-indigo-900/75">Create or update an exam app without mandatory country/state dropdown steps.</p>
                         </div>
                       </div>
                       <button 
                         onClick={() => setIsAddAppModalOpen(false)}
-                        className="p-2 text-slate-400 hover:text-white rounded-xl transition-all cursor-pointer"
+                        className="p-2 bg-[#F4F6FF] hover:bg-[#E7ECFF] text-indigo-900 rounded-xl border border-indigo-200/80 transition-all cursor-pointer"
                       >
                         <X className="w-5 h-5" />
                       </button>
@@ -6456,36 +6561,36 @@ export default function AdminPanel({
                     <form onSubmit={handleAddNewApp} className="p-8 space-y-6 overflow-y-auto">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <div>
-                          <label className="block text-[11px] font-black text-slate-600 uppercase tracking-widest mb-1.5">Unique App ID *</label>
+                          <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-widest mb-1.5">Unique App ID *</label>
                           <input
                             type="text"
                             placeholder="e.g. tnpsc-group-1 or upsc-cse"
                             value={newAppId}
                             onChange={(e) => setNewAppId(e.target.value)}
-                            className="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                            className="w-full p-3.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-mono font-bold text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                             required
                           />
-                          <p className="text-[10px] text-slate-400 mt-1">Canonical ID used in routing and database.</p>
+                          <p className="text-[10px] text-indigo-900/65 mt-1">Canonical ID used in routing and database.</p>
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-black text-slate-600 uppercase tracking-widest mb-1.5">Application Name *</label>
+                          <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-widest mb-1.5">Application Name *</label>
                           <input
                             type="text"
                             placeholder="e.g. TNPSC Group 1 Examination"
                             value={newAppName}
                             onChange={(e) => setNewAppName(e.target.value)}
-                            className="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                            className="w-full p-3.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                             required
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-black text-slate-600 uppercase tracking-widest mb-1.5">Exam Category</label>
+                          <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-widest mb-1.5">Exam Category</label>
                           <select
                             value={newAppCategory}
                             onChange={(e) => setNewAppCategory(e.target.value)}
-                            className="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none cursor-pointer"
+                            className="w-full p-3.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 focus:border-indigo-500 outline-none cursor-pointer"
                           >
                             <option value="State PSC">State Public Service Commission</option>
                             <option value="State Police">State Police Recruitment</option>
@@ -6498,60 +6603,60 @@ export default function AdminPanel({
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-black text-slate-600 uppercase tracking-widest mb-1.5">Mediums / Languages</label>
+                          <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-widest mb-1.5">Mediums / Languages</label>
                           <input
                             type="text"
                             value={newAppMediums}
                             onChange={(e) => setNewAppMediums(e.target.value)}
                             placeholder="EM, TM, HM, UM"
-                            className="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                            className="w-full p-3.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-black text-slate-600 uppercase tracking-widest mb-1.5">Package ID (Optional)</label>
+                          <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-widest mb-1.5">Package ID (Optional)</label>
                           <input
                             type="text"
                             value={newAppPackageId}
                             onChange={(e) => setNewAppPackageId(e.target.value)}
                             placeholder="com.tnpsc.group1"
-                            className="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900"
+                            className="w-full p-3.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-mono font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-black text-slate-600 uppercase tracking-widest mb-1.5">Jurisdiction Metadata (Optional)</label>
+                          <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-widest mb-1.5">Jurisdiction Metadata (Optional)</label>
                           <input
                             type="text"
                             value={newAppJurisdiction}
                             onChange={(e) => setNewAppJurisdiction(e.target.value)}
                             placeholder="e.g. Tamil Nadu, Central"
-                            className="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                            className="w-full p-3.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-black text-slate-600 uppercase tracking-widest mb-1.5">Banner Image URL</label>
+                        <label className="block text-[11px] font-black text-indigo-900/80 uppercase tracking-widest mb-1.5">Banner Image URL</label>
                         <input
                           type="text"
                           value={newAppBanner}
                           onChange={(e) => setNewAppBanner(e.target.value)}
-                          className="w-full p-3.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium text-slate-900"
+                          className="w-full p-3.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-medium text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 outline-none"
                         />
                       </div>
 
-                      <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                      <div className="flex items-center justify-end gap-3 pt-4 border-t border-indigo-200/70">
                         <button
                           type="button"
                           onClick={() => setIsAddAppModalOpen(false)}
-                          className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-black cursor-pointer"
+                          className="px-6 py-3 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 rounded-xl text-xs font-black border border-indigo-200/80 cursor-pointer"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black shadow-lg shadow-indigo-600/30 cursor-pointer"
+                          className="px-8 py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-xl text-xs font-black shadow-lg shadow-indigo-500/25 cursor-pointer"
                         >
                           Save & Create App
                         </button>
@@ -6572,18 +6677,18 @@ export default function AdminPanel({
           {/* TAB 8: REVENUE & SUBSCRIPTION ANALYTICS */}
           {activeTab === 'revenue' && (
             <div className="space-y-6">
-              <div className="bg-gradient-to-r from-emerald-900 via-slate-900 to-indigo-950 p-6 rounded-3xl text-white shadow-xl space-y-4">
+              <div className="bg-gradient-to-br from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] border border-amber-300/80 p-6 rounded-3xl text-indigo-950 shadow-xl space-y-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-950 px-3 py-1 rounded-full border border-emerald-700">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-[#FFF3D8]/90 px-3 py-1 rounded-full border border-amber-300/80">
                       Global Financial & Subscription Dashboard
                     </span>
-                    <h3 className="text-xl font-black mt-2">Country & App-wise Revenue Generation</h3>
-                    <p className="text-xs text-slate-300">Track subscriber counts, plan purchases, and total earnings across all 28 Indian States & International Exam Portals.</p>
+                    <h3 className="text-xl font-black mt-2 text-indigo-950">Country & App-wise Revenue Generation</h3>
+                    <p className="text-xs text-indigo-900/75">Track subscriber counts, plan purchases, and total earnings across all 28 Indian States & International Exam Portals.</p>
                   </div>
-                  <div className="bg-white/10 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/20 text-right">
-                    <p className="text-[10px] font-bold text-slate-300 uppercase tracking-wider">Total Paid Subscribers</p>
-                    <p className="text-2xl font-black text-emerald-400">{(state.purchases || []).length} Aspirants</p>
+                  <div className="bg-[#F4F6FF]/90 px-5 py-3 rounded-2xl border border-indigo-200/80 text-right shadow-xs">
+                    <p className="text-[10px] font-bold text-indigo-900/75 uppercase tracking-wider">Total Paid Subscribers</p>
+                    <p className="text-2xl font-black text-emerald-700">{(state.purchases || []).length} Aspirants</p>
                   </div>
                 </div>
 
@@ -6595,13 +6700,13 @@ export default function AdminPanel({
                       return acc;
                     }, {})
                   ).map(([symbol, total]) => (
-                    <div key={symbol} className="bg-white/5 backdrop-blur-xs p-4 rounded-2xl border border-white/10 space-y-1">
-                      <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Revenue ({symbol})</p>
-                      <p className="text-xl font-black text-white">{symbol}{total.toLocaleString()}</p>
+                    <div key={symbol} className="bg-[#F4F6FF]/85 p-4 rounded-2xl border border-indigo-200/80 space-y-1">
+                      <p className="text-[11px] font-bold text-indigo-900/75 uppercase tracking-wider">Total Revenue ({symbol})</p>
+                      <p className="text-xl font-black text-indigo-950">{symbol}{total.toLocaleString()}</p>
                     </div>
                   ))}
                   {(!state.purchases || state.purchases.length === 0) && (
-                    <div className="bg-white/5 backdrop-blur-xs p-4 rounded-2xl border border-white/10 col-span-full text-center text-xs text-slate-400">
+                    <div className="bg-[#F4F6FF]/85 p-4 rounded-2xl border border-indigo-200/80 col-span-full text-center text-xs text-indigo-900/70 font-medium">
                       No purchase records yet.
                     </div>
                   )}
@@ -6610,14 +6715,14 @@ export default function AdminPanel({
 
               {/* Manual Subscription Grant Card */}
               {isAdmin && (
-                <div className="bg-white text-slate-900 p-6 rounded-3xl border border-indigo-200 shadow-lg space-y-4">
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 rounded-3xl border border-amber-200/85 shadow-lg space-y-4">
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-black">
+                    <div className="h-10 w-10 rounded-2xl bg-[#FFF3D8] border border-amber-300/80 text-amber-700 flex items-center justify-center font-black">
                       🎁
                     </div>
                     <div>
-                      <h4 className="text-sm font-black text-slate-900">Allot Premium Subscription Manually</h4>
-                      <p className="text-xs text-slate-500">Grant Elite access instantly by entering aspirant's Email / Gmail ID.</p>
+                      <h4 className="text-sm font-black text-indigo-950">Allot Premium Subscription Manually</h4>
+                      <p className="text-xs text-indigo-900/75">Grant Elite access instantly by entering aspirant&apos;s Email / Gmail ID.</p>
                     </div>
                   </div>
 
@@ -6629,7 +6734,7 @@ export default function AdminPanel({
 
                   <form onSubmit={handleManualGrantSubscription} className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                     <div>
-                      <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1.5">
+                      <label className="block text-[11px] font-black uppercase tracking-wider text-indigo-900/80 mb-1.5">
                         User Email / Gmail ID *
                       </label>
                       <input
@@ -6637,19 +6742,19 @@ export default function AdminPanel({
                         placeholder="e.g. user@gmail.com"
                         value={grantUserIdentifier}
                         onChange={(e) => setGrantUserIdentifier(e.target.value)}
-                        className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 outline-none"
+                        className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-medium text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1.5">
+                      <label className="block text-[11px] font-black uppercase tracking-wider text-indigo-900/80 mb-1.5">
                         Target Exam App
                       </label>
                       <select
                         value={grantTargetAppId}
                         onChange={(e) => setGrantTargetAppId(e.target.value)}
-                        className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer"
+                        className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-semibold text-indigo-950 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none cursor-pointer"
                       >
                         {state.apps.map(app => (
                           <option key={app.id} value={app.id}>{app.name} ({app.countryName})</option>
@@ -6658,14 +6763,14 @@ export default function AdminPanel({
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1.5">
+                      <label className="block text-[11px] font-black uppercase tracking-wider text-indigo-900/80 mb-1.5">
                         Subscription Plan
                       </label>
                       <div className="flex gap-2">
                         <select
                           value={grantPlanId}
                           onChange={(e) => setGrantPlanId(e.target.value)}
-                          className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-semibold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer"
+                          className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-semibold text-indigo-950 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none cursor-pointer"
                         >
                           {(state.subscriptions || [])
                             .filter(s => s.appId === grantTargetAppId || s.appId === 'all')
@@ -6676,7 +6781,7 @@ export default function AdminPanel({
                         </select>
                         <button
                           type="submit"
-                          className="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 min-h-[44px]"
+                          className="px-5 py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-xl text-xs font-bold shadow-md transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 min-h-[44px]"
                         >
                           Allot Elite Plan
                         </button>
@@ -6688,7 +6793,7 @@ export default function AdminPanel({
 
               {/* App-wise & Multi-Currency Breakdown */}
               <div className="space-y-3">
-                <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">
+                <h4 className="text-xs font-black text-indigo-950 uppercase tracking-wider">
                   App-wise Subscriptions & Multi-Currency Revenue Summary
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -6704,20 +6809,20 @@ export default function AdminPanel({
                       return acc;
                     }, {})
                   ).map(([appId, data]) => (
-                    <div key={appId} className="bg-white text-slate-900 p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
+                    <div key={appId} className="bg-[#F5F4FF]/95 text-indigo-950 p-5 rounded-2xl border border-amber-200/85 shadow-2xs space-y-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h5 className="text-sm font-black text-slate-900">{data.appName}</h5>
-                          <p className="text-[10px] font-mono font-bold text-slate-400">{appId}</p>
+                          <h5 className="text-sm font-black text-indigo-950">{data.appName}</h5>
+                          <p className="text-[10px] font-mono font-bold text-indigo-900/65">{appId}</p>
                         </div>
-                        <span className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-xs font-extrabold">
+                        <span className="px-2.5 py-1 bg-[#FFF3D8] border border-amber-300/80 text-amber-800 rounded-lg text-xs font-extrabold">
                           {data.count} Subscribers
                         </span>
                       </div>
-                      <div className="space-y-1 border-t border-slate-100 pt-2 text-xs font-bold text-slate-700">
+                      <div className="space-y-1 border-t border-indigo-200/60 pt-2 text-xs font-bold text-indigo-950">
                         {Object.entries(data.revByCurr).map(([sym, amt]) => (
                           <div key={sym} className="flex justify-between">
-                            <span className="text-slate-500">Revenue:</span>
+                            <span className="text-indigo-900/75">Revenue:</span>
                             <span className="text-emerald-700 font-black">{sym}{amt.toLocaleString()}</span>
                           </div>
                         ))}
@@ -6729,14 +6834,14 @@ export default function AdminPanel({
 
               {/* Recent Transactions Table */}
               <div className="space-y-3">
-                <h4 className="text-xs font-black text-slate-100 uppercase tracking-wider">
+                <h4 className="text-xs font-black text-indigo-950 uppercase tracking-wider">
                   Recent Subscription Transactions ({ (state.purchases || []).length })
                 </h4>
-                <div className="bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 rounded-2xl border border-amber-200/85 shadow-2xs overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
-                        <tr className="bg-slate-100/70 border-b border-slate-200 text-[11px] font-black text-slate-700 uppercase">
+                        <tr className="bg-[#E5EAFF]/75 border-b border-indigo-200/80 text-[11px] font-black text-indigo-900 uppercase">
                           <th className="p-3.5">Student Name</th>
                           <th className="p-3.5">Exam App & Country</th>
                           <th className="p-3.5">Plan Name</th>
@@ -6744,28 +6849,28 @@ export default function AdminPanel({
                           <th className="p-3.5">Date</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                      <tbody className="divide-y divide-indigo-200/60 text-xs font-medium text-indigo-950">
                         {(state.purchases || []).map((p) => (
-                          <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="p-3.5 font-bold text-slate-900">{p.userName}</td>
+                          <tr key={p.id} className="hover:bg-[#EEF2FF]/75 transition-colors">
+                            <td className="p-3.5 font-bold text-indigo-950">{p.userName}</td>
                             <td className="p-3.5">
-                              <p className="font-bold text-slate-900">{p.appName}</p>
-                              <p className="text-[10px] text-slate-500">{p.countryName}</p>
+                              <p className="font-bold text-indigo-950">{p.appName}</p>
+                              <p className="text-[10px] text-indigo-900/70">{p.countryName}</p>
                             </td>
                             <td className="p-3.5">
-                              <span className="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-lg text-[10px] font-black">
+                              <span className="px-2.5 py-1 bg-[#FFF3D8] border border-amber-300/80 text-amber-800 rounded-lg text-[10px] font-black">
                                 {p.packageName}
                               </span>
                             </td>
                             <td className="p-3.5 font-black text-emerald-700">
                               {p.currencySymbol}{p.amount.toLocaleString()}
                             </td>
-                            <td className="p-3.5 text-slate-500 text-[11px]">{p.date}</td>
+                            <td className="p-3.5 text-indigo-900/75 text-[11px]">{p.date}</td>
                           </tr>
                         ))}
                         {(!state.purchases || state.purchases.length === 0) && (
                           <tr>
-                            <td colSpan={5} className="text-center py-12 text-slate-400 text-xs">
+                            <td colSpan={5} className="text-center py-12 text-indigo-900/65 text-xs font-medium">
                               No subscription purchases recorded yet.
                             </td>
                           </tr>
@@ -6782,53 +6887,52 @@ export default function AdminPanel({
           {activeTab === 'app-network' && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
               {/* Architecture & Security Overview Header */}
-              <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-6 sm:p-8 rounded-3xl text-white shadow-xl border border-indigo-800/40 relative overflow-hidden">
-                <div className="absolute right-0 top-0 translate-x-10 -translate-y-10 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+              <div className="bg-gradient-to-br from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] p-6 sm:p-8 rounded-3xl text-indigo-950 shadow-xl border border-amber-300/80 relative overflow-hidden">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
                   <div className="space-y-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1.5">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#FFF3D8]/90 text-amber-800 border border-amber-300/80 flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
                         Admin-Only Privilege • Server Gated
                       </span>
-                      <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                      <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#F4F6FF]/90 text-indigo-900 border border-indigo-200/80">
                         {state.apps.length} Independent Apps Registered
                       </span>
                     </div>
-                    <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+                    <h3 className="text-xl sm:text-2xl font-black tracking-tight text-indigo-950">
                       Exam Application Network & Context Control
                     </h3>
-                    <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+                    <p className="text-xs sm:text-sm text-indigo-900/75 max-w-2xl leading-relaxed">
                       Every competitive examination operates as an independent application (e.g. APPSC Group-2 English, Telugu & Urdu Mediums, AP Police SI & Constable, AP DSC, AP TET, Central Exams).
                       Regular students have zero app-switching UI or external navigation controls. Only verified administrators may override live contexts.
                     </p>
                   </div>
 
-                  <div className="bg-slate-900/80 p-4 rounded-2xl border border-slate-700/80 text-left shrink-0 max-w-xs space-y-1.5">
-                    <div className="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <div className="bg-[#F4F6FF]/90 p-4 rounded-2xl border border-indigo-200/80 text-left shrink-0 max-w-xs space-y-1.5 shadow-xs">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       Active Live Context
                     </div>
-                    <h4 className="text-sm font-black text-white truncate">{activeApp.name}</h4>
-                    <p className="text-[10px] font-mono text-slate-400 truncate">ID: {activeApp.id}</p>
-                    <p className="text-[10px] text-slate-400">Package: <span className="text-indigo-300 font-mono">{activeApp.packageName || `com.aspirant.${activeApp.id.replace(/-/g, '.')}`}</span></p>
+                    <h4 className="text-sm font-black text-indigo-950 truncate">{activeApp.name}</h4>
+                    <p className="text-[10px] font-mono text-indigo-900/70 truncate">ID: {activeApp.id}</p>
+                    <p className="text-[10px] text-indigo-900/75">Package: <span className="text-indigo-700 font-mono font-bold">{activeApp.packageName || `com.aspirant.${activeApp.id.replace(/-/g, '.')}`}</span></p>
                   </div>
                 </div>
               </div>
 
               {/* App Search & Filter Controls */}
-              <div className="bg-slate-900 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="bg-[#F5F4FF]/95 p-4 rounded-2xl border border-amber-200/85 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
                 <div className="relative flex-1 w-full sm:w-auto">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-500" />
                   <input
                     type="text"
                     value={appNetworkSearch}
                     onChange={(e) => setAppNetworkSearch(e.target.value)}
                     placeholder="Search apps by name, ID, medium (EM/TM/UM), or state..."
-                    className="w-full pl-10 pr-4 py-2.5 bg-slate-800/80 border border-slate-700/70 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-10 pr-4 py-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                   />
                 </div>
-                <div className="text-xs font-bold text-slate-400 shrink-0">
+                <div className="text-xs font-bold text-indigo-900/75 shrink-0">
                   Showing {state.apps.filter(a => a.name.toLowerCase().includes(appNetworkSearch.toLowerCase()) || a.id.toLowerCase().includes(appNetworkSearch.toLowerCase())).length} of {state.apps.length} Independent Apps
                 </div>
               </div>
@@ -6850,15 +6954,15 @@ export default function AdminPanel({
                     return (
                       <div
                         key={app.id}
-                        className={`bg-slate-900/90 rounded-2xl p-5 border transition-all duration-200 flex flex-col justify-between space-y-4 relative ${
+                        className={`bg-[#F5F4FF]/95 rounded-2xl p-5 border transition-all duration-200 flex flex-col justify-between space-y-4 relative shadow-xs ${
                           isCurrentlyActive 
-                            ? 'border-emerald-500 shadow-xl shadow-emerald-500/10 ring-2 ring-emerald-500/30' 
-                            : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900'
+                            ? 'border-emerald-500 shadow-lg shadow-emerald-500/10 ring-2 ring-emerald-400/30' 
+                            : 'border-amber-200/85 hover:border-indigo-300'
                         }`}
                       >
                         {isCurrentlyActive && (
-                          <div className="absolute -top-3 right-4 px-3 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] uppercase tracking-wider shadow-md flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-950 animate-ping" />
+                          <div className="absolute -top-3 right-4 px-3 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[10px] uppercase tracking-wider shadow-md flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
                             Live Active App
                           </div>
                         )}
@@ -6866,59 +6970,59 @@ export default function AdminPanel({
                         <div className="space-y-3">
                           <div className="flex items-start gap-3.5">
                             <div 
-                              className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-white text-base shadow-lg shrink-0"
+                              className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-white text-base shadow-md shrink-0"
                               style={{ backgroundColor: app.accentColor || '#4f46e5' }}
                             >
                               {app.name.substring(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h4 className="text-sm font-black text-white leading-snug truncate" title={app.name}>
+                              <h4 className="text-sm font-black text-indigo-950 leading-snug truncate" title={app.name}>
                                 {app.name}
                               </h4>
-                              <p className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
-                                ID: <span className="text-indigo-400">{app.id}</span>
+                              <p className="text-[10px] font-mono text-indigo-900/70 mt-0.5 truncate">
+                                ID: <span className="text-indigo-700 font-bold">{app.id}</span>
                               </p>
                               <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold border border-slate-700">
+                                <span className="px-2 py-0.5 rounded bg-[#ECEBFF] text-indigo-950 text-[10px] font-bold border border-indigo-200/80">
                                   {app.stateName || 'India'}
                                 </span>
-                                <span className="px-2 py-0.5 rounded bg-indigo-950/80 text-indigo-300 text-[10px] font-bold border border-indigo-800/50">
+                                <span className="px-2 py-0.5 rounded bg-[#FFF3D8] text-amber-800 text-[10px] font-bold border border-amber-300/80">
                                   Mediums: {app.mediums ? app.mediums.join(', ') : 'EM, TM, UM'}
                                 </span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-3 gap-2 bg-slate-950/70 p-3 rounded-xl border border-slate-800 text-center">
+                          <div className="grid grid-cols-3 gap-2 bg-[#EEF2FF]/85 p-3 rounded-xl border border-indigo-200/80 text-center">
                             <div>
-                              <p className="text-[9px] uppercase font-black tracking-wider text-slate-500">Subjects</p>
-                              <p className="text-xs font-black text-white mt-0.5">{subjectCount}</p>
+                              <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">Subjects</p>
+                              <p className="text-xs font-black text-indigo-950 mt-0.5">{subjectCount}</p>
                             </div>
                             <div>
-                              <p className="text-[9px] uppercase font-black tracking-wider text-slate-500">Units</p>
-                              <p className="text-xs font-black text-white mt-0.5">{unitCount}</p>
+                              <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">Units</p>
+                              <p className="text-xs font-black text-indigo-950 mt-0.5">{unitCount}</p>
                             </div>
                             <div>
-                              <p className="text-[9px] uppercase font-black tracking-wider text-slate-500">MCQs</p>
-                              <p className="text-xs font-black text-amber-400 mt-0.5">{appQuestionsCount}</p>
+                              <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">MCQs</p>
+                              <p className="text-xs font-black text-amber-700 mt-0.5">{appQuestionsCount}</p>
                             </div>
                           </div>
 
-                          <div className="space-y-1 text-[11px] text-slate-400">
+                          <div className="space-y-1 text-[11px] text-indigo-900/75">
                             <div className="flex justify-between font-mono text-[10px]">
                               <span>Android Package:</span>
-                              <span className="text-slate-300 truncate max-w-[160px]">{app.packageName || `com.aspirant.${app.id.replace(/-/g, '.')}`}</span>
+                              <span className="text-indigo-950 font-semibold truncate max-w-[160px]">{app.packageName || `com.aspirant.${app.id.replace(/-/g, '.')}`}</span>
                             </div>
                             <div className="flex justify-between font-mono text-[10px]">
                               <span>Tenant ID:</span>
-                              <span className="text-slate-300 truncate max-w-[160px]">{app.tenantId || `tenant_${app.id}`}</span>
+                              <span className="text-indigo-950 font-semibold truncate max-w-[160px]">{app.tenantId || `tenant_${app.id}`}</span>
                             </div>
                           </div>
                         </div>
 
-                        <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-3">
+                        <div className="pt-2 border-t border-indigo-200/60 flex items-center justify-between gap-3">
                           {isCurrentlyActive ? (
-                            <div className="w-full py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-black text-center flex items-center justify-center gap-2">
+                            <div className="w-full py-2.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-black text-center flex items-center justify-center gap-2">
                               <CheckCircle2 className="w-4 h-4" />
                               Currently Live Active App
                             </div>
@@ -6936,7 +7040,7 @@ export default function AdminPanel({
                                 setSuccessMsg(`Successfully switched active exam application to ${app.name}`);
                                 setTimeout(() => setSuccessMsg(null), 4000);
                               }}
-                              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-xs font-black transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                             >
                               <Globe className="w-4 h-4" />
                               Switch Active Live Exam Application
@@ -6949,32 +7053,32 @@ export default function AdminPanel({
               </div>
 
               {/* Requirement 7: Institutional Android Dedicated Device / Kiosk Note */}
-              <div className="bg-slate-900/90 rounded-2xl p-6 border border-slate-800 space-y-3">
+              <div className="bg-[#F5F4FF]/95 rounded-2xl p-6 border border-amber-200/85 space-y-3 shadow-xs">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-black">
+                  <div className="w-9 h-9 rounded-xl bg-[#FFF3D8] border border-amber-300/80 text-amber-700 flex items-center justify-center font-black">
                     <Shield className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-black text-white">Institutional Kiosk & Dedicated Device Architecture (Requirement 7)</h4>
-                    <p className="text-xs text-slate-400">Strict Lock Task Mode specifications for exam labs and dedicated tablets</p>
+                    <h4 className="text-sm font-black text-indigo-950">Institutional Kiosk & Dedicated Device Architecture (Requirement 7)</h4>
+                    <p className="text-xs text-indigo-900/75">Strict Lock Task Mode specifications for exam labs and dedicated tablets</p>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300 pt-2">
-                  <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/80 space-y-1.5">
-                    <h5 className="font-bold text-amber-300">1. Android Lock Task Mode</h5>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-indigo-950 pt-2">
+                  <div className="bg-[#EEF2FF]/85 p-4 rounded-xl border border-indigo-200/80 space-y-1.5">
+                    <h5 className="font-bold text-amber-700">1. Android Lock Task Mode</h5>
+                    <p className="text-[11px] text-indigo-900/75 leading-relaxed">
                       For physical exam centres, devices provisioned via Android Enterprise Device Owner (EMM/DPC) pin the application window. Recent apps, home, and back keys are disabled at the OS kernel level.
                     </p>
                   </div>
-                  <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/80 space-y-1.5">
-                    <h5 className="font-bold text-amber-300">2. Emergency & Security Retained</h5>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <div className="bg-[#EEF2FF]/85 p-4 rounded-xl border border-indigo-200/80 space-y-1.5">
+                    <h5 className="font-bold text-amber-700">2. Emergency & Security Retained</h5>
+                    <p className="text-[11px] text-indigo-900/75 leading-relaxed">
                       Emergency dialer (112), essential system services, and verified supervisor passcodes remain operational through dedicated device management policies without compromising examination integrity.
                     </p>
                   </div>
-                  <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/80 space-y-1.5">
-                    <h5 className="font-bold text-amber-300">3. Independent Package Isolation</h5>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
+                  <div className="bg-[#EEF2FF]/85 p-4 rounded-xl border border-indigo-200/80 space-y-1.5">
+                    <h5 className="font-bold text-amber-700">3. Independent Package Isolation</h5>
+                    <p className="text-[11px] text-indigo-900/75 leading-relaxed">
                       Each exam app produces independent APK/AAB outputs with separate package names, avoiding cross-tenant interference and preserving students&apos; individual mock test attempts and subscriptions.
                     </p>
                   </div>
@@ -6983,20 +7087,249 @@ export default function AdminPanel({
             </div>
           )}
 
+          {/* TAB 13: SUPPORT & CONTACT DETAILS MANAGEMENT */}
+          {activeTab === 'support-settings' && (
+            <div className="space-y-6 max-w-5xl mx-auto w-full animate-in fade-in duration-300">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-br from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] p-6 sm:p-8 rounded-3xl border border-amber-300/80 shadow-xs text-indigo-950">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF3D8]/90 border border-amber-300/80 text-amber-800 text-xs font-black tracking-wider uppercase">
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    Customer Support Center Management
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black text-indigo-950">Support & Contact Details</h2>
+                  <p className="text-xs sm:text-sm text-indigo-900/75 font-medium">
+                    Manage official WhatsApp, Email, Telegram, and support center messages displayed across all apps.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 w-full sm:w-auto">
+                  <button
+                    onClick={() => setIsRestoreConfirmOpen(true)}
+                    className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] text-indigo-950 border border-indigo-300/80 text-xs font-black tracking-wider uppercase transition-colors cursor-pointer"
+                  >
+                    Restore Defaults
+                  </button>
+                  <button
+                    onClick={() => {
+                      saveSupportConfig(supportForm);
+                      setSuccessMsg('Support contact settings saved successfully across all apps!');
+                      setTimeout(() => setSuccessMsg(null), 3000);
+                    }}
+                    className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-xs font-black tracking-wider uppercase shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" />
+                    Save Changes
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* WhatsApp Settings */}
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 sm:p-8 rounded-3xl border border-amber-200/85 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-indigo-200/70">
+                    <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
+                      WhatsApp Support
+                    </h3>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        checked={supportForm.whatsappEnabled}
+                        onChange={(e) => setSupportForm({ ...supportForm, whatsappEnabled: e.target.checked })}
+                        className="sr-only peer"
+                      />
+                      <div className="w-9 h-5 bg-indigo-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-indigo-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-indigo-900/80 block mb-1">Country Code</label>
+                      <input 
+                        type="text"
+                        value={supportForm.whatsappCountryCode}
+                        onChange={(e) => setSupportForm({ ...supportForm, whatsappCountryCode: e.target.value.replace(/\D/g, '') })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#F4F6FF] border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:outline-none"
+                        placeholder="91"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="text-[11px] font-bold text-indigo-900/80 block mb-1">Phone Number</label>
+                      <input 
+                        type="text"
+                        value={supportForm.whatsappPhoneNumber}
+                        onChange={(e) => setSupportForm({ ...supportForm, whatsappPhoneNumber: e.target.value.replace(/\D/g, '') })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#F4F6FF] border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:outline-none font-mono"
+                        placeholder="9493512768"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-indigo-900/75">
+                    Formatted link: <span className="font-mono text-emerald-700 font-semibold">https://wa.me/{supportForm.whatsappCountryCode}{supportForm.whatsappPhoneNumber}</span>
+                  </p>
+                </div>
+
+                {/* Email Settings */}
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 sm:p-8 rounded-3xl border border-amber-200/85 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-indigo-200/70">
+                    <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full bg-indigo-500 inline-block" />
+                      Email Support
+                    </h3>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        checked={supportForm.emailEnabled}
+                        onChange={(e) => setSupportForm({ ...supportForm, emailEnabled: e.target.checked })}
+                        className="sr-only peer"
+                      />
+                      <div className="w-9 h-5 bg-indigo-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-indigo-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-indigo-900/80 block mb-1">Support Email Address</label>
+                    <input 
+                      type="email"
+                      value={supportForm.supportEmail}
+                      onChange={(e) => setSupportForm({ ...supportForm, supportEmail: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#F4F6FF] border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:outline-none font-mono"
+                      placeholder="Sobhadhanaraju1@gmail.com"
+                    />
+                  </div>
+                  <p className="text-[11px] text-indigo-900/75">
+                    Mailto link: <span className="font-mono text-indigo-700 font-semibold">mailto:{supportForm.supportEmail}</span>
+                  </p>
+                </div>
+
+                {/* Telegram Settings */}
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 sm:p-8 rounded-3xl border border-amber-200/85 shadow-xs space-y-4">
+                  <div className="flex items-center justify-between pb-3 border-b border-indigo-200/70">
+                    <h3 className="text-sm font-black text-indigo-950 flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full bg-amber-500 inline-block" />
+                      Telegram Support
+                    </h3>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        checked={supportForm.telegramEnabled}
+                        onChange={(e) => setSupportForm({ ...supportForm, telegramEnabled: e.target.checked })}
+                        className="sr-only peer"
+                      />
+                      <div className="w-9 h-5 bg-indigo-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-indigo-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+                    </label>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-indigo-900/80 block mb-1">Telegram Username</label>
+                    <input 
+                      type="text"
+                      value={supportForm.telegramUsername}
+                      onChange={(e) => setSupportForm({ ...supportForm, telegramUsername: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl bg-[#F4F6FF] border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:outline-none font-mono"
+                      placeholder="DHANARAJU0"
+                    />
+                  </div>
+                  <p className="text-[11px] text-indigo-900/75">
+                    Telegram link: <span className="font-mono text-indigo-700 font-semibold">https://t.me/{supportForm.telegramUsername.replace(/^@/, '')}</span>
+                  </p>
+                </div>
+
+                {/* Display & Text Settings */}
+                <div className="bg-[#F5F4FF]/95 text-indigo-950 p-6 sm:p-8 rounded-3xl border border-amber-200/85 shadow-xs space-y-4">
+                  <h3 className="text-sm font-black text-indigo-950 pb-3 border-b border-indigo-200/70">
+                    Support Center Banner & Text
+                  </h3>
+
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-indigo-900/80 block mb-1">Support Page Title</label>
+                      <input 
+                        type="text"
+                        value={supportForm.supportTitle}
+                        onChange={(e) => setSupportForm({ ...supportForm, supportTitle: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#F4F6FF] border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-indigo-900/80 block mb-1">Support Description</label>
+                      <textarea 
+                        rows={2}
+                        value={supportForm.supportDescription}
+                        onChange={(e) => setSupportForm({ ...supportForm, supportDescription: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#F4F6FF] border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:outline-none resize-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-bold text-indigo-900/80 block mb-1">Announcement Banner Text</label>
+                      <input 
+                        type="text"
+                        value={supportForm.supportAnnouncement}
+                        onChange={(e) => setSupportForm({ ...supportForm, supportAnnouncement: e.target.value })}
+                        className="w-full px-3 py-2.5 rounded-xl bg-[#F4F6FF] border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Restore Defaults Confirmation Modal */}
+              {isRestoreConfirmOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-indigo-950/60 backdrop-blur-xs">
+                  <div className="bg-[#F5F4FF] text-indigo-950 rounded-3xl p-6 max-w-md w-full border border-amber-300/80 shadow-2xl space-y-4">
+                    <h3 className="text-lg font-black text-indigo-950">Restore Default Support Details?</h3>
+                    <p className="text-xs text-indigo-900/75 font-medium">
+                      This will reset WhatsApp number (9493512768), support email, and Telegram username to the official default values.
+                    </p>
+                    <div className="flex justify-end gap-3 pt-2">
+                      <button
+                        onClick={() => setIsRestoreConfirmOpen(false)}
+                        className="px-4 py-2.5 rounded-xl bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 text-xs font-bold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSupportForm(DEFAULT_SUPPORT_CONFIG);
+                          saveSupportConfig(DEFAULT_SUPPORT_CONFIG);
+                          setIsRestoreConfirmOpen(false);
+                          setSuccessMsg('Restored default support details successfully!');
+                          setTimeout(() => setSuccessMsg(null), 3000);
+                        }}
+                        className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-xs font-black shadow-sm cursor-pointer"
+                      >
+                        Confirm Restore
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 14: LOGIN CAROUSEL TRANSITION STUDIO */}
+          {activeTab === 'carousel-transitions' && (
+            <CarouselTransitionStudio
+              apps={state.apps}
+              currentAdminEmail={adminEmail}
+              selectedAppId={selectedAppId}
+              onSelectApp={setSelectedAppId}
+            />
+          )}
+
         </div>
 
         {/* EDIT MODAL */}
         {editingItem && (
-          <div className="fixed inset-0 z-60 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4 border border-slate-200 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 className="text-sm font-black text-slate-900 capitalize flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">✏️</span>
-                  <span>Edit {editingItem.type}: <span className="text-indigo-600">{editingItem.oldName || editingItem.name}</span></span>
+          <div className="fixed inset-0 z-60 bg-indigo-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-[#F5F4FF] text-indigo-950 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4 border border-amber-300/80 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-indigo-200/70 pb-3">
+                <h3 className="text-sm font-black text-indigo-950 capitalize flex items-center gap-2">
+                  <span className="p-1.5 rounded-lg bg-[#FFF3D8] border border-amber-300/80 text-amber-700">✏️</span>
+                  <span>Edit {editingItem.type}: <span className="text-indigo-700">{editingItem.oldName || editingItem.name}</span></span>
                 </h3>
                 <button
                   onClick={() => setEditingItem(null)}
-                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                  className="text-indigo-900/70 hover:text-indigo-950 p-1 rounded-lg cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -7004,24 +7337,24 @@ export default function AdminPanel({
 
               <div className="space-y-4">
                 <div>
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">
+                  <label className="text-[10px] font-black text-indigo-900/75 uppercase tracking-wider block mb-1">
                     {editingItem.type === 'subject' ? 'Subject Name' : editingItem.type === 'unit' ? 'Unit Name' : editingItem.type === 'topic' ? 'Topic Name' : 'Subtopic Name'}
                   </label>
                   <input
                     type="text"
                     value={editingItem.name}
                     onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
-                    className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-medium text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none"
                     autoFocus
                   />
                 </div>
 
                 {/* Background Image URL for ALL syllabus levels: Subject, Unit, Topic, Subtopic */}
-                <div className="space-y-2.5 pt-2 border-t border-slate-100">
+                <div className="space-y-2.5 pt-2 border-t border-indigo-200/60">
                   <div className="flex items-center justify-between">
-                    <label className="text-[10px] font-black text-slate-700 uppercase flex items-center gap-1.5">
+                    <label className="text-[10px] font-black text-indigo-950 uppercase flex items-center gap-1.5">
                       <span>🖼️ Background Image URL</span>
-                      <span className="text-slate-400 font-medium lowercase">(optional)</span>
+                      <span className="text-indigo-900/60 font-medium lowercase">(optional)</span>
                     </label>
                     {editingItem.imageUrl && (
                       <button
@@ -7033,17 +7366,40 @@ export default function AdminPanel({
                       </button>
                     )}
                   </div>
-                  <input
-                    type="text"
-                    value={editingItem.imageUrl || ''}
-                    onChange={(e) => setEditingItem({ ...editingItem, imageUrl: e.target.value })}
-                    placeholder="https://images.unsplash.com/... or paste any image URL"
-                    className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={editingItem.imageUrl || ''}
+                      onChange={(e) => setEditingItem({ ...editingItem, imageUrl: e.target.value })}
+                      placeholder="Paste URL or upload image from device"
+                      className="flex-1 text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-medium text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none"
+                    />
+                    <input
+                      type="file"
+                      ref={editItemImageInputRef}
+                      accept="image/*"
+                      className="hidden"
+                      onClick={(e) => { (e.target as HTMLInputElement).value = ''; }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleSyllabusLocalImageUpload(file, 'editing');
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={syllabusImageUploading === 'editing'}
+                      onClick={() => editItemImageInputRef.current?.click()}
+                      className="px-3.5 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                      title="Upload image from local device"
+                    >
+                      {syllabusImageUploading === 'editing' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                      <span>Upload</span>
+                    </button>
+                  </div>
 
                   {/* Curated Presets for Quick Selection */}
                   <div>
-                    <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block mb-1.5">
+                    <span className="text-[9px] font-black text-indigo-900/65 uppercase tracking-wider block mb-1.5">
                       Or pick from curated presets:
                     </span>
                     <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
@@ -7054,8 +7410,8 @@ export default function AdminPanel({
                           onClick={() => setEditingItem({ ...editingItem, imageUrl: preset.url })}
                           className={`text-[10px] font-bold px-2 py-1 rounded-lg border transition-all cursor-pointer ${
                             editingItem.imageUrl === preset.url
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                              : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                              ? 'bg-gradient-to-r from-amber-500 to-indigo-600 text-white border-amber-500 shadow-xs'
+                              : 'bg-[#ECEBFF] text-indigo-950 border-indigo-200/80 hover:bg-[#E1DFFF]'
                           }`}
                         >
                           {preset.label}
@@ -7067,8 +7423,8 @@ export default function AdminPanel({
                   {/* Live Card Preview */}
                   {editingItem.imageUrl && (
                     <div className="mt-2 space-y-1">
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block">Preview on Card:</span>
-                      <div className="relative h-28 rounded-xl overflow-hidden border border-slate-300 bg-slate-950 shadow-inner">
+                      <span className="text-[9px] font-black text-indigo-900/65 uppercase tracking-wider block">Preview on Card:</span>
+                      <div className="relative h-28 rounded-xl overflow-hidden border border-amber-200/85 bg-slate-950 shadow-inner">
                         <img
                           src={editingItem.imageUrl}
                           alt="Preview"
@@ -7090,13 +7446,13 @@ export default function AdminPanel({
 
                 {editingItem.type === 'subject' && (
                   <div>
-                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider block mb-1">Color Gradient</label>
+                    <label className="text-[10px] font-black text-indigo-900/75 uppercase tracking-wider block mb-1">Color Gradient</label>
                     <input
                       type="text"
                       value={editingItem.color || ''}
                       onChange={(e) => setEditingItem({ ...editingItem, color: e.target.value })}
                       placeholder="from-orange-500 to-amber-600"
-                      className="w-full text-xs bg-slate-50 border border-slate-300 rounded-xl p-3 font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-3 font-medium text-indigo-950 placeholder:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:outline-none"
                     />
                   </div>
                 )}
@@ -7104,13 +7460,13 @@ export default function AdminPanel({
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   onClick={() => setEditingItem(null)}
-                  className="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-xl text-xs font-bold text-slate-700"
+                  className="px-4 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] rounded-xl text-xs font-bold text-indigo-950 border border-indigo-200/80 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={executeEdit}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-xl text-xs font-bold text-white shadow-md"
+                  className="px-5 py-2 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer"
                 >
                   Save Changes
                 </button>
@@ -7121,15 +7477,15 @@ export default function AdminPanel({
 
         {/* DELETE CONFIRMATION MODAL */}
         {deleteConfirm && (
-          <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4 border border-rose-200">
+          <div className="fixed inset-0 z-50 bg-indigo-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-[#F5F4FF] text-indigo-950 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4 border border-amber-300/80">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center font-black">
                   ⚠️
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">Confirm Deletion</h3>
-                  <p className="text-xs text-slate-500">Are you sure you want to delete {deleteConfirm.title}?</p>
+                  <h3 className="text-sm font-black text-indigo-950">Confirm Deletion</h3>
+                  <p className="text-xs text-indigo-900/75">Are you sure you want to delete {deleteConfirm.title}?</p>
                 </div>
               </div>
               <div className="bg-rose-50 border border-rose-200 p-3 rounded-xl text-[11px] text-rose-800 font-medium">
@@ -7138,7 +7494,7 @@ export default function AdminPanel({
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   onClick={() => setDeleteConfirm(null)}
-                  className="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-xl text-xs font-bold text-slate-700 cursor-pointer"
+                  className="px-4 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] rounded-xl text-xs font-bold text-indigo-950 border border-indigo-200/80 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -7155,25 +7511,25 @@ export default function AdminPanel({
 
         {/* BULK ACTION CONFIRMATION MODAL */}
         {bulkActionConfirm && (
-          <div className="fixed inset-0 z-100 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-100 bg-indigo-950/60 backdrop-blur-xs flex items-center justify-center p-4">
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="bg-white rounded-[2rem] p-8 max-w-md w-full shadow-2xl space-y-6 border border-slate-200 relative overflow-hidden"
+              className="bg-[#F5F4FF] text-indigo-950 rounded-[2rem] p-8 max-w-md w-full shadow-2xl space-y-6 border border-amber-300/80 relative overflow-hidden"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-600" />
               
               <div className="flex flex-col items-center text-center space-y-4">
-                <div className="h-16 w-16 rounded-3xl bg-amber-50 text-amber-600 flex items-center justify-center text-3xl shadow-inner">
+                <div className="h-16 w-16 rounded-3xl bg-[#FFF3D8] border border-amber-300/80 text-amber-700 flex items-center justify-center text-3xl shadow-inner">
                   ⚠️
                 </div>
                 <div>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight">{bulkActionConfirm.action}</h3>
-                  <p className="text-sm text-slate-500 font-medium leading-relaxed mt-2">{bulkActionConfirm.description}</p>
+                  <h3 className="text-xl font-black text-indigo-950 tracking-tight">{bulkActionConfirm.action}</h3>
+                  <p className="text-sm text-indigo-900/75 font-medium leading-relaxed mt-2">{bulkActionConfirm.description}</p>
                 </div>
               </div>
 
-              <div className="bg-rose-50 border border-rose-100 p-4 rounded-2xl text-[11px] text-rose-800 font-bold flex items-center gap-3">
+              <div className="bg-rose-50 border border-rose-200 p-4 rounded-2xl text-[11px] text-rose-800 font-bold flex items-center gap-3">
                 <AlertCircle className="w-5 h-5 shrink-0" />
                 <span>CRITICAL: This is a destructive bulk operation. All selected records across the entire network will be modified.</span>
               </div>
@@ -7185,13 +7541,13 @@ export default function AdminPanel({
                     setBulkActionConfirm(null);
                     setTimeout(() => setSuccessMsg(null), 4000);
                   }}
-                  className="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-black shadow-xl shadow-slate-900/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-4 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-2xl text-xs font-black shadow-xl shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   Proceed with Bulk Operation
                 </button>
                 <button
                   onClick={() => setBulkActionConfirm(null)}
-                  className="w-full py-4 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-2xl text-xs font-black transition-all cursor-pointer"
+                  className="w-full py-4 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 rounded-2xl text-xs font-black border border-indigo-200/80 transition-all cursor-pointer"
                 >
                   Cancel & Go Back
                 </button>
@@ -7237,235 +7593,6 @@ export default function AdminPanel({
       />
     )}
 
-      {/* TAB 13: SUPPORT & CONTACT DETAILS MANAGEMENT */}
-      {activeTab === 'support-settings' && (
-        <div className="p-6 sm:p-10 space-y-8 max-w-5xl mx-auto w-full animate-in fade-in duration-300">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-black tracking-wider uppercase">
-                <HelpCircle className="w-3.5 h-3.5" />
-                Customer Support Center Management
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900">Support & Contact Details</h2>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium">
-                Manage official WhatsApp, Email, Telegram, and support center messages displayed across all apps.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <button
-                onClick={() => setIsRestoreConfirmOpen(true)}
-                className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black tracking-wider uppercase transition-colors cursor-pointer"
-              >
-                Restore Defaults
-              </button>
-              <button
-                onClick={() => {
-                  saveSupportConfig(supportForm);
-                  setSuccessMsg('Support contact settings saved successfully across all apps!');
-                  setTimeout(() => setSuccessMsg(null), 3000);
-                }}
-                className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-black tracking-wider uppercase shadow-md flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Save className="w-4 h-4" />
-                Save Changes
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* WhatsApp Settings */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-emerald-500 inline-block" />
-                  WhatsApp Support
-                </h3>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input 
-                    type="checkbox" 
-                    checked={supportForm.whatsappEnabled}
-                    onChange={(e) => setSupportForm({ ...supportForm, whatsappEnabled: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
-                </label>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Country Code</label>
-                  <input 
-                    type="text"
-                    value={supportForm.whatsappCountryCode}
-                    onChange={(e) => setSupportForm({ ...supportForm, whatsappCountryCode: e.target.value.replace(/\D/g, '') })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none"
-                    placeholder="91"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Phone Number</label>
-                  <input 
-                    type="text"
-                    value={supportForm.whatsappPhoneNumber}
-                    onChange={(e) => setSupportForm({ ...supportForm, whatsappPhoneNumber: e.target.value.replace(/\D/g, '') })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none font-mono"
-                    placeholder="9493512768"
-                  />
-                </div>
-              </div>
-              <p className="text-[11px] text-slate-500">
-                Formatted link: <span className="font-mono text-emerald-700">https://wa.me/{supportForm.whatsappCountryCode}{supportForm.whatsappPhoneNumber}</span>
-              </p>
-            </div>
-
-            {/* Email Settings */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-blue-500 inline-block" />
-                  Email Support
-                </h3>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input 
-                    type="checkbox" 
-                    checked={supportForm.emailEnabled}
-                    onChange={(e) => setSupportForm({ ...supportForm, emailEnabled: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                </label>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">Support Email Address</label>
-                <input 
-                  type="email"
-                  value={supportForm.supportEmail}
-                  onChange={(e) => setSupportForm({ ...supportForm, supportEmail: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none font-mono"
-                  placeholder="Sobhadhanaraju1@gmail.com"
-                />
-              </div>
-              <p className="text-[11px] text-slate-500">
-                Mailto link: <span className="font-mono text-blue-700">mailto:{supportForm.supportEmail}</span>
-              </p>
-            </div>
-
-            {/* Telegram Settings */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-sky-500 inline-block" />
-                  Telegram Support
-                </h3>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input 
-                    type="checkbox" 
-                    checked={supportForm.telegramEnabled}
-                    onChange={(e) => setSupportForm({ ...supportForm, telegramEnabled: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-600"></div>
-                </label>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">Telegram Username</label>
-                <input 
-                  type="text"
-                  value={supportForm.telegramUsername}
-                  onChange={(e) => setSupportForm({ ...supportForm, telegramUsername: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none font-mono"
-                  placeholder="DHANARAJU0"
-                />
-              </div>
-              <p className="text-[11px] text-slate-500">
-                Telegram link: <span className="font-mono text-sky-700">https://t.me/{supportForm.telegramUsername.replace(/^@/, '')}</span>
-              </p>
-            </div>
-
-            {/* Display & Text Settings */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-xs space-y-4">
-              <h3 className="text-sm font-black text-slate-900 pb-3 border-b border-slate-100">
-                Support Center Banner & Text
-              </h3>
-
-              <div className="space-y-3">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Support Page Title</label>
-                  <input 
-                    type="text"
-                    value={supportForm.supportTitle}
-                    onChange={(e) => setSupportForm({ ...supportForm, supportTitle: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Support Description</label>
-                  <textarea 
-                    rows={2}
-                    value={supportForm.supportDescription}
-                    onChange={(e) => setSupportForm({ ...supportForm, supportDescription: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none resize-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-700 block mb-1">Announcement Banner Text</label>
-                  <input 
-                    type="text"
-                    value={supportForm.supportAnnouncement}
-                    onChange={(e) => setSupportForm({ ...supportForm, supportAnnouncement: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Restore Defaults Confirmation Modal */}
-          {isRestoreConfirmOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-              <div className="bg-white rounded-3xl p-6 max-w-md w-full border border-slate-200 shadow-2xl space-y-4">
-                <h3 className="text-lg font-black text-slate-900">Restore Default Support Details?</h3>
-                <p className="text-xs text-slate-600 font-medium">
-                  This will reset WhatsApp number (9493512768), support email, and Telegram username to the official default values.
-                </p>
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    onClick={() => setIsRestoreConfirmOpen(false)}
-                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSupportForm(DEFAULT_SUPPORT_CONFIG);
-                      saveSupportConfig(DEFAULT_SUPPORT_CONFIG);
-                      setIsRestoreConfirmOpen(false);
-                      setSuccessMsg('Restored default support details successfully!');
-                      setTimeout(() => setSuccessMsg(null), 3000);
-                    }}
-                    className="px-4 py-2.5 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-black cursor-pointer"
-                  >
-                    Confirm Restore
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 14: LOGIN CAROUSEL TRANSITION STUDIO */}
-      {activeTab === 'carousel-transitions' && (
-        <CarouselTransitionStudio
-          apps={state.apps}
-          currentAdminEmail={adminEmail}
-          selectedAppId={selectedAppId}
-          onSelectApp={setSelectedAppId}
-        />
-      )}
-
     {/* Detailed Content Upload Report Modal */}
     {detailedReport && (
       <ContentUploadReportModal
@@ -7487,18 +7614,18 @@ export default function AdminPanel({
       />
     )}
 
-    <div className="px-4 sm:px-6 py-3 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 shrink-0">
+    <div className="px-4 sm:px-6 py-3 bg-gradient-to-r from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] border-t border-amber-300/80 flex items-center justify-between text-xs text-indigo-900/80 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="font-bold text-slate-300">Live Database Connected</span>
+          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="font-bold text-indigo-950">Live Database Connected</span>
           {!isAdmin && (
             <>
-              <span className="hidden sm:inline text-slate-600">•</span>
-              <span className="px-2 py-0.5 bg-amber-500/10 text-amber-500 rounded-md text-[9px] font-black uppercase border border-amber-500/20">Staff Mode: Restricted</span>
+              <span className="hidden sm:inline text-indigo-400">•</span>
+              <span className="px-2 py-0.5 bg-[#FFF3D8] text-amber-800 rounded-md text-[9px] font-black uppercase border border-amber-300/80">Staff Mode: Restricted</span>
             </>
           )}
-          <span className="hidden sm:inline text-slate-600">•</span>
-          <span className="hidden sm:inline">Active App: <strong className="text-white">{selectedAdminApp.name}</strong></span>
+          <span className="hidden sm:inline text-indigo-400">•</span>
+          <span className="hidden sm:inline">Active App: <strong className="text-indigo-950">{selectedAdminApp.name}</strong></span>
         </div>
 
         <div className="flex items-center gap-3">
@@ -7507,15 +7634,15 @@ export default function AdminPanel({
               onSelectApp?.(selectedAppId);
               onClose();
             }}
-            className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-1.5 bg-[#F4F6FF] hover:bg-[#E7ECFF] text-indigo-950 border border-indigo-300/80 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Globe className="h-3.5 w-3.5 text-emerald-400" />
+            <Globe className="h-3.5 w-3.5 text-emerald-600" />
             <span>Open Student Interface</span>
           </button>
 
           <button 
             onClick={onClose} 
-            className="px-5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-black shadow-md transition-all cursor-pointer"
+            className="px-5 py-1.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer"
           >
             Done & Return
           </button>

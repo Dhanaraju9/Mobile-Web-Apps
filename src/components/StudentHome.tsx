@@ -67,44 +67,44 @@ export default function StudentHome({
     []
   );
 
-  // Distinct luxury editorial color-grading palettes per slide (bright, vivid, never dull black)
+  // Distinct vibrant daylight editorial color-grading palettes per slide (bright, luminous, zero dark backgrounds)
   const PREMIUM_POSTER_THEMES = React.useMemo(
     () => [
       {
-        baseBg: 'from-[#162456] via-[#1E3A8A] to-[#0E7490]',
-        scrimClass: 'bg-gradient-to-t from-[#0F1B4C]/90 via-[#172B6B]/58 to-transparent sm:bg-gradient-to-r sm:from-[#0F1B4C]/90 sm:via-[#1E3A8A]/52 sm:to-[#0F1B4C]/10',
-        badge: 'from-amber-300 via-amber-400 to-yellow-400 text-slate-950',
-        glow: 'bg-amber-400/25',
+        baseBg: 'from-[#2563EB] via-[#3B82F6] to-[#06B6D4]',
+        scrimClass: 'bg-gradient-to-t from-[#1D4ED8]/82 via-[#2563EB]/48 to-transparent sm:bg-gradient-to-r sm:from-[#1D4ED8]/82 sm:via-[#2563EB]/48 sm:to-[#06B6D4]/12',
+        badge: 'from-amber-200 via-amber-300 to-yellow-300 text-slate-950',
+        glow: 'bg-amber-300/30',
       },
       {
-        baseBg: 'from-[#064E3B] via-[#0F766E] to-[#0284C7]',
-        scrimClass: 'bg-gradient-to-t from-[#053B30]/90 via-[#095346]/58 to-transparent sm:bg-gradient-to-r sm:from-[#053B30]/90 sm:via-[#0A5C4D]/52 sm:to-[#0F766E]/10',
-        badge: 'from-emerald-200 via-amber-300 to-yellow-300 text-emerald-950',
-        glow: 'bg-emerald-300/25',
+        baseBg: 'from-[#059669] via-[#10B981] to-[#0EA5E9]',
+        scrimClass: 'bg-gradient-to-t from-[#047857]/82 via-[#059669]/48 to-transparent sm:bg-gradient-to-r sm:from-[#047857]/82 sm:via-[#0D9488]/48 sm:to-[#0EA5E9]/12',
+        badge: 'from-emerald-100 via-amber-200 to-yellow-200 text-emerald-950',
+        glow: 'bg-emerald-200/30',
       },
       {
-        baseBg: 'from-[#1E1B4B] via-[#3730A3] to-[#2563EB]',
-        scrimClass: 'bg-gradient-to-t from-[#161547]/90 via-[#27266E]/58 to-transparent sm:bg-gradient-to-r sm:from-[#161547]/90 sm:via-[#2B2A7A]/52 sm:to-[#2563EB]/10',
-        badge: 'from-sky-300 via-cyan-300 to-amber-300 text-slate-950',
-        glow: 'bg-sky-400/25',
+        baseBg: 'from-[#4F46E5] via-[#6366F1] to-[#38BDF8]',
+        scrimClass: 'bg-gradient-to-t from-[#4338CA]/82 via-[#4F46E5]/48 to-transparent sm:bg-gradient-to-r sm:from-[#4338CA]/82 sm:via-[#4F46E5]/48 sm:to-[#38BDF8]/12',
+        badge: 'from-sky-200 via-cyan-200 to-amber-200 text-slate-950',
+        glow: 'bg-sky-300/30',
       },
       {
-        baseBg: 'from-[#4C1D24] via-[#7F1D3A] to-[#B45309]',
-        scrimClass: 'bg-gradient-to-t from-[#3D1220]/90 via-[#5E1A30]/58 to-transparent sm:bg-gradient-to-r sm:from-[#3D1220]/90 sm:via-[#6B1D36]/52 sm:to-[#B45309]/10',
-        badge: 'from-amber-200 via-amber-300 to-orange-300 text-rose-950',
-        glow: 'bg-orange-400/25',
+        baseBg: 'from-[#E11D48] via-[#F43F5E] to-[#F59E0B]',
+        scrimClass: 'bg-gradient-to-t from-[#BE123C]/82 via-[#E11D48]/48 to-transparent sm:bg-gradient-to-r sm:from-[#BE123C]/82 sm:via-[#E11D48]/48 sm:to-[#F59E0B]/12',
+        badge: 'from-amber-100 via-amber-200 to-orange-200 text-rose-950',
+        glow: 'bg-orange-300/30',
       },
       {
-        baseBg: 'from-[#3B0764] via-[#6D28D9] to-[#D97706]',
-        scrimClass: 'bg-gradient-to-t from-[#2C0A4F]/90 via-[#481B90]/58 to-transparent sm:bg-gradient-to-r sm:from-[#2C0A4F]/90 sm:via-[#531FA8]/52 sm:to-[#D97706]/12',
-        badge: 'from-yellow-200 via-amber-300 to-amber-400 text-purple-950',
-        glow: 'bg-fuchsia-400/25',
+        baseBg: 'from-[#7C3AED] via-[#8B5CF6] to-[#F59E0B]',
+        scrimClass: 'bg-gradient-to-t from-[#6D28D9]/82 via-[#7C3AED]/48 to-transparent sm:bg-gradient-to-r sm:from-[#6D28D9]/82 sm:via-[#7C3AED]/48 sm:to-[#F59E0B]/14',
+        badge: 'from-yellow-100 via-amber-200 to-amber-300 text-purple-950',
+        glow: 'bg-fuchsia-300/30',
       },
       {
-        baseBg: 'from-[#0C4A6E] via-[#0E7490] to-[#CA8A04]',
-        scrimClass: 'bg-gradient-to-t from-[#08334A]/90 via-[#0C4C63]/58 to-transparent sm:bg-gradient-to-r sm:from-[#08334A]/90 sm:via-[#0E5973]/52 sm:to-[#0E7490]/10',
-        badge: 'from-amber-300 via-yellow-300 to-amber-400 text-slate-950',
-        glow: 'bg-cyan-300/25',
+        baseBg: 'from-[#0284C7] via-[#0EA5E9] to-[#EAB308]',
+        scrimClass: 'bg-gradient-to-t from-[#0369A1]/82 via-[#0284C7]/48 to-transparent sm:bg-gradient-to-r sm:from-[#0369A1]/82 sm:via-[#0284C7]/48 sm:to-[#EAB308]/12',
+        badge: 'from-amber-200 via-yellow-200 to-amber-300 text-slate-950',
+        glow: 'bg-cyan-200/30',
       },
     ],
     []

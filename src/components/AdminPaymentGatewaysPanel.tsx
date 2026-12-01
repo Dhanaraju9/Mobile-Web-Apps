@@ -283,25 +283,25 @@ export default function AdminPaymentGatewaysPanel({
   return (
     <div className="space-y-5 animate-in fade-in duration-200">
       {/* MAIN CONTROL CARD */}
-      <div className="bg-white text-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+      <div className="bg-gradient-to-br from-[#F4F6FF] via-[#F7F2FF] to-[#FFF6EA] text-indigo-950 rounded-2xl sm:rounded-3xl border border-amber-200/85 shadow-sm p-4 sm:p-6 space-y-5">
         {/* Header + Scope Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-amber-200/75">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+              <h3 className="text-base sm:text-lg font-black text-indigo-950 leading-tight">
                 Payment Options Control
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-indigo-900/80 mt-0.5">
                 Enable or disable Razorpay, Cashfree Payments, and Google Play Billing anytime.
               </p>
             </div>
           </div>
 
           {/* 3-Mode Scope Selector */}
-          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 shrink-0">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#ECEBFF] border border-indigo-200/80 shrink-0">
             {(
               [
                 { id: 'all', label: 'All Apps', icon: Globe },
@@ -316,10 +316,10 @@ export default function AdminPaymentGatewaysPanel({
                   key={tab.id}
                   type="button"
                   onClick={() => setScopeMode(tab.id)}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-amber-500 to-indigo-600 text-white shadow-xs'
+                      : 'text-indigo-900 hover:bg-[#E1DFFF]'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -340,15 +340,15 @@ export default function AdminPaymentGatewaysPanel({
 
         {/* SCOPE TARGET PICKER (Selective or Single App) */}
         {scopeMode === 'single' && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F1F3FF]/85 border border-indigo-200/80">
             <div className="flex-1 min-w-0">
-              <label className="text-xs font-semibold text-slate-600 block mb-1">
+              <label className="text-xs font-bold text-indigo-900 block mb-1">
                 Select App
               </label>
               <select
                 value={singleAppId}
                 onChange={(e) => setSingleAppId(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl bg-[#F5F4FF] border border-indigo-300/80 text-xs font-bold text-indigo-950 focus:outline-none focus:border-indigo-500 cursor-pointer"
               >
                 {apps.map((app) => (
                   <option key={app.id} value={app.id}>
@@ -363,7 +363,7 @@ export default function AdminPaymentGatewaysPanel({
                 type="button"
                 onClick={handleResetSingleApp}
                 disabled={isSaving}
-                className="h-10 px-3.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 sm:mt-5"
+                className="h-10 px-3.5 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300/80 text-xs font-bold text-indigo-950 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 sm:mt-5"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset to Default</span>
@@ -373,33 +373,33 @@ export default function AdminPaymentGatewaysPanel({
         )}
 
         {scopeMode === 'selective' && (
-          <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="p-3.5 rounded-2xl bg-[#F1F3FF]/85 border border-indigo-200/80 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="text-xs font-semibold text-slate-700">
+              <div className="text-xs font-bold text-indigo-950">
                 Selected {selectedAppIds.length} of {apps.length} apps
               </div>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1 sm:w-56">
-                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="h-3.5 w-3.5 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={appSearch}
                     onChange={(e) => setAppSearch(e.target.value)}
                     placeholder="Filter apps..."
-                    className="w-full h-8 pl-8 pr-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
+                    className="w-full h-8 pl-8 pr-3 rounded-lg bg-[#F5F4FF] border border-indigo-200/90 text-xs text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedAppIds(apps.map((a) => a.id))}
-                  className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer whitespace-nowrap"
+                  className="text-xs font-bold text-indigo-700 hover:underline cursor-pointer whitespace-nowrap"
                 >
                   Select All
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedAppIds([])}
-                  className="text-xs font-semibold text-slate-500 hover:underline cursor-pointer whitespace-nowrap"
+                  className="text-xs font-bold text-amber-800 hover:underline cursor-pointer whitespace-nowrap"
                 >
                   Clear
                 </button>
@@ -422,15 +422,15 @@ export default function AdminPaymentGatewaysPanel({
                     }
                     className={`px-3 py-2 rounded-xl border text-left flex items-center gap-2.5 transition-colors cursor-pointer ${
                       checked
-                        ? 'bg-slate-900 border-slate-900 text-white'
-                        : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300'
+                        ? 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-xs'
+                        : 'bg-[#ECEBFF] border-indigo-200/80 text-indigo-950 hover:bg-[#E1DFFF]'
                     }`}
                   >
                     <span
                       className={`h-4 w-4 rounded flex items-center justify-center shrink-0 border ${
                         checked
                           ? 'bg-emerald-500 border-emerald-500 text-white'
-                          : 'border-slate-300 bg-white'
+                          : 'border-indigo-300 bg-[#F4F6FF]'
                       }`}
                     >
                       {checked && <Check className="h-3 w-3 stroke-[3]" />}
@@ -452,28 +452,28 @@ export default function AdminPaymentGatewaysPanel({
                 key={gw.id}
                 className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-4 ${
                   isEnabled
-                    ? 'bg-white border-slate-200 shadow-2xs'
-                    : 'bg-slate-50/80 border-slate-200/70'
+                    ? 'bg-gradient-to-br from-[#ECF3FF] to-[#F3ECFF] border-indigo-300/80 shadow-2xs'
+                    : 'bg-[#EEF2FF]/75 border-indigo-200/70'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <GatewayBrandBadge id={gw.id} />
                     <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-slate-900 truncate">
+                      <h4 className="text-sm font-black text-indigo-950 truncate">
                         {gw.name}
                       </h4>
-                      <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                      <p className="text-[11px] text-indigo-900/75 leading-snug mt-0.5">
                         {gw.description}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-between pt-3 border-t border-indigo-200/70">
                   <span
-                    className={`text-xs font-semibold ${
-                      isEnabled ? 'text-emerald-700' : 'text-slate-500'
+                    className={`text-xs font-bold ${
+                      isEnabled ? 'text-emerald-700' : 'text-indigo-800/70'
                     }`}
                   >
                     {isEnabled ? 'Enabled' : 'Disabled'}
@@ -492,15 +492,15 @@ export default function AdminPaymentGatewaysPanel({
 
         {/* APPLY BUTTON FOR SELECTIVE APPS */}
         {scopeMode === 'selective' && (
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            <span className="text-xs text-slate-500">
+          <div className="flex items-center justify-between gap-3 pt-2 border-t border-amber-200/70">
+            <span className="text-xs text-indigo-900/80">
               Applies the 3 gateway toggles above only to the {selectedAppIds.length} selected apps.
             </span>
             <button
               type="button"
               disabled={isSaving || selectedAppIds.length === 0}
               onClick={handleApplySelective}
-              className="h-10 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              className="h-10 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 disabled:opacity-40 text-white text-xs font-bold transition-all cursor-pointer whitespace-nowrap shadow-sm"
             >
               {isSaving ? 'Saving...' : `Apply to ${selectedAppIds.length} Apps`}
             </button>
@@ -509,24 +509,24 @@ export default function AdminPaymentGatewaysPanel({
       </div>
 
       {/* LIVE PER-APP MATRIX TABLE (QUICK 1-CLICK OVERRIDES) */}
-      <div className="bg-white text-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-[#F5F4FF]/95 text-indigo-950 rounded-2xl sm:rounded-3xl border border-amber-200/85 shadow-sm overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 bg-gradient-to-r from-[#FFEAB8]/70 via-[#E2E8FF]/70 to-[#E8DBFF]/70 border-b border-amber-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-sm font-black text-indigo-950">
               App-by-App Live Gateway Matrix ({apps.length})
             </h4>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-indigo-900/80">
               Click any toggle to instantly enable or disable a payment gateway for that specific app.
             </p>
           </div>
           <div className="relative sm:w-60">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="h-3.5 w-3.5 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={matrixSearch}
               onChange={(e) => setMatrixSearch(e.target.value)}
               placeholder="Search app..."
-              className="w-full h-9 pl-8 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-slate-900"
+              className="w-full h-9 pl-8 pr-3 rounded-xl bg-[#F4F6FF] border border-indigo-200/90 text-xs text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
@@ -534,22 +534,22 @@ export default function AdminPaymentGatewaysPanel({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <tr className="bg-[#E5EAFF]/75 border-b border-indigo-200/80 text-[11px] font-black text-indigo-900 uppercase tracking-wider">
                 <th className="py-3 px-4 sm:px-6">App Name</th>
                 <th className="py-3 px-3 text-center">Razorpay</th>
                 <th className="py-3 px-3 text-center">Cashfree</th>
                 <th className="py-3 px-3 text-center">Google Play</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-indigo-200/60 text-xs">
               {filteredMatrixApps.map((app) => {
                 const eff = resolveAppPaymentGateways(config, app.id);
                 const isCustom = Boolean(config.appOverrides[app.id]);
                 return (
-                  <tr key={app.id} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={app.id} className="hover:bg-[#ECEBFF]/60 transition-colors">
                     <td className="py-3 px-4 sm:px-6">
-                      <div className="font-semibold text-slate-900">{app.name}</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="font-bold text-indigo-950">{app.name}</div>
+                      <div className="text-[11px] text-indigo-800/75">
                         {isCustom ? 'Custom app override' : 'Using global default'}
                       </div>
                     </td>

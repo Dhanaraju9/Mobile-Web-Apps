@@ -64,43 +64,43 @@ export default function MockTestsList({
   };
 
   return (
-    <div className="space-y-4 font-sans">
+    <div className="space-y-2.5 sm:space-y-4 font-sans">
       
-      {/* Top Banner Header — Compact (~70% reduced) */}
-      <div className="px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-2xl bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] shadow-sm border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 relative overflow-hidden">
-        <div className="flex flex-wrap items-center gap-2 z-10 min-w-0">
-          <span className="px-2 py-0.5 rounded-md bg-white/90 text-[#1E1B4B] border border-amber-300 text-[10px] font-black uppercase tracking-wider shadow-2xs shrink-0">
-            🏆 {activeApp?.name || 'Exam'}
+      {/* Top Banner Header — Compact Mobile-Friendly */}
+      <div className="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] shadow-sm border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 relative overflow-hidden">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 z-10 min-w-0">
+          <span className="px-2 py-0.5 rounded-md bg-[#FFFDF7] text-[#1E1B4B] border border-amber-300 text-[10px] font-black uppercase tracking-wider shadow-2xs shrink-0">
+            {activeApp?.name || 'Exam'}
           </span>
           <h1 className="text-sm sm:text-base font-black tracking-tight text-[#1E1B4B] truncate">
-            Available Mock Tests & Test Series
+            Mock Tests & Test Series
           </h1>
         </div>
 
         <button
           type="button"
           onClick={onOpenGenerator}
-          className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-600 hover:brightness-105 text-white font-black text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 shrink-0 z-10"
+          className="px-3 py-1.5 rounded-lg sm:rounded-xl bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-600 hover:brightness-105 text-white font-black text-[11px] sm:text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95 shrink-0 z-10"
         >
           <Zap className="w-3.5 h-3.5 fill-current stroke-none text-amber-300" />
-          <span>Generate Custom Mock Test ⚡</span>
+          <span>Generate Custom Mock Test</span>
         </button>
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="bg-[#FFF8E7] p-3 sm:p-4 rounded-2xl border-2 border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
+      {/* Compact Filter Toolbar */}
+      <div className="bg-[#FFF8E7] p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 shadow-xs">
         
         {/* Main Tab Switcher */}
-        <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-amber-300 w-full sm:w-auto shadow-2xs">
+        <div className="grid grid-cols-3 sm:flex items-center gap-1 bg-[#FFFDF7] p-1 rounded-lg sm:rounded-xl border border-amber-300 w-full sm:w-auto shadow-2xs">
           {[
             { id: 'all', label: 'All Tests' },
-            { id: 'official', label: 'Official Published' },
-            { id: 'custom', label: 'My Custom Tests' }
+            { id: 'official', label: 'Official' },
+            { id: 'custom', label: 'My Custom' }
           ].map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+              className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
                 activeTab === tab.id 
                   ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-xs' 
                   : 'text-[#1E1B4B] hover:bg-[#FFF1CC]'
@@ -112,13 +112,13 @@ export default function MockTestsList({
         </div>
 
         {/* Category Dropdown & Search Bar */}
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="px-3 py-2 bg-white border border-amber-300 rounded-xl text-xs font-bold text-[#1E1B4B] focus:outline-none focus:border-indigo-500"
+            className="px-2 sm:px-2.5 py-1.5 bg-[#FFFDF7] border border-amber-300 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold text-[#1E1B4B] focus:outline-none focus:border-indigo-500"
           >
-            <option value="all">All Test Types</option>
+            <option value="all">All Types</option>
             <option value="full_length">Full Length</option>
             <option value="subject_wise">Subject Wise</option>
             <option value="unit_wise">Unit Wise</option>
@@ -127,14 +127,14 @@ export default function MockTestsList({
             <option value="custom_mixed">Custom Mixed</option>
           </select>
 
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <div className="relative flex-1 sm:w-56">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search tests..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 bg-white border border-amber-300 rounded-xl text-xs font-semibold text-[#1E1B4B] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+              className="w-full pl-8 pr-2.5 py-1.5 bg-[#FFFDF7] border border-amber-300 rounded-lg sm:rounded-xl text-xs font-semibold text-[#1E1B4B] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
@@ -143,17 +143,17 @@ export default function MockTestsList({
 
       {/* Mock Tests Cards Grid */}
       {filteredTests.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
           {filteredTests.map((test, idx) => {
             const attempt = getLatestAttempt(test.id);
             const isOwner = test.creatorUserId === userId;
             const cardThemes = [
               'bg-gradient-to-b from-[#FFFCF0] via-[#FFF8E7] to-[#FFF1CC] border-amber-300',
-              'bg-gradient-to-b from-[#F4F9FF] via-white to-[#DCEBFF] border-sky-300',
-              'bg-gradient-to-b from-[#F2FEF7] via-white to-[#D9FBE8] border-emerald-300',
-              'bg-gradient-to-b from-[#F8F5FF] via-white to-[#EDE7FF] border-violet-300',
-              'bg-gradient-to-b from-[#FFF5F8] via-white to-[#FFE0EA] border-pink-300',
-              'bg-gradient-to-b from-[#F2FCFB] via-white to-[#D8F7F5] border-teal-300',
+              'bg-gradient-to-b from-[#F4F9FF] via-[#F7FAFF] to-[#DCEBFF] border-sky-300',
+              'bg-gradient-to-b from-[#F2FEF7] via-[#F6FEF9] to-[#D9FBE8] border-emerald-300',
+              'bg-gradient-to-b from-[#F8F5FF] via-[#FAF7FF] to-[#EDE7FF] border-violet-300',
+              'bg-gradient-to-b from-[#FFF5F8] via-[#FFF8FA] to-[#FFE0EA] border-pink-300',
+              'bg-gradient-to-b from-[#F2FCFB] via-[#F6FDFC] to-[#D8F7F5] border-teal-300',
             ];
             const cardStyle = cardThemes[idx % cardThemes.length];
 
@@ -161,38 +161,33 @@ export default function MockTestsList({
               <motion.div
                 key={test.id}
                 layout
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className={`p-5 rounded-3xl ${cardStyle} border-2 shadow-md hover:shadow-xl transition-all flex flex-col justify-between space-y-4`}
+                className={`p-3 sm:p-4 rounded-xl sm:rounded-2xl ${cardStyle} border shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-2.5`}
               >
-                <div className="space-y-3">
-                  {/* Badges row */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                      test.isOfficial 
-                        ? 'bg-[#FFF1CC] text-[#1E1B4B] border border-amber-400' 
-                        : 'bg-[#DCEBFF] text-[#1E1B4B] border border-sky-300'
-                    }`}>
-                      {test.isOfficial ? '👑 Official Test' : '⚡ Custom Generator'}
+                <div className="space-y-1.5">
+                  {/* Compact Metadata Header */}
+                  <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px]">
+                    <span className={`font-extrabold ${test.isOfficial ? 'text-amber-800' : 'text-indigo-700'}`}>
+                      {test.isOfficial ? 'Official Test' : 'Custom Test'}
                     </span>
-
-                    <span className="text-[11px] font-extrabold text-indigo-800 capitalize">
-                      {test.config?.stage || 'Prelims'} Stage
+                    <span className="font-bold text-indigo-800 capitalize">
+                      {test.config?.stage || 'Prelims'}
                     </span>
                   </div>
 
                   {/* Title & Description */}
                   <div>
-                    <h3 className="font-black text-[#1E1B4B] text-base leading-snug line-clamp-2">
+                    <h3 className="font-extrabold text-[#1E1B4B] text-sm sm:text-[15px] leading-snug line-clamp-2">
                       {test.title}
                     </h3>
                     {test.description && (
-                      <p className="text-xs text-slate-600 font-medium line-clamp-2 mt-1">
+                      <p className="text-[11px] text-slate-600 font-medium line-clamp-1 mt-0.5">
                         {test.description}
                       </p>
                     )}
                     {test.config?.sections && test.config.sections.length > 0 && (
-                      <p className="text-[11px] font-bold text-indigo-800 mt-1.5 truncate">
+                      <p className="text-[10px] font-bold text-indigo-800 mt-1 truncate">
                         {test.config.sections.length} Sections:{' '}
                         {test.config.sections
                           .map((s) => `${s.sectionName} (${s.questionCount})`)
@@ -201,58 +196,58 @@ export default function MockTestsList({
                     )}
                   </div>
 
-                  {/* Metadata Chips */}
-                  <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] font-bold text-[#1E1B4B]">
-                    <div className="p-2 rounded-xl bg-white/90 border border-amber-200/80 flex items-center gap-1.5 shadow-2xs">
-                      <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>{test.questionsCount || test.questionIds?.length || 0} Qs</span>
+                  {/* Compact Inline Metadata Strip */}
+                  <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-[10px] sm:text-[11px] font-bold text-[#1E1B4B]">
+                    <div className="px-2 py-1 rounded-lg bg-[#FFFDF8]/90 border border-amber-200/80 flex items-center justify-center gap-1">
+                      <BookOpen className="w-3 h-3 text-indigo-600 shrink-0" />
+                      <span className="tabular-nums">{test.questionsCount || test.questionIds?.length || 0} Qs</span>
                     </div>
 
-                    <div className="p-2 rounded-xl bg-white/90 border border-amber-200/80 flex items-center gap-1.5 shadow-2xs">
-                      <Clock className="w-3.5 h-3.5 text-amber-600" />
-                      <span>{test.durationMinutes} Mins</span>
+                    <div className="px-2 py-1 rounded-lg bg-[#FFFDF8]/90 border border-amber-200/80 flex items-center justify-center gap-1">
+                      <Clock className="w-3 h-3 text-amber-600 shrink-0" />
+                      <span className="tabular-nums">{test.durationMinutes}m</span>
                     </div>
 
-                    <div className="p-2 rounded-xl bg-white/90 border border-amber-200/80 flex items-center gap-1.5 shadow-2xs">
-                      <Award className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{test.totalMarks} Marks</span>
+                    <div className="px-2 py-1 rounded-lg bg-[#FFFDF8]/90 border border-amber-200/80 flex items-center justify-center gap-1">
+                      <Award className="w-3 h-3 text-emerald-600 shrink-0" />
+                      <span className="tabular-nums">{test.totalMarks} M</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Footer Status & Actions */}
-                <div className="pt-3 border-t border-amber-200/80 flex items-center justify-between gap-2">
-                  <div>
+                <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
                     {attempt ? (
-                      <span className="text-xs font-black text-emerald-700 block">
-                        Score: {attempt.score}/{attempt.maxMarks} Marks ({attempt.percentage}%)
+                      <span className="text-[11px] font-extrabold text-emerald-700 block truncate tabular-nums">
+                        Score: {attempt.score}/{attempt.maxMarks} ({attempt.percentage}%)
                       </span>
                     ) : (
-                      <span className="text-[11px] font-bold text-slate-600 block">
-                        Not Attempted Yet
+                      <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 block">
+                        Not attempted
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {isOwner && onDeleteTest && (
                       <button
                         type="button"
                         onClick={() => onDeleteTest(test.id)}
-                        className="p-2 rounded-xl bg-[#FFE0EA] hover:bg-rose-200 text-rose-700 border border-pink-300 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg bg-[#FFE0EA] hover:bg-rose-200 text-rose-700 border border-pink-300 transition-colors cursor-pointer"
                         title="Delete Custom Test"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
 
                     <button
                       type="button"
                       onClick={() => onStartTest(test)}
-                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:brightness-105 text-white font-black text-xs shadow-sm transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                      className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-blue-600 hover:brightness-105 text-white font-black text-[11px] shadow-xs transition-all cursor-pointer flex items-center gap-1 active:scale-95 whitespace-nowrap"
                     >
-                      <Play className="w-3.5 h-3.5 fill-current stroke-none" />
-                      <span>{attempt ? 'Review / Retry' : 'Start Test'}</span>
+                      <Play className="w-3 h-3 fill-current stroke-none" />
+                      <span>{attempt ? 'Retry' : 'Start'}</span>
                     </button>
                   </div>
                 </div>
@@ -262,22 +257,22 @@ export default function MockTestsList({
           })}
         </div>
       ) : (
-        <div className="p-12 text-center rounded-3xl bg-gradient-to-br from-[#FFF8E7] via-white to-[#DCEBFF]/60 border-2 border-amber-300 shadow-sm space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-[#FFF1CC] text-amber-700 border border-amber-400 flex items-center justify-center mx-auto text-2xl font-black shadow-2xs">
-            📚
+        <div className="p-6 sm:p-10 text-center rounded-2xl bg-gradient-to-br from-[#FFF8E7] via-[#FFFDF7] to-[#DCEBFF]/60 border border-amber-300 shadow-sm space-y-3">
+          <div className="w-12 h-12 rounded-xl bg-[#FFF1CC] text-amber-700 border border-amber-400 flex items-center justify-center mx-auto">
+            <BookOpen className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-black text-[#1E1B4B]">
+            <h3 className="text-sm sm:text-base font-black text-[#1E1B4B]">
               No Mock Tests Found
             </h3>
             <p className="text-xs text-slate-600 font-semibold max-w-sm mx-auto">
-              There are no mock tests matching your filter criteria. You can create your own custom mock test in seconds!
+              There are no mock tests matching your filter criteria. Create your own custom mock test in seconds.
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenGenerator}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:brightness-105 text-white font-black text-xs shadow-md transition-all cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:brightness-105 text-white font-black text-xs shadow-sm transition-all cursor-pointer"
           >
             Generate Custom Mock Test
           </button>

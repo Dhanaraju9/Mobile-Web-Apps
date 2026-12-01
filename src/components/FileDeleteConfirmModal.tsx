@@ -49,7 +49,7 @@ export const FileDeleteConfirmModal: React.FC<FileDeleteConfirmModalProps> = ({
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs font-sans"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-indigo-950/60 backdrop-blur-xs font-sans"
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-file-title"
@@ -59,7 +59,7 @@ export const FileDeleteConfirmModal: React.FC<FileDeleteConfirmModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
           transition={{ duration: 0.18 }}
-          className="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden relative text-slate-800"
+          className="bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-2xl border border-amber-300/80 overflow-hidden relative text-indigo-950"
         >
           {/* Top highlight bar */}
           <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-500 to-amber-500" />
@@ -71,7 +71,7 @@ export const FileDeleteConfirmModal: React.FC<FileDeleteConfirmModalProps> = ({
             }}
             disabled={isDeleting}
             aria-label="Cancel and close dialog"
-            className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition-colors cursor-pointer"
+            className="absolute top-5 right-5 p-2 rounded-xl text-indigo-800 hover:text-indigo-950 hover:bg-[#ECEBFF] disabled:opacity-40 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -86,28 +86,28 @@ export const FileDeleteConfirmModal: React.FC<FileDeleteConfirmModalProps> = ({
               <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md inline-block mb-1 bg-rose-100 text-rose-800">
                 Permanent Action
               </span>
-              <h3 id="delete-file-title" className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug">
+              <h3 id="delete-file-title" className="text-base sm:text-lg font-black text-indigo-950 tracking-tight leading-snug">
                 {title}
               </h3>
             </div>
           </div>
 
           {/* File summary pill */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 mt-5 space-y-2">
+          <div className="bg-[#F5F4FF]/95 border border-amber-200/85 rounded-2xl p-4 mt-5 space-y-2">
             <div className="flex items-start gap-2.5">
               <FileWarning className="w-4 h-4 text-rose-500 mt-0.5 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-black text-slate-900 truncate" title={fileName}>
+                <p className="text-xs font-black text-indigo-950 truncate" title={fileName}>
                   {fileName}
                 </p>
                 {fileDetails && (
-                  <p className="text-[11px] text-slate-500 font-medium mt-0.5 leading-relaxed">
+                  <p className="text-[11px] text-indigo-900/75 font-medium mt-0.5 leading-relaxed">
                     {fileDetails}
                   </p>
                 )}
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   {fileType && (
-                    <span className="text-[10px] font-mono font-bold bg-white px-2 py-0.5 rounded border border-slate-200 uppercase text-slate-600">
+                    <span className="text-[10px] font-mono font-bold bg-[#ECEBFF] px-2 py-0.5 rounded border border-indigo-200 uppercase text-indigo-900">
                       Type: {fileType}
                     </span>
                   )}
@@ -122,7 +122,7 @@ export const FileDeleteConfirmModal: React.FC<FileDeleteConfirmModalProps> = ({
           </div>
 
           {/* Warning Message */}
-          <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed mt-4">
+          <p className="text-xs sm:text-sm text-indigo-900/85 font-medium leading-relaxed mt-4">
             {message}
           </p>
 
@@ -135,12 +135,12 @@ export const FileDeleteConfirmModal: React.FC<FileDeleteConfirmModalProps> = ({
           )}
 
           {/* Action buttons */}
-          <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-amber-300/60">
             <button
               type="button"
               onClick={onClose}
               disabled={isDeleting}
-              className="px-4 py-2.5 rounded-xl text-xs font-black text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition-all cursor-pointer disabled:opacity-40"
+              className="px-4 py-2.5 rounded-xl text-xs font-black text-indigo-950 bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300/80 transition-all cursor-pointer disabled:opacity-40"
             >
               Cancel
             </button>

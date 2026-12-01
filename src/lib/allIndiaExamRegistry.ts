@@ -218,6 +218,7 @@ export function mapRawRecordToAppConfig(raw: RawAppRecord): AppConfig {
                   raw.medium === 'Odia' ? 'OM' :
                   raw.medium === 'Bengali' ? 'BM' :
                   raw.medium === 'Assamese' ? 'AM' :
+                  raw.medium === 'Manipuri' ? 'MNI' :
                   raw.medium === 'Punjabi' ? 'PM' : 'EM';
 
   return {
@@ -240,31 +241,17 @@ export function mapRawRecordToAppConfig(raw: RawAppRecord): AppConfig {
 }
 
 export const ALL_INDIA_EXAMS_REGISTRY: AppConfig[] = RAW_APPS_CONFIG.map(mapRawRecordToAppConfig);
-
-const OBSOLETE_APP_IDS = new Set([
-  'india-psc', 'app-appsc-group2-tm', 'app-appsc-group1-em', 'app-appsc-group1-tm',
-  'app-appsc-group4-em', 'app-appsc-group4-tm', 'tspsc-group-2', 'app-tspsc-group2-tm',
-  'app-tspsc-group1-em', 'app-tspsc-group1-tm', 'app-tspsc-group3-em', 'app-tspsc-group3-tm',
-  'app-upsc-cse-em', 'app-upsc-cse-hm', 'app-ap-police-constable-em', 'app-ap-police-constable-tm',
-  'app-ap-police-si-em', 'app-ap-police-si-tm', 'app-ts-police-constable-em', 'app-ts-police-constable-tm',
-  'app-rrb-ntpc-em', 'app-rrb-ntpc-hm', 'app-rrb-group-d-em', 'app-rrb-group-d-hm',
-  'app-rrb-alp-em', 'app-ssc-cgl-em', 'app-ssc-cgl-hm', 'app-ssc-chsl-em',
-  'app-ssc-gd-constable-em', 'app-ssc-gd-constable-hm', 'app-ap-forest-beat-officer-em',
-  'app-ap-forest-beat-officer-tm', 'app-ap-assistant-beat-officer-em', 'app-ap-assistant-beat-officer-tm',
-  'app-ap-dsc-em', 'app-ap-dsc-tm', 'app-ap-tet-em', 'app-ap-tet-tm',
-  'app-ts-tet-dsc-em', 'app-ts-tet-dsc-tm', 'app-ap-endowments-eo-em', 'app-ap-endowments-eo-tm'
-]);
+export const ALLOWED_542_APP_IDS: Set<string> = new Set(RAW_APPS_CONFIG.map((app) => app.id));
 
 /**
  * Merge Registry with existing DB state
- * - Guarantees all 662 apps from new catalog are present
- * - Prevents obsolete app definitions (e.g. india-psc) from being restored
- * - Migrates APPSC Group 2 content to andhra-pradesh-appsc-group-2-en
+ * - Guarantees strictly the 542 apps from RAW_APPS_CONFIG are present (and deletes all others)
+ * - Preserves existing syllabus & settings for any of the 542 apps (including APPSC Group 2)
  */
 export function mergeExamNetworkWithExistingDb(existingApps: AppConfig[]): AppConfig[] {
   const mergedMap = new Map<string, AppConfig>();
 
-  // 1. First add all 662 apps from RAW_APPS_CONFIG
+  // 1. Add all 542 canonical apps from RAW_APPS_CONFIG
   for (const regApp of ALL_INDIA_EXAMS_REGISTRY) {
     mergedMap.set(regApp.id, { ...regApp });
   }
@@ -273,24 +260,24 @@ export function mergeExamNetworkWithExistingDb(existingApps: AppConfig[]): AppCo
     return Array.from(mergedMap.values());
   }
 
-  // 2. Process existing DB apps
+  // 2. Overlay existing DB syllabus/settings ONLY for apps in the 542 allowed catalog
   for (const exApp of existingApps) {
     if (!exApp || !exApp.id) continue;
 
-    // Migrate india-psc syllabus to target app
+    // Migrate legacy india-psc syllabus to APPSC Group 2 if ever encountered
     if (exApp.id === 'india-psc') {
       const targetApp = mergedMap.get('andhra-pradesh-appsc-group-2-en');
-      if (targetApp) {
+      if (targetApp && exApp.syllabus && exApp.syllabus.length > 0) {
         mergedMap.set('andhra-pradesh-appsc-group-2-en', {
           ...targetApp,
-          syllabus: exApp.syllabus && exApp.syllabus.length > 0 ? exApp.syllabus : targetApp.syllabus
+          syllabus: exApp.syllabus
         });
       }
       continue;
     }
 
-    // Ignore obsolete app IDs
-    if (OBSOLETE_APP_IDS.has(exApp.id)) {
+    // Strictly ignore/delete any app not in the 542 list
+    if (!ALLOWED_542_APP_IDS.has(exApp.id)) {
       continue;
     }
 
@@ -299,11 +286,13 @@ export function mergeExamNetworkWithExistingDb(existingApps: AppConfig[]): AppCo
       mergedMap.set(exApp.id, {
         ...baseReg,
         ...exApp,
+        name: baseReg.name,
+        packageId: baseReg.packageId,
+        packageName: baseReg.packageName,
+        locale: baseReg.locale,
+        mediums: baseReg.mediums,
         syllabus: (exApp.syllabus && exApp.syllabus.length > 0) ? exApp.syllabus : baseReg.syllabus
       });
-    } else {
-      // Keep valid custom admin apps
-      mergedMap.set(exApp.id, exApp);
     }
   }
 

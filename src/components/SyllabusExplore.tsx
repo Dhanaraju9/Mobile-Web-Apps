@@ -57,13 +57,7 @@ export default function SyllabusExplore({
     } catch (e) {}
     return null;
   });
-  const [viewMode, setViewMode] = useState<'units' | 'all-topics'>(() => {
-    try {
-      const saved = localStorage.getItem(`syllabus_view_mode_${activeApp.id}`);
-      if (saved === 'all-topics' || saved === 'units') return saved;
-    } catch (e) {}
-    return 'units';
-  });
+  const [viewMode] = useState<'units' | 'all-topics'>('units');
   
   const [selectedTopicForSubtopics, setSelectedTopicForSubtopics] = useState<{
     unitId: string;
@@ -413,7 +407,7 @@ export default function SyllabusExplore({
           <div className="pt-2 flex justify-center gap-3">
             <button
               onClick={onBackToHome}
-              className="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer"
+              className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer"
             >
               Back to Dashboard
             </button>
@@ -637,14 +631,11 @@ export default function SyllabusExplore({
             transition={{ duration: 0.25 }}
             className="space-y-3 sm:space-y-4"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2 truncate">
+            <div className="flex items-center">
+              <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
                 <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-orange-600 shrink-0" />
-                <span className="truncate">{selectedUnit.name} Topics ({selectedUnit.topics?.length || 0})</span>
+                <span>Select Topics</span>
               </h3>
-              <span className="text-[11px] sm:text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shrink-0">
-                Interactive Grid
-              </span>
             </div>
 
             {/* LevelSetsView for Direct Unit MCQs */}
@@ -662,7 +653,7 @@ export default function SyllabusExplore({
 
             {/* Topics Grid for this specific unit */}
             {selectedUnit.topics && selectedUnit.topics.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                 {selectedUnit.topics.map((topic, idx) => {
                   const topicPercentage = getTopicPercentage(currentSubject.id, selectedUnit.id, topic);
                   const topicImg = getTopicImage(topic, selectedUnit, currentSubject.name, idx);
@@ -680,15 +671,15 @@ export default function SyllabusExplore({
                       whileHover={{ y: -3, scale: 1.005 }}
                       whileTap={{ scale: 0.99 }}
                       onClick={() => setSelectedTopicForSubtopics({ unitId: selectedUnit.id, unitName: selectedUnit.name, topic })}
-                      className={`${cardTheme.cardBgClass} rounded-2xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col group relative p-1.5`}
+                      className={`${cardTheme.cardBgClass} rounded-2xl sm:rounded-3xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-md hover:shadow-lg transition-all cursor-pointer flex flex-col group relative p-1.5 sm:p-2`}
                     >
-                      {/* Compact Prominent Bright Topic Image */}
-                      <div className="relative h-40 sm:h-48 md:h-52 w-full overflow-hidden rounded-xl bg-sky-100 z-10 shrink-0">
+                      {/* Prominent Bright Topic Image (Equal to Default Subject Card Size) */}
+                      <div className="relative h-52 sm:h-60 md:h-64 w-full overflow-hidden rounded-xl sm:rounded-2xl bg-sky-100 z-10 shrink-0">
                         <SmartCardImage
                           src={topicImg}
                           alt={topic.name}
                           fallbackLabel={topic.name}
-                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                         />
 
                         {/* Top Bar: Topic Pill, Optional Theory Pill & MCQ Counter */}
@@ -720,11 +711,11 @@ export default function SyllabusExplore({
                         </div>
                       </div>
 
-                      {/* Compact Single-Row Bottom Bar */}
-                      <div className={`px-2 py-1.5 min-h-[52px] relative z-10 flex flex-row items-center justify-between gap-2 ${cardTheme.bodyBgClass} rounded-b-xl shrink-0`}>
+                      {/* Compact Single-Row Bottom Bar (Equal to Default Subject Card Size) */}
+                      <div className={`px-2 sm:px-3.5 py-2 min-h-[60px] sm:min-h-[68px] relative z-10 flex flex-row items-center justify-between gap-1.5 sm:gap-2.5 ${cardTheme.bodyBgClass} rounded-b-xl sm:rounded-b-2xl shrink-0`}>
                         <div className="min-w-0 flex-1">
-                          <div className={`h-1 w-8 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-0.5`} />
-                          <h4 className="text-[11px] sm:text-xs font-black text-[#1E1B4B] leading-snug line-clamp-2">
+                          <div className={`h-1 sm:h-1.5 w-8 sm:w-10 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-1`} />
+                          <h4 className="text-[11px] sm:text-[13px] font-black text-[#1E1B4B] leading-tight line-clamp-2">
                             {topic.name}
                           </h4>
                         </div>
@@ -781,44 +772,11 @@ export default function SyllabusExplore({
             transition={{ duration: 0.25 }}
             className="space-y-3 sm:space-y-4"
           >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2 truncate">
+            <div className="flex items-center">
+              <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
                 <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-orange-600 shrink-0" />
-                <span className="truncate">
-                  {viewMode === 'units'
-                    ? `${currentSubject.name} Units (${subjectUnits.length})`
-                    : `${currentSubject.name} Topics (${allTopicsInSubject.length})`}
-                </span>
+                <span>{viewMode === 'units' ? 'Select Units' : 'Select Topics'}</span>
               </h3>
-
-              {allTopicsInSubject.length > 0 ? (
-                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
-                  <button
-                    onClick={() => setViewMode('units')}
-                    className={`px-2.5 sm:px-3 py-1 rounded-lg text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
-                      viewMode === 'units'
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Units ({subjectUnits.length})
-                  </button>
-                  <button
-                    onClick={() => setViewMode('all-topics')}
-                    className={`px-2.5 sm:px-3 py-1 rounded-lg text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
-                      viewMode === 'all-topics'
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Topics ({allTopicsInSubject.length})
-                  </button>
-                </div>
-              ) : (
-                <span className="text-[11px] sm:text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full shrink-0">
-                  Interactive Grid
-                </span>
-              )}
             </div>
 
             {/* LevelSetsView for Direct Subject MCQs - shown at top of subject overview regardless of view mode */}
@@ -836,7 +794,7 @@ export default function SyllabusExplore({
             {viewMode === 'units' ? (
               /* --- UNITS CARDS GRID --- */
               subjectUnits.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                   {subjectUnits.map((unit, uIdx) => {
                     const unitTopics = unit.topics || [];
                     const unitMcqCount = getUnitQuestionsCount(currentSubject.id, unit);
@@ -860,15 +818,15 @@ export default function SyllabusExplore({
                         whileHover={{ y: -3, scale: 1.005 }}
                         whileTap={{ scale: 0.99 }}
                         onClick={() => setSelectedUnitId(unit.id)}
-                        className={`${cardTheme.cardBgClass} rounded-2xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col group relative p-1.5`}
+                        className={`${cardTheme.cardBgClass} rounded-2xl sm:rounded-3xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-md hover:shadow-lg transition-all cursor-pointer flex flex-col group relative p-1.5 sm:p-2`}
                       >
-                        {/* Compact Prominent Bright Unit Image */}
-                        <div className="relative h-40 sm:h-48 md:h-52 w-full overflow-hidden rounded-xl bg-sky-100 z-10 shrink-0">
+                        {/* Prominent Bright Unit Image (Equal to Default Subject Card Size) */}
+                        <div className="relative h-52 sm:h-60 md:h-64 w-full overflow-hidden rounded-xl sm:rounded-2xl bg-sky-100 z-10 shrink-0">
                           <SmartCardImage
                             src={unitImg}
                             alt={unit.name}
                             fallbackLabel={displayUnitName}
-                            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                           />
 
                           {/* Top Bar: Unit Pill & MCQ Counter */}
@@ -885,11 +843,11 @@ export default function SyllabusExplore({
                           </div>
                         </div>
 
-                        {/* Compact Single-Row Bottom Bar */}
-                        <div className={`px-2 py-1.5 min-h-[52px] relative z-10 flex flex-row items-center justify-between gap-2 ${cardTheme.bodyBgClass} rounded-b-xl shrink-0`}>
+                        {/* Compact Single-Row Bottom Bar (Equal to Default Subject Card Size) */}
+                        <div className={`px-2 sm:px-3.5 py-2 min-h-[60px] sm:min-h-[68px] relative z-10 flex flex-row items-center justify-between gap-1.5 sm:gap-2.5 ${cardTheme.bodyBgClass} rounded-b-xl sm:rounded-b-2xl shrink-0`}>
                           <div className="min-w-0 flex-1">
-                            <div className={`h-1 w-8 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-0.5`} />
-                            <h4 className="text-[11px] sm:text-xs font-black text-[#1E1B4B] leading-snug line-clamp-2">
+                            <div className={`h-1 sm:h-1.5 w-8 sm:w-10 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-1`} />
+                            <h4 className="text-[11px] sm:text-[13px] font-black text-[#1E1B4B] leading-tight line-clamp-2">
                               {displayUnitName}
                             </h4>
                           </div>
@@ -924,7 +882,7 @@ export default function SyllabusExplore({
             ) : (
               /* --- ALL TOPICS VIEW (FLAT GRID) --- */
               allTopicsInSubject.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                   {allTopicsInSubject.map(({ unitId, unitName, topic }, idx) => {
                     const topicPercentage = getTopicPercentage(currentSubject.id, unitId, topic);
                     const topicImg = getTopicImage(topic, { id: unitId, name: unitName }, currentSubject.name, idx);
@@ -942,15 +900,15 @@ export default function SyllabusExplore({
                         whileHover={{ y: -3, scale: 1.005 }}
                         whileTap={{ scale: 0.99 }}
                         onClick={() => setSelectedTopicForSubtopics({ unitId, unitName, topic })}
-                        className={`${cardTheme.cardBgClass} rounded-2xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col group relative p-1.5`}
+                        className={`${cardTheme.cardBgClass} rounded-2xl sm:rounded-3xl overflow-hidden border-2 ${cardTheme.borderClass} shadow-md hover:shadow-lg transition-all cursor-pointer flex flex-col group relative p-1.5 sm:p-2`}
                       >
-                        {/* Compact Prominent Bright Topic Image */}
-                        <div className="relative h-40 sm:h-48 md:h-52 w-full overflow-hidden rounded-xl bg-sky-100 z-10 shrink-0">
+                        {/* Prominent Bright Topic Image (Equal to Default Subject Card Size) */}
+                        <div className="relative h-52 sm:h-60 md:h-64 w-full overflow-hidden rounded-xl sm:rounded-2xl bg-sky-100 z-10 shrink-0">
                           <SmartCardImage
                             src={topicImg}
                             alt={topic.name}
                             fallbackLabel={topic.name}
-                            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
                           />
 
                           {/* Top Bar: Topic Pill, Optional Theory Pill & MCQ Counter */}
@@ -982,11 +940,11 @@ export default function SyllabusExplore({
                           </div>
                         </div>
 
-                        {/* Compact Single-Row Bottom Bar */}
-                        <div className={`px-2 py-1.5 min-h-[52px] relative z-10 flex flex-row items-center justify-between gap-2 ${cardTheme.bodyBgClass} rounded-b-xl shrink-0`}>
+                        {/* Compact Single-Row Bottom Bar (Equal to Default Subject Card Size) */}
+                        <div className={`px-2 sm:px-3.5 py-2 min-h-[60px] sm:min-h-[68px] relative z-10 flex flex-row items-center justify-between gap-1.5 sm:gap-2.5 ${cardTheme.bodyBgClass} rounded-b-xl sm:rounded-b-2xl shrink-0`}>
                           <div className="min-w-0 flex-1">
-                            <div className={`h-1 w-8 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-0.5`} />
-                            <h4 className="text-[11px] sm:text-xs font-black text-[#1E1B4B] leading-snug line-clamp-2">
+                            <div className={`h-1 sm:h-1.5 w-8 sm:w-10 rounded-full bg-gradient-to-r ${cardTheme.accentBarClass} mb-1`} />
+                            <h4 className="text-[11px] sm:text-[13px] font-black text-[#1E1B4B] leading-tight line-clamp-2">
                               {topic.name}
                             </h4>
                           </div>

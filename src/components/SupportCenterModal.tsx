@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  X, 
+  ArrowLeft, 
   Mail, 
   HelpCircle, 
   ShieldCheck, 
@@ -232,10 +232,10 @@ export default function SupportCenterModal({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-50 w-screen h-[100dvh] bg-[#FAF8F4] flex flex-col overflow-hidden font-sans"
+      className="fixed inset-0 z-50 w-screen h-[100dvh] bg-gradient-to-br from-[#DBF4ED] via-[#E4F0FF] to-[#EFE7FF] flex flex-col overflow-hidden font-sans"
     >
       {/* COMPACT FULL-SCREEN TOP BAR */}
-      <header className="shrink-0 bg-white/95 backdrop-blur-md border-b border-[#E6DAC2] px-4 sm:px-8 py-2.5 sm:py-3">
+      <header className="shrink-0 bg-[#E6F6F2]/95 backdrop-blur-md border-b border-teal-200/80 px-4 sm:px-8 py-2.5 sm:py-3">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -245,7 +245,7 @@ export default function SupportCenterModal({
                 className="px-3 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#F1E6D2] text-[#2C2013] border border-[#E2D2B4] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                 aria-label="Back"
               >
-                <X className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
 
@@ -258,15 +258,6 @@ export default function SupportCenterModal({
                 </p>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="sm:hidden p-2 rounded-lg text-[#6E5A48] hover:bg-[#F5EBD6] transition-colors cursor-pointer shrink-0"
-              aria-label="Close Help & Support"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
 
           {/* Segmented View Switcher */}
@@ -452,7 +443,7 @@ export default function SupportCenterModal({
                         onClick={() => setSelectedCategory(cat)}
                         className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold text-left transition-colors border cursor-pointer truncate ${
                           isSelected
-                            ? 'bg-[#2C2013] text-white border-[#2C2013]'
+                            ? 'bg-amber-600 text-white border-amber-600'
                             : 'bg-[#FAF7F2] text-[#4F3F2E] border-[#E6DAC2] hover:bg-[#F3EBDC]'
                         }`}
                         title={cat}
@@ -565,7 +556,7 @@ export default function SupportCenterModal({
                 <button
                   type="button"
                   onClick={() => setActiveTab('contact')}
-                  className="px-4 py-2 rounded-lg bg-[#2C2013] hover:bg-[#1E150C] text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                  className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
                   View Contact Channels
                 </button>
@@ -639,7 +630,7 @@ export default function SupportCenterModal({
                           onClick={() => setSelectedCategory(cat)}
                           className={`px-2.5 py-2 rounded-lg text-[11px] font-semibold text-left border cursor-pointer truncate transition-colors ${
                             selectedCategory === cat
-                              ? 'bg-[#2C2013] text-white border-[#2C2013]'
+                              ? 'bg-amber-600 text-white border-amber-600'
                               : 'bg-[#FAF7F2] text-[#4F3F2E] border-[#E6DAC2] hover:bg-[#F3EBDC]'
                           }`}
                         >
@@ -701,7 +692,7 @@ export default function SupportCenterModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-[#2C2013] hover:bg-[#1C140B] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
           >
             Done
           </button>

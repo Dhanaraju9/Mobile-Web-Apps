@@ -30,9 +30,9 @@ import {
 import {
   syncAppToFirestore
 } from './services/firestoreService';
-import { fetchBookmarks } from './services/bookmarkService';
+import { fetchBookmarks, recordBookmarkAttempt, BOOKMARKS_CHANGED_EVENT } from './services/bookmarkService';
 import { BookmarksDashboard } from './components/BookmarksDashboard';
-import { BookmarkItem, MockTest, MockTestAttempt } from './types';
+import { BookmarkItem, BookmarkQuizLaunchConfig, MockTest, MockTestAttempt } from './types';
 import SubscriptionCheckout from './components/SubscriptionCheckout';
 
 import SubscriptionPlansModal from './components/SubscriptionPlansModal';
@@ -63,13 +63,17 @@ export default function App() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (parsed && Array.isArray(parsed.apps) && parsed.apps.length > 0) {
+          parsed.apps = mergeExamNetworkWithExistingDb(parsed.apps);
           return parsed;
         }
       }
     } catch (e) {
       // ignore parse errors
     }
-    return defaultDbState;
+    return {
+      ...defaultDbState,
+      apps: mergeExamNetworkWithExistingDb([])
+    };
   });
 
   const TARGET_STUDENT_APP_ID = 'andhra-pradesh-appsc-group-2-en';
@@ -330,6 +334,18 @@ export default function App() {
     }).catch((err) => console.warn('Bookmarks fetch notice:', err));
   }, [activeAppId, isAuthReady, currentUserUid]);
 
+  // Keep App bookmarks state synchronized when bookmarks are toggled inside PracticeArena or Mock Tests
+  useEffect(() => {
+    const onBookmarksChanged = (e: Event) => {
+      const detail = (e as CustomEvent<BookmarkItem[]>).detail;
+      if (Array.isArray(detail)) {
+        setBookmarks(detail);
+      }
+    };
+    window.addEventListener(BOOKMARKS_CHANGED_EVENT, onBookmarksChanged);
+    return () => window.removeEventListener(BOOKMARKS_CHANGED_EVENT, onBookmarksChanged);
+  }, []);
+
   // Practice state
   const [activePracticeSession, setActivePracticeSession] = useState<{
     subjectId: string;
@@ -340,6 +356,9 @@ export default function App() {
     setName?: string;
     customQuestions?: Question[];
     practiceMode?: 'sets' | 'subtopics';
+    fromBookmarks?: boolean;
+    shuffleOptions?: boolean;
+    countdownMinutes?: number;
   } | null>(() => {
     try {
       const saved = localStorage.getItem('aspirant_active_practice_session');
@@ -371,6 +390,7 @@ export default function App() {
 
   // Font Settings Modal State & Mount Effect
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<'font' | 'size' | 'theme' | 'spacing' | 'screensize' | 'reset'>('font');
   const [isSupportModalOpen, setIsSupportModalOpen] = useState<boolean>(false);
 
 
@@ -660,46 +680,46 @@ export default function App() {
   // Clean empty state when zero apps exist in database
   if (!activeApp || !state.apps || state.apps.length === 0) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-between font-sans">
-        <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-md px-4 sm:px-8 py-4 flex items-center justify-between">
+      <div className="min-h-screen bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF] text-indigo-950 flex flex-col justify-between font-sans">
+        <header className="sticky top-0 z-50 w-full border-b border-amber-300/80 bg-gradient-to-r from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] backdrop-blur-md px-4 sm:px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 text-white flex items-center justify-center font-black shadow-sm">
               🎓
             </div>
             <div>
-              <h1 className="text-sm sm:text-base font-black text-slate-900">Exam Preparation Portal</h1>
-              <p className="text-[11px] text-slate-500 font-medium">Competitive Exam Preparation System</p>
+              <h1 className="text-sm sm:text-base font-black text-indigo-950">Exam Preparation Portal</h1>
+              <p className="text-[11px] text-indigo-900/75 font-medium">Competitive Exam Preparation System</p>
             </div>
           </div>
           <button
             onClick={handleOpenAdminTrigger}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
+            className="px-4 py-2 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer flex items-center gap-1.5"
           >
             <ShieldCheck className="h-4 w-4" /> Admin Panel
           </button>
         </header>
 
         <main className="flex-1 flex items-center justify-center p-6">
-          <div className="bg-white rounded-3xl p-8 sm:p-12 max-w-lg w-full text-center border border-slate-200 shadow-xl space-y-5">
-            <div className="h-16 w-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-3xl font-black">
+          <div className="bg-gradient-to-br from-[#F4F6FF] via-[#F7F2FF] to-[#FFF6EA] rounded-3xl p-8 sm:p-12 max-w-lg w-full text-center border border-amber-200/85 shadow-xl space-y-5">
+            <div className="h-16 w-16 rounded-2xl bg-[#FFF3D8] border border-amber-300/80 text-amber-700 flex items-center justify-center mx-auto text-3xl font-black">
               📚
             </div>
             <div className="space-y-2">
-              <h2 className="text-xl font-black text-slate-900">No Exam Apps Available</h2>
-              <p className="text-xs text-slate-500 leading-relaxed font-medium">
+              <h2 className="text-xl font-black text-indigo-950">No Exam Apps Available</h2>
+              <p className="text-xs text-indigo-900/75 leading-relaxed font-medium">
                 No examination syllabus or app packages have been created yet. As an administrator, you can add new exam apps, configure subjects, and import MCQs directly via the Admin Panel.
               </p>
             </div>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
                 onClick={handleOpenAdminTrigger}
-                className="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white rounded-xl text-xs font-black transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
               >
                 <ShieldCheck className="h-4 w-4" /> Launch Admin Panel
               </button>
               <button
                 onClick={() => fetchState()}
-                className="w-full sm:w-auto px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full sm:w-auto px-5 py-3 bg-[#ECEBFF] hover:bg-[#E1DFFF] border border-indigo-200/80 text-indigo-950 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <RefreshCw className="h-4 w-4" /> Refresh Data
               </button>
@@ -709,21 +729,21 @@ export default function App() {
 
         {/* Admin Login Modal if opened */}
         {isAdminLoginModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5 border border-slate-200">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-indigo-950/60 backdrop-blur-xs p-4">
+            <div className="bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-5 border border-amber-300/80">
+              <div className="flex items-center justify-between pb-3 border-b border-amber-200/80">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-10 w-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <div className="h-10 w-10 rounded-xl bg-[#FFF3D8] border border-amber-300/80 text-amber-700 flex items-center justify-center">
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-black text-slate-900">Admin Authentication</h3>
-                    <p className="text-[11px] text-slate-500">Sign in to manage apps & questions</p>
+                    <h3 className="text-base font-black text-indigo-950">Admin Authentication</h3>
+                    <p className="text-[11px] text-indigo-900/75">Sign in to manage apps & questions</p>
                   </div>
                 </div>
                 <button 
                   onClick={() => setIsAdminLoginModalOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="p-1.5 rounded-lg text-indigo-900/60 hover:text-indigo-950 hover:bg-[#ECEBFF] cursor-pointer"
                 >
                   ✕
                 </button>
@@ -731,31 +751,31 @@ export default function App() {
 
               <form onSubmit={handleAdminLoginSubmit} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600">Admin Email</label>
+                  <label className="text-[11px] font-bold text-indigo-900">Admin Email</label>
                   <input
                     type="email"
                     required
                     value={adminEmail}
                     onChange={(e) => setAdminEmail(e.target.value)}
                     placeholder="appsc.developer@gmail.com"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-medium text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600">Admin Password</label>
+                  <label className="text-[11px] font-bold text-indigo-900">Admin Password</label>
                   <input
                     type="password"
                     required
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-medium text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={adminLoginLoading}
-                  className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full py-3 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 disabled:opacity-50 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   {adminLoginLoading ? (
                     <>
@@ -797,16 +817,30 @@ export default function App() {
     );
   }
 
+  // Distinct premium daylight screen background gradients per screen (zero white, zero dark)
+  const screenCanvasClass = activePracticeSession
+    ? 'bg-gradient-to-br from-[#DFE8FF] via-[#ECE7FF] to-[#E0F5FF]'
+    : currentStudentView === 'home'
+      ? 'bg-gradient-to-br from-[#DCE8FF] via-[#E9EEFF] to-[#F1E8FF]'
+      : currentStudentView === 'syllabus'
+        ? 'bg-gradient-to-br from-[#D8F7EE] via-[#E5FBF6] to-[#DFEEFF]'
+        : currentStudentView === 'mock-tests'
+          ? 'bg-gradient-to-br from-[#FFEEC9] via-[#FFF4DC] to-[#FFE8DB]'
+          : currentStudentView === 'current-affairs'
+            ? 'bg-gradient-to-br from-[#F6EED5] via-[#F2F0DC] to-[#E3F3EA]'
+            : currentStudentView === 'bookmarks'
+              ? 'bg-gradient-to-br from-[#FCE3F0] via-[#F3E8FF] to-[#E5EEFF]'
+              : currentStudentView === 'performance'
+                ? 'bg-gradient-to-br from-[#D4E4FF] via-[#DCEEFF] to-[#E0D9FF]'
+                : currentStudentView === 'leaderboard'
+                  ? 'bg-gradient-to-br from-[#FFF0CA] via-[#F6EBFF] to-[#E2ECFF]'
+                  : 'bg-gradient-to-br from-[#FFE6DD] via-[#F6EAFF] to-[#E3F0FF]';
+
   return (
       <div 
-        className="min-h-screen w-full overflow-x-clip flex flex-col antialiased font-sans relative bg-slate-100 py-0 sm:py-2 md:py-4 px-0 sm:px-2 md:px-4 lg:px-6"
-        style={{
-          backgroundImage: `linear-gradient(to bottom, rgba(248, 250, 252, 0.94), rgba(241, 245, 249, 0.92)), url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?q=80&w=2000&auto=format&fit=crop')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
+        className="min-h-screen w-full overflow-x-clip flex flex-col antialiased font-sans relative bg-gradient-to-br from-[#CFDEFF] via-[#DDD7FE] to-[#CBEFFF] py-0 sm:py-2 md:py-4 px-0 sm:px-2 md:px-4 lg:px-6"
       >
-        <div className="w-full max-w-full md:max-w-5xl lg:max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1600px] mx-auto md:rounded-3xl lg:rounded-[2.5rem] md:shadow-2xl md:border md:border-slate-300/80 bg-white flex flex-col relative overflow-x-clip min-h-screen md:min-h-[95vh]">
+        <div className={`w-full max-w-full md:max-w-5xl lg:max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1600px] mx-auto md:rounded-3xl lg:rounded-[2.5rem] md:shadow-2xl md:border md:border-indigo-200/90 ${screenCanvasClass} flex flex-col relative overflow-x-clip min-h-screen md:min-h-[95vh] transition-colors duration-300`}>
           {/* 1. Full Top Bar Header ONLY on Home subjects screen; Common Main Side Navigation Drawer button on EVERY screen */}
           <Header
             apps={state.apps}
@@ -826,6 +860,12 @@ export default function App() {
             }}
             onOpenSettings={() => {
               window.history.pushState({ settings: true }, '');
+              setSettingsInitialTab('font');
+              setIsSettingsModalOpen(true);
+            }}
+            onOpenPracticeAppearance={() => {
+              window.history.pushState({ settings: true }, '');
+              setSettingsInitialTab('theme');
               setIsSettingsModalOpen(true);
             }}
             onLogout={handleUserLogout}
@@ -865,11 +905,26 @@ export default function App() {
                   customQuestions={activePracticeSession.customQuestions}
                   questions={state.questions}
                   practiceMode={activePracticeSession.practiceMode || (activePracticeSession.setId !== undefined || activePracticeSession.setName ? 'sets' : 'subtopics')}
+                  shuffleOptions={activePracticeSession.shuffleOptions}
+                  countdownMinutes={activePracticeSession.countdownMinutes}
+                  onQuestionAnswered={(qId, selectedOpt, isCorrect) => {
+                    recordBookmarkAttempt(qId, selectedOpt, isCorrect, bookmarks, currentUserUid || undefined)
+                      .then((updated) => {
+                        if (updated !== bookmarks) setBookmarks(updated);
+                      })
+                      .catch(() => {});
+                  }}
                   onBackToHome={() => {
                     try {
                       localStorage.setItem('aspirant_returning_from_practice', 'true');
                       localStorage.removeItem('aspirant_active_practice_session');
                     } catch (e) {}
+
+                    if (activePracticeSession.fromBookmarks) {
+                      handleNavigateView('bookmarks');
+                      setActivePracticeSession(null);
+                      return;
+                    }
                     
                     if (activePracticeSession && activeApp) {
                       const { subjectId, unitId, topicId, practiceMode, setId, setName } = activePracticeSession;
@@ -907,6 +962,7 @@ export default function App() {
                   }}
                   onOpenSettings={() => {
                     window.history.pushState({ settings: true }, '');
+                    setSettingsInitialTab('font');
                     setIsSettingsModalOpen(true);
                   }}
                   selectedLanguage={selectedLanguage}
@@ -984,6 +1040,7 @@ export default function App() {
                         setIsSettingsModalOpen(true);
                       }}
                       onOpenSupport={() => setIsSupportModalOpen(true)}
+                      onOpenLeaderboard={() => handleNavigateView('leaderboard')}
                     />
                   </div>
                 )}
@@ -992,7 +1049,43 @@ export default function App() {
                   <div className={currentStudentView === 'performance' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'performance'}>
                     <PerformanceBoard
                       activeApp={activeApp}
-                      questions={state.questions}
+                      apps={state.apps || []}
+                      questions={state.questions || []}
+                      mockTests={firestoreMockTests.length > 0 ? firestoreMockTests : (state.mockTests || [])}
+                      mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
+                      bookmarks={bookmarks}
+                      userId={currentUserUid || undefined}
+                      onStartTopicPractice={(subjectId, unitId, topicId, subtopic) => {
+                        handleStartPractice({
+                          subjectId,
+                          unitId,
+                          topicId,
+                          subtopic: subtopic || '',
+                          practiceMode: 'subtopics',
+                        });
+                      }}
+                      onStartFocusedQuiz={(quizQuestions, quizTitle) => {
+                        if (!quizQuestions || quizQuestions.length === 0) return;
+                        const firstQ = quizQuestions[0];
+                        const session = {
+                          subjectId: firstQ.subjectId || activeApp?.syllabus?.[0]?.id || 'focused',
+                          unitId: firstQ.unitId || '',
+                          topicId: firstQ.topicId || '',
+                          setName: quizTitle,
+                          customQuestions: quizQuestions,
+                          practiceMode: 'sets' as const,
+                        };
+                        setActivePracticeSession(session);
+                        try {
+                          localStorage.setItem('aspirant_active_practice_session', JSON.stringify(session));
+                        } catch {}
+                      }}
+                      onOpenBookmarks={() => handleNavigateView('bookmarks')}
+                      onOpenMockTests={() => handleNavigateView('mock-tests')}
+                      onOpenSyllabus={(subjectId) => {
+                        if (subjectId) setSelectedSyllabusSubjectId(subjectId);
+                        handleNavigateView('syllabus');
+                      }}
                     />
                   </div>
                 )}
@@ -1001,6 +1094,11 @@ export default function App() {
                   <div className={currentStudentView === 'leaderboard' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'leaderboard'}>
                     <LeaderboardView
                       activeApp={activeApp}
+                      apps={state.apps || []}
+                      mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
+                      userId={currentUserUid || undefined}
+                      onStartPractice={() => handleNavigateView('syllabus')}
+                      onOpenMockTests={() => handleNavigateView('mock-tests')}
                     />
                   </div>
                 )}
@@ -1042,6 +1140,27 @@ export default function App() {
                       bookmarks={bookmarks}
                       onUpdateBookmarks={(newBookmarks) => setBookmarks(newBookmarks)}
                       appConfig={activeApp}
+                      userId={currentUserUid || undefined}
+                      onNavigateToPractice={() => handleNavigateView('home')}
+                      onLaunchBookmarkQuiz={(quizConfig: BookmarkQuizLaunchConfig) => {
+                        if (!quizConfig.questions || quizConfig.questions.length === 0) return;
+                        const firstQ = quizConfig.questions[0];
+                        const session = {
+                          subjectId: firstQ.subjectId || activeApp?.syllabus?.[0]?.id || 'bookmarks',
+                          unitId: firstQ.unitId || '',
+                          topicId: firstQ.topicId || '',
+                          setName: quizConfig.title,
+                          customQuestions: quizConfig.questions,
+                          practiceMode: 'sets' as const,
+                          fromBookmarks: true,
+                          shuffleOptions: quizConfig.shuffleOptions,
+                          countdownMinutes: quizConfig.countdownMinutes,
+                        };
+                        setActivePracticeSession(session);
+                        try {
+                          localStorage.setItem('aspirant_active_practice_session', JSON.stringify(session));
+                        } catch {}
+                      }}
                     />
                   </div>
                 )}
@@ -1121,26 +1240,26 @@ export default function App() {
       {/* Admin Login Modal */}
       <AnimatePresence>
         {isAdminLoginModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 backdrop-blur-sm p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-indigo-950/60 backdrop-blur-xs p-4">
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 relative font-sans"
+              className="bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-amber-300/80 space-y-6 relative font-sans"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between pb-3 border-b border-amber-200/80">
                 <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-black">
+                  <div className="h-12 w-12 rounded-2xl bg-[#FFF3D8] border border-amber-300/80 text-amber-700 flex items-center justify-center font-black">
                     <Lock className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-black text-slate-900">Admin Authentication</h3>
-                    <p className="text-xs text-slate-500">Restricted Access. Enter credentials.</p>
+                    <h3 className="text-lg font-black text-indigo-950">Admin Authentication</h3>
+                    <p className="text-xs text-indigo-900/75">Restricted Access. Enter credentials.</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsAdminLoginModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-2 text-indigo-900/60 hover:text-indigo-950 rounded-lg hover:bg-[#ECEBFF] transition-colors cursor-pointer"
                 >
                   ✕
                 </button>
@@ -1154,7 +1273,7 @@ export default function App() {
                 )}
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 uppercase">Admin Email ID</label>
+                  <label className="text-xs font-bold text-indigo-900 uppercase">Admin Email ID</label>
                   <input
                     type="email"
                     required
@@ -1164,12 +1283,12 @@ export default function App() {
                       setAdminEmail(e.target.value);
                       if (adminLoginError) setAdminLoginError(null);
                     }}
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-800 outline-none focus:border-indigo-600 bg-slate-50"
+                    className="w-full px-4 py-3 rounded-xl border border-indigo-200/90 text-sm font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500 bg-[#F4F6FF]"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 uppercase">Admin Password</label>
+                  <label className="text-xs font-bold text-indigo-900 uppercase">Admin Password</label>
                   <input
                     type="password"
                     required
@@ -1179,16 +1298,16 @@ export default function App() {
                       setAdminPassword(e.target.value);
                       if (adminLoginError) setAdminLoginError(null);
                     }}
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-bold text-slate-800 outline-none focus:border-indigo-600 bg-slate-50"
+                    className="w-full px-4 py-3 rounded-xl border border-indigo-200/90 text-sm font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500 bg-[#F4F6FF]"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={adminLoginLoading}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white font-bold text-sm tracking-wide shadow-lg hover:opacity-95 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white font-bold text-sm tracking-wide shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  <ShieldCheck className="h-4 w-4 text-amber-400" />
+                  <ShieldCheck className="h-4 w-4 text-amber-200" />
                   <span>{adminLoginLoading ? 'VERIFYING CREDENTIALS...' : 'LOGIN AS ADMIN'}</span>
                 </button>
               </form>
@@ -1203,6 +1322,7 @@ export default function App() {
         onClose={() => setIsSettingsModalOpen(false)}
         activeApp={activeApp}
         subjects={activeApp?.syllabus}
+        initialTab={settingsInitialTab}
       />
 
       {/* Subscription Plans Modal with Google Play Billing */}
