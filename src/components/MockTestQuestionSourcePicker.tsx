@@ -10,6 +10,8 @@ import {
   Newspaper,
   Calendar,
   RotateCcw,
+  Sparkles,
+  Layers,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -42,11 +44,74 @@ interface MockTestQuestionSourcePickerProps {
   defaultTab?: 'syllabus' | 'current_affairs';
 }
 
-const DEFAULT_CA_CATEGORIES: Array<{ id: string; label: string; activeBg: string; idleBg: string }> = [
-  { id: 'state', label: 'State Affairs', activeBg: 'bg-teal-600 text-white border-teal-700', idleBg: 'bg-[#F0FDFA] text-teal-900 border-teal-200 hover:border-teal-400' },
-  { id: 'national', label: 'National', activeBg: 'bg-indigo-600 text-white border-indigo-700', idleBg: 'bg-[#EEF2FF] text-indigo-900 border-indigo-200 hover:border-indigo-400' },
-  { id: 'international', label: 'International', activeBg: 'bg-sky-600 text-white border-sky-700', idleBg: 'bg-[#F0F9FF] text-sky-900 border-sky-200 hover:border-sky-400' },
-  { id: 'education_jobs', label: 'Education & Jobs', activeBg: 'bg-amber-600 text-white border-amber-700', idleBg: 'bg-[#FFFBEB] text-amber-900 border-amber-200 hover:border-amber-400' },
+const SUBJECT_CARD_PALETTES = [
+  {
+    idleBg: 'bg-gradient-to-r from-[#EEF4FF] via-[#F4F7FF] to-[#E9F0FF] border-indigo-200/90 hover:border-indigo-400',
+    activeBg: 'bg-gradient-to-r from-[#DCE8FF] via-[#E8EFFF] to-[#DFEAFF] border-indigo-500 ring-2 ring-indigo-500/20',
+    badgeBg: 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white',
+    pillBg: 'bg-indigo-100/90 text-indigo-900 border-indigo-300',
+  },
+  {
+    idleBg: 'bg-gradient-to-r from-[#ECFDF5] via-[#F2FEF8] to-[#E6FAF0] border-emerald-200/90 hover:border-emerald-400',
+    activeBg: 'bg-gradient-to-r from-[#D1FAE5] via-[#E2FCEF] to-[#D5F8E8] border-emerald-500 ring-2 ring-emerald-500/20',
+    badgeBg: 'bg-gradient-to-br from-emerald-600 to-teal-600 text-white',
+    pillBg: 'bg-emerald-100/90 text-emerald-900 border-emerald-300',
+  },
+  {
+    idleBg: 'bg-gradient-to-r from-[#FFF8EB] via-[#FFFBF2] to-[#FEF2DC] border-amber-200/90 hover:border-amber-400',
+    activeBg: 'bg-gradient-to-r from-[#FDE6B8] via-[#FEF0D1] to-[#FCE4B2] border-amber-500 ring-2 ring-amber-500/20',
+    badgeBg: 'bg-gradient-to-br from-amber-600 to-orange-600 text-white',
+    pillBg: 'bg-amber-100/90 text-amber-900 border-amber-300',
+  },
+  {
+    idleBg: 'bg-gradient-to-r from-[#F3EEFF] via-[#F8F4FF] to-[#EDE5FF] border-violet-200/90 hover:border-violet-400',
+    activeBg: 'bg-gradient-to-r from-[#E2D6FF] via-[#ECE3FF] to-[#DDD0FF] border-violet-500 ring-2 ring-violet-500/20',
+    badgeBg: 'bg-gradient-to-br from-violet-600 to-purple-600 text-white',
+    pillBg: 'bg-violet-100/90 text-violet-900 border-violet-300',
+  },
+  {
+    idleBg: 'bg-gradient-to-r from-[#ECFEFF] via-[#F2FEFF] to-[#E2FAFD] border-cyan-200/90 hover:border-cyan-400',
+    activeBg: 'bg-gradient-to-r from-[#CFFAFE] via-[#E0FCFF] to-[#C8F7FC] border-cyan-500 ring-2 ring-cyan-500/20',
+    badgeBg: 'bg-gradient-to-br from-cyan-600 to-sky-600 text-white',
+    pillBg: 'bg-cyan-100/90 text-cyan-900 border-cyan-300',
+  },
+  {
+    idleBg: 'bg-gradient-to-r from-[#FFF1F5] via-[#FFF6F9] to-[#FFE9F0] border-rose-200/90 hover:border-rose-400',
+    activeBg: 'bg-gradient-to-r from-[#FFD9E4] via-[#FFE6EE] to-[#FFD2DF] border-rose-500 ring-2 ring-rose-500/20',
+    badgeBg: 'bg-gradient-to-br from-rose-600 to-pink-600 text-white',
+    pillBg: 'bg-rose-100/90 text-rose-900 border-rose-300',
+  },
+];
+
+const DEFAULT_CA_CATEGORIES: Array<{ id: string; label: string; desc: string; activeBg: string; idleBg: string }> = [
+  {
+    id: 'state',
+    label: 'State Affairs',
+    desc: 'State schemes, policies & regional updates',
+    activeBg: 'bg-gradient-to-br from-teal-600 to-emerald-600 text-white border-teal-700 shadow-sm',
+    idleBg: 'bg-gradient-to-br from-[#E6FCF5] to-[#F2FEF9] text-teal-950 border-teal-300/90 hover:border-teal-500',
+  },
+  {
+    id: 'national',
+    label: 'National Affairs',
+    desc: 'India polity, economy, science & summits',
+    activeBg: 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white border-indigo-700 shadow-sm',
+    idleBg: 'bg-gradient-to-br from-[#EBF0FF] to-[#F4F6FF] text-indigo-950 border-indigo-300/90 hover:border-indigo-500',
+  },
+  {
+    id: 'international',
+    label: 'International',
+    desc: 'Global indices, treaties & world events',
+    activeBg: 'bg-gradient-to-br from-sky-600 to-blue-600 text-white border-sky-700 shadow-sm',
+    idleBg: 'bg-gradient-to-br from-[#E6F6FF] to-[#F2FAFF] text-sky-950 border-sky-300/90 hover:border-sky-500',
+  },
+  {
+    id: 'education_jobs',
+    label: 'Education & Jobs',
+    desc: 'Recruitments, committees & portals',
+    activeBg: 'bg-gradient-to-br from-amber-600 to-orange-600 text-white border-amber-700 shadow-sm',
+    idleBg: 'bg-gradient-to-br from-[#FFF4D6] to-[#FFF9EB] text-amber-950 border-amber-300/90 hover:border-amber-500',
+  },
 ];
 
 function formatCategoryLabel(cat: string): string {
@@ -99,8 +164,9 @@ export default function MockTestQuestionSourcePicker({
       .map((k) => ({
         id: k,
         label: formatCategoryLabel(k),
-        activeBg: 'bg-violet-600 text-white border-violet-700',
-        idleBg: 'bg-[#F5F3FF] text-violet-900 border-violet-200 hover:border-violet-400',
+        desc: 'Special current affairs category',
+        activeBg: 'bg-gradient-to-br from-violet-600 to-purple-600 text-white border-violet-700 shadow-sm',
+        idleBg: 'bg-gradient-to-br from-[#F1EAFF] to-[#F7F3FF] text-violet-950 border-violet-300/90 hover:border-violet-500',
       }));
 
     return [...DEFAULT_CA_CATEGORIES, ...extras].map((cat) => ({
@@ -315,57 +381,153 @@ export default function MockTestQuestionSourcePicker({
 
   return (
     <div className="space-y-3">
-      {/* Compact Source Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
-          <button
-            type="button"
-            onClick={() => setActiveTab('syllabus')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              activeTab === 'syllabus'
-                ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'text-slate-700 hover:bg-white'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span>Subjects, Units & Topics</span>
-            {selection.subjectIds.length > 0 && (
-              <span className="tabular-nums opacity-90">({selection.subjectIds.length})</span>
-            )}
-          </button>
+      {/* 1. Properly Arranged 2-Column Source Mode Selector Cards */}
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        {/* Card A: Syllabus Subjects */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('syllabus')}
+          className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+            activeTab === 'syllabus'
+              ? 'bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white border-indigo-700 ring-2 ring-indigo-500/30 shadow-sm'
+              : 'bg-gradient-to-br from-[#EEF4FF] via-[#F4F7FF] to-[#E8F0FF] text-indigo-950 border-indigo-300/90 hover:border-indigo-500'
+          }`}
+        >
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                activeTab === 'syllabus'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-indigo-600 text-white'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black leading-tight">
+                Syllabus Subjects
+              </div>
+              <div
+                className={`text-[10px] sm:text-[11px] font-bold leading-tight mt-0.5 ${
+                  activeTab === 'syllabus' ? 'text-indigo-100' : 'text-indigo-800/80'
+                }`}
+              >
+                {selection.subjectIds.length > 0
+                  ? `${selection.subjectIds.length} of ${syllabus.length} Selected`
+                  : `${syllabus.length} Subjects · ${countMaps.totalForStage} Qs`}
+              </div>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('current_affairs')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              activeTab === 'current_affairs'
-                ? 'bg-amber-600 text-white shadow-2xs'
-                : 'text-slate-700 hover:bg-white'
+          <span
+            className={`px-2 py-0.5 rounded-md text-[10px] font-black tabular-nums shrink-0 ${
+              activeTab === 'syllabus'
+                ? 'bg-white text-indigo-900'
+                : 'bg-indigo-100 text-indigo-900 border border-indigo-300'
             }`}
           >
-            <Newspaper className="w-3.5 h-3.5 shrink-0" />
-            <span>Current Affairs</span>
-            {hasCaSelected && (
-              <span className="tabular-nums opacity-90">
-                ({selection.caCategories.length + selection.caMonths.length})
-              </span>
+            {selection.subjectIds.length > 0 ? `${selection.subjectIds.length} Picked` : 'All'}
+          </span>
+        </button>
+
+        {/* Card B: Current Affairs */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('current_affairs')}
+          className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+            activeTab === 'current_affairs'
+              ? 'bg-gradient-to-br from-amber-500 via-amber-600 to-orange-600 text-white border-amber-700 ring-2 ring-amber-500/30 shadow-sm'
+              : 'bg-gradient-to-br from-[#FFF4D8] via-[#FFF9EB] to-[#FFEDD0] text-amber-950 border-amber-300/90 hover:border-amber-500'
+          }`}
+        >
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                activeTab === 'current_affairs'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-amber-600 text-white'
+              }`}
+            >
+              <Newspaper className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black leading-tight">
+                Current Affairs
+              </div>
+              <div
+                className={`text-[10px] sm:text-[11px] font-bold leading-tight mt-0.5 ${
+                  activeTab === 'current_affairs' ? 'text-amber-100' : 'text-amber-900/80'
+                }`}
+              >
+                {hasCaSelected
+                  ? `${matchedCaCount} Matched Qs`
+                  : `${activeCaItems.length} Articles · Optional`}
+              </div>
+            </div>
+          </div>
+
+          <span
+            className={`px-2 py-0.5 rounded-md text-[10px] font-black tabular-nums shrink-0 ${
+              activeTab === 'current_affairs'
+                ? 'bg-white text-amber-950'
+                : 'bg-amber-100 text-amber-950 border border-amber-300'
+            }`}
+          >
+            {hasCaSelected
+              ? `${selection.caCategories.length + selection.caMonths.length} Picked`
+              : 'Pick'}
+          </span>
+        </button>
+      </div>
+
+      {/* 2. Clean Action & Status Bar */}
+      <div className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#EBF3FF] via-[#F2F7FF] to-[#E8FAF5] border border-sky-200/90 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-slate-800 min-w-0">
+          <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+          <span className="leading-snug">
+            {activeTab === 'syllabus' ? (
+              hasSyllabusSelected ? (
+                <>
+                  Selected{' '}
+                  <strong className="text-indigo-900">
+                    {selection.subjectIds.length}{' '}
+                    {selection.subjectIds.length === 1 ? 'Subject' : 'Subjects'}
+                  </strong>
+                  {selection.unitIds.length > 0 && ` · ${selection.unitIds.length} Units`}
+                  {selection.topicIds.length > 0 && ` · ${selection.topicIds.length} Topics`}
+                </>
+              ) : (
+                <>
+                  Default: <strong className="text-indigo-900">Full Syllabus Mixed</strong> (or tap any subject below to filter)
+                </>
+              )
+            ) : hasCaSelected ? (
+              <>
+                Current Affairs Active:{' '}
+                <strong className="text-amber-900 tabular-nums">{matchedCaCount} Qs</strong> matched
+              </>
+            ) : (
+              <>
+                Tap any <strong className="text-amber-900">Category</strong> or{' '}
+                <strong className="text-amber-900">Month</strong> below to include Current Affairs MCQs
+              </>
             )}
-          </button>
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
           {activeTab === 'syllabus' && syllabus.length > 0 && (
             <button
               type="button"
               onClick={handleSelectAllSubjects}
-              className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-300 text-[11px] font-extrabold text-indigo-950 flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors shadow-2xs"
             >
               {allSubjectsSelected ? (
                 <CheckSquare className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
               ) : (
-                <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <Square className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
               )}
-              <span>{allSubjectsSelected ? 'Deselect All' : 'Select All'}</span>
+              <span>{allSubjectsSelected ? 'Unselect All' : 'Select All Subjects'}</span>
             </button>
           )}
 
@@ -373,10 +535,10 @@ export default function MockTestQuestionSourcePicker({
             <button
               type="button"
               onClick={handleClearSources}
-              className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-[11px] font-bold text-slate-600 hover:text-rose-700 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 border border-rose-300 text-[11px] font-extrabold text-rose-700 flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors shadow-2xs"
             >
               <RotateCcw className="w-3 h-3 shrink-0" />
-              <span>Clear</span>
+              <span>Clear Selection</span>
             </button>
           )}
         </div>
@@ -386,11 +548,11 @@ export default function MockTestQuestionSourcePicker({
       {activeTab === 'syllabus' && (
         <div className="space-y-2">
           {syllabus.length === 0 ? (
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600">
-              No syllabus subjects found for this category. Leave unselected to use the full available question bank ({countMaps.totalForStage} Qs).
+            <div className="p-4 rounded-xl bg-gradient-to-r from-[#FFF8EB] to-[#FEF2DC] border border-amber-300 text-xs font-bold text-amber-950">
+              No syllabus subjects found for this stage. Questions will be drawn from the full available question bank ({countMaps.totalForStage} Qs).
             </div>
           ) : (
-            <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
+            <div className={compact ? 'space-y-2' : 'space-y-2.5'}>
               {syllabus.map((subject, sIdx) => {
                 const isSubjectSelected = selection.subjectIds.includes(subject.id);
                 const subjectUnits = subject.units || [];
@@ -400,6 +562,7 @@ export default function MockTestQuestionSourcePicker({
                 ).length;
                 const allSubjUnitsSelected =
                   subjectUnits.length > 0 && selectedUnitsInSubjCount === subjectUnits.length;
+                const palette = SUBJECT_CARD_PALETTES[sIdx % SUBJECT_CARD_PALETTES.length];
 
                 const defaultSubjAlloc = Math.max(
                   1,
@@ -412,63 +575,72 @@ export default function MockTestQuestionSourcePicker({
                 return (
                   <div
                     key={subject.id}
-                    className={`rounded-xl border transition-colors overflow-hidden ${
-                      isSubjectSelected
-                        ? 'border-indigo-400 bg-[#EEF2FF]'
-                        : 'border-slate-200 bg-white hover:border-indigo-300'
+                    className={`rounded-xl border transition-all overflow-hidden shadow-2xs ${
+                      isSubjectSelected ? palette.activeBg : palette.idleBg
                     }`}
                   >
                     {/* Subject Header */}
-                    <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2.5">
                       <button
                         type="button"
                         onClick={() => handleToggleSubject(subject.id)}
-                        className="flex-1 flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
+                        className="flex-1 flex items-start sm:items-center gap-2.5 text-left min-w-0 cursor-pointer"
                       >
                         <div
-                          className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                          className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border transition-all font-extrabold text-[11px] tabular-nums mt-0.5 sm:mt-0 ${
                             isSubjectSelected
-                              ? 'bg-indigo-600 border-indigo-700 text-white'
-                              : 'bg-white border-slate-300 text-transparent'
+                              ? `${palette.badgeBg} border-transparent shadow-2xs`
+                              : 'bg-white/95 border-slate-300 text-slate-800'
                           }`}
                         >
-                          <Check className="w-3 h-3 stroke-[3]" />
+                          {isSubjectSelected ? (
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          ) : (
+                            <span>{sIdx + 1}</span>
+                          )}
                         </div>
 
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs sm:text-[13px] font-bold text-slate-900 truncate">
-                            {sIdx + 1}. {subject.name}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="text-xs sm:text-sm font-black text-slate-900 leading-snug break-words">
+                            {subject.name}
                           </div>
-                          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 tabular-nums">
-                            <span>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-700 tabular-nums">
+                            <span className="px-2 py-0.5 rounded-md bg-white/85 border border-slate-200/90 text-slate-800">
                               {subjectUnits.length} {subjectUnits.length === 1 ? 'Unit' : 'Units'}
                             </span>
-                            <span aria-hidden="true">·</span>
-                            <span className={subjectQCount > 0 ? 'text-indigo-700 font-semibold' : 'text-slate-500'}>
-                              {subjectQCount} Qs
+                            <span
+                              className={`px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${palette.pillBg}`}
+                            >
+                              {subjectQCount} Qs Available
                             </span>
-                            {isSubjectSelected && selectedUnitsInSubjCount > 0 && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="text-emerald-700 font-semibold">
-                                  {selectedUnitsInSubjCount} selected
-                                </span>
-                              </>
+                            {isSubjectSelected && (
+                              <span className="text-[10px] font-extrabold text-emerald-900 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-md">
+                                {selectedUnitsInSubjCount > 0
+                                  ? `${selectedUnitsInSubjCount} Units Picked`
+                                  : 'All Units Included'}
+                              </span>
                             )}
                           </div>
                         </div>
 
-                        {isSubjectSelected ? (
-                          <ChevronDown className="w-4 h-4 text-indigo-700 shrink-0" />
-                        ) : (
-                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                        )}
+                        <div className="flex items-center gap-1 text-[11px] font-extrabold text-slate-700 shrink-0 self-center">
+                          <span className="px-2 py-1 rounded-lg bg-white/85 border border-slate-200/90 text-[10px] font-extrabold text-slate-800 flex items-center gap-1">
+                            <span>{isSubjectSelected ? 'Units' : 'Pick'}</span>
+                            {isSubjectSelected ? (
+                              <ChevronDown className="w-3.5 h-3.5 text-slate-900 shrink-0" />
+                            ) : (
+                              <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                            )}
+                          </span>
+                        </div>
                       </button>
 
                       {/* Per-subject target Q allocation when multiple subjects are selected */}
                       {isSubjectSelected && selection.subjectIds.length > 1 && (
-                        <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-indigo-200">
-                          <span className="text-[11px] font-semibold text-slate-600 hidden sm:inline">Qs:</span>
+                        <div className="flex items-center gap-1.5 shrink-0 pl-2.5 border-l border-slate-300/80">
+                          <span className="text-[11px] font-extrabold text-slate-900">
+                            Qs:
+                          </span>
                           <input
                             type="number"
                             min={1}
@@ -479,7 +651,7 @@ export default function MockTestQuestionSourcePicker({
                               handleSubjectTargetCountChange(subject.id, Number(e.target.value) || 1)
                             }
                             aria-label={`Target questions for ${subject.name}`}
-                            className="w-12 px-1.5 py-1 text-center text-xs font-bold tabular-nums bg-white border border-indigo-300 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-600"
+                            className="w-13 px-1.5 py-1 text-center text-xs font-extrabold tabular-nums bg-white border-2 border-indigo-400 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-600 shadow-2xs"
                           />
                         </div>
                       )}
@@ -493,22 +665,22 @@ export default function MockTestQuestionSourcePicker({
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
                           transition={{ duration: 0.16 }}
-                          className="border-t border-indigo-200 bg-white px-3 py-2.5 space-y-2"
+                          className="border-t border-indigo-200/80 bg-gradient-to-b from-white/95 to-[#F4F8FF] px-3 py-2.5 space-y-2"
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold text-emerald-800">
-                              Units in {subject.name} ·{' '}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-extrabold text-emerald-950">
+                              Select Units in {subject.name}{' '}
                               <span className="font-semibold text-slate-600">
-                                {selectedUnitsInSubjCount > 0
+                                ({selectedUnitsInSubjCount > 0
                                   ? `${selectedUnitsInSubjCount} selected`
-                                  : 'All units included'}
+                                  : 'All units included by default'})
                               </span>
                             </span>
                             {subjectUnits.length > 0 && (
                               <button
                                 type="button"
                                 onClick={() => handleSelectAllUnitsInSubject(subject.id)}
-                                className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline cursor-pointer shrink-0 whitespace-nowrap"
+                                className="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-[10px] font-extrabold text-emerald-950 cursor-pointer shrink-0 whitespace-nowrap transition-colors"
                               >
                                 {allSubjUnitsSelected ? 'Clear Units' : 'Select All Units'}
                               </button>
@@ -516,8 +688,8 @@ export default function MockTestQuestionSourcePicker({
                           </div>
 
                           {subjectUnits.length === 0 ? (
-                            <p className="text-xs text-slate-500">
-                              No units configured under this subject. All subject questions are included.
+                            <p className="text-xs text-slate-600 bg-slate-100/70 rounded-lg p-2">
+                              No separate units configured under this subject. All subject questions are included automatically.
                             </p>
                           ) : (
                             <div className="space-y-1.5">
@@ -535,39 +707,40 @@ export default function MockTestQuestionSourcePicker({
                                 return (
                                   <div
                                     key={unit.id}
-                                    className={`rounded-lg border transition-colors overflow-hidden ${
+                                    className={`rounded-xl border transition-all overflow-hidden ${
                                       isUnitSelected
-                                        ? 'border-emerald-400 bg-[#ECFDF5]'
-                                        : 'border-slate-200 bg-slate-50 hover:border-emerald-300'
+                                        ? 'border-emerald-500 bg-gradient-to-r from-[#D9FCE8] via-[#E8FDF1] to-[#DDF9EC] shadow-2xs'
+                                        : 'border-emerald-200/90 bg-gradient-to-r from-[#F2FDF7] to-[#F7FEFA] hover:border-emerald-400'
                                     }`}
                                   >
                                     {/* Unit Row */}
                                     <button
                                       type="button"
                                       onClick={() => handleToggleUnit(unit.id)}
-                                      className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
+                                      className="w-full px-3 py-2 flex items-start sm:items-center justify-between gap-2 text-left cursor-pointer"
                                     >
-                                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                                      <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
                                         <div
-                                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-colors ${
+                                          className={`w-4 h-4 rounded-md flex items-center justify-center shrink-0 border transition-colors mt-0.5 sm:mt-0 ${
                                             isUnitSelected
                                               ? 'bg-emerald-600 border-emerald-700 text-white'
-                                              : 'bg-white border-slate-300 text-transparent'
+                                              : 'bg-white border-emerald-300 text-transparent'
                                           }`}
                                         >
                                           <Check className="w-2.5 h-2.5 stroke-[3]" />
                                         </div>
-                                        <span className="text-xs font-bold text-slate-900 truncate">
+                                        <span className="text-xs font-extrabold text-slate-900 leading-snug break-words">
                                           Unit {uIdx + 1}: {unit.name}
                                         </span>
                                       </div>
 
-                                      <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-600 tabular-nums shrink-0">
-                                        <span>{unitTopics.length} Topics</span>
-                                        <span aria-hidden="true">·</span>
-                                        <span className="text-emerald-800 font-bold">{unitQCount} Qs</span>
+                                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 tabular-nums shrink-0 self-center">
+                                        <span className="hidden sm:inline">{unitTopics.length} Topics</span>
+                                        <span className="px-1.5 py-0.5 rounded bg-white/90 border border-emerald-300 text-emerald-900 font-extrabold">
+                                          {unitQCount} Qs
+                                        </span>
                                         {isUnitSelected ? (
-                                          <ChevronDown className="w-3.5 h-3.5 text-emerald-700" />
+                                          <ChevronDown className="w-3.5 h-3.5 text-emerald-800" />
                                         ) : (
                                           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                                         )}
@@ -582,11 +755,11 @@ export default function MockTestQuestionSourcePicker({
                                           animate={{ opacity: 1, height: 'auto' }}
                                           exit={{ opacity: 0, height: 0 }}
                                           transition={{ duration: 0.14 }}
-                                          className="border-t border-emerald-200 bg-white px-2.5 py-2 space-y-2"
+                                          className="border-t border-emerald-300/80 bg-gradient-to-b from-white/95 to-[#F2F9FF] px-3 py-2.5 space-y-2"
                                         >
-                                          <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[11px] font-bold text-sky-800">
-                                              Topics ·{' '}
+                                          <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="text-[11px] font-extrabold text-sky-950">
+                                              Topics in Unit {uIdx + 1} ·{' '}
                                               <span className="font-semibold text-slate-600">
                                                 {selectedTopicsInUnitCount > 0
                                                   ? `${selectedTopicsInUnitCount} selected`
@@ -599,7 +772,7 @@ export default function MockTestQuestionSourcePicker({
                                                 onClick={() =>
                                                   handleSelectAllTopicsInUnit(subject.id, unit.id)
                                                 }
-                                                className="text-[11px] font-bold text-sky-700 hover:text-sky-900 underline cursor-pointer shrink-0 whitespace-nowrap"
+                                                className="px-2 py-0.5 rounded-md bg-sky-100 hover:bg-sky-200 border border-sky-300 text-[10px] font-extrabold text-sky-900 cursor-pointer shrink-0 whitespace-nowrap"
                                               >
                                                 {allUnitTopicsSelected
                                                   ? 'Clear Topics'
@@ -609,7 +782,7 @@ export default function MockTestQuestionSourcePicker({
                                           </div>
 
                                           {unitTopics.length === 0 ? (
-                                            <p className="text-[11px] text-slate-500">
+                                            <p className="text-[11px] text-slate-600">
                                               No sub-topics listed. All questions in this unit are included.
                                             </p>
                                           ) : (
@@ -622,25 +795,27 @@ export default function MockTestQuestionSourcePicker({
                                                     key={topic.id}
                                                     type="button"
                                                     onClick={() => handleToggleTopic(topic.id)}
-                                                    className={`px-2.5 py-1.5 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                                    className={`px-2.5 py-2 rounded-lg border text-left flex items-start justify-between gap-2 transition-all cursor-pointer ${
                                                       isTopicSelected
-                                                        ? 'bg-[#EFF6FF] border-sky-500 text-sky-950 font-bold'
-                                                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-sky-300 font-medium'
+                                                        ? 'bg-gradient-to-r from-[#D8EEFF] to-[#E6F4FF] border-sky-500 text-sky-950 font-extrabold shadow-2xs'
+                                                        : 'bg-gradient-to-r from-[#F4F9FF] to-[#F9FCFF] border-sky-200/90 text-slate-800 hover:border-sky-400 font-semibold'
                                                     }`}
                                                   >
-                                                    <div className="flex items-center gap-2 min-w-0">
+                                                    <div className="flex items-start gap-2 min-w-0">
                                                       <div
-                                                        className={`w-3.5 h-3.5 rounded flex items-center justify-center shrink-0 border ${
+                                                        className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border mt-0.5 ${
                                                           isTopicSelected
                                                             ? 'bg-sky-600 border-sky-700 text-white'
-                                                            : 'bg-white border-slate-300 text-transparent'
+                                                            : 'bg-white border-sky-300 text-transparent'
                                                         }`}
                                                       >
                                                         <Check className="w-2.5 h-2.5 stroke-[3]" />
                                                       </div>
-                                                      <span className="text-[11px] truncate">{topic.name}</span>
+                                                      <span className="text-[11px] leading-snug break-words">
+                                                        {topic.name}
+                                                      </span>
                                                     </div>
-                                                    <span className="text-[11px] font-bold text-sky-800 tabular-nums shrink-0">
+                                                    <span className="text-[10px] font-extrabold text-sky-900 bg-white/90 px-1.5 py-0.5 rounded border border-sky-200 tabular-nums shrink-0">
                                                       {topicQCount} Qs
                                                     </span>
                                                   </button>
@@ -669,23 +844,26 @@ export default function MockTestQuestionSourcePicker({
 
       {/* TAB 2: CURRENT AFFAIRS CATEGORIES & MONTHS */}
       {activeTab === 'current_affairs' && (
-        <div className="rounded-xl bg-[#FFFBEB] border border-amber-200 p-3 sm:p-3.5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 className="text-xs font-bold text-slate-900">
-                Current Affairs Categories & Monthly Archives
+        <div className="rounded-xl bg-gradient-to-br from-[#FFF3D1] via-[#FFF9E8] to-[#FFEDD5] border border-amber-300/90 p-3 sm:p-4 space-y-3.5 shadow-2xs">
+          {/* Top Summary & CA Question Count Control */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white/85 border border-amber-300/80">
+            <div className="space-y-0.5">
+              <h4 className="text-xs sm:text-sm font-black text-amber-950">
+                Current Affairs Question Bank
               </h4>
-              <p className="text-[11px] text-slate-600">
-                Select categories, months, or both. Matched pool:{' '}
-                <strong className="text-amber-800 tabular-nums">{matchedCaCount} Qs</strong>{' '}
-                (of {activeCaItems.length} total articles)
+              <p className="text-[11px] font-semibold text-amber-900/85">
+                Matched Pool:{' '}
+                <strong className="text-amber-950 font-black tabular-nums">
+                  {matchedCaCount} Qs
+                </strong>{' '}
+                (out of {activeCaItems.length} published Current Affairs items)
               </p>
             </div>
 
             {hasCaSelected && hasSyllabusSelected && (
-              <div className="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-amber-300">
-                <label className="text-[11px] font-bold text-slate-700 whitespace-nowrap">
-                  CA Questions:
+              <div className="flex items-center justify-between sm:justify-end gap-2 bg-[#FFF8E7] px-3 py-1.5 rounded-xl border border-amber-400">
+                <label className="text-[11px] font-extrabold text-amber-950 whitespace-nowrap">
+                  CA Questions in Paper:
                 </label>
                 <input
                   type="number"
@@ -701,24 +879,32 @@ export default function MockTestQuestionSourcePicker({
                       ),
                     })
                   }
-                  className="w-14 px-2 py-0.5 bg-[#FFFBEB] border border-amber-300 rounded-md text-xs font-bold text-center text-slate-900 tabular-nums focus:outline-none focus:border-amber-600"
+                  className="w-14 px-2 py-0.5 bg-white border border-amber-400 rounded-lg text-xs font-black text-center text-slate-900 tabular-nums focus:outline-none focus:border-amber-600"
                 />
               </div>
             )}
 
             {hasCaSelected && !hasSyllabusSelected && (
-              <span className="text-[11px] font-bold text-amber-800 tabular-nums">
+              <span className="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-extrabold tabular-nums shadow-2xs self-start sm:self-center">
                 All {targetQuestionCount} Qs from Current Affairs
               </span>
             )}
           </div>
 
-          {/* Current Affairs Categories */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-bold text-slate-700 block">
-              Categories
-            </span>
-            <div className="flex flex-wrap gap-1.5">
+          {/* 1. Current Affairs Categories in a Clean 2x2 Grid */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black text-amber-950">
+                1. Select Current Affairs Categories
+              </span>
+              <span className="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300">
+                {selection.caCategories.length > 0
+                  ? `${selection.caCategories.length} Selected`
+                  : 'Tap to Select'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
               {caCategoryList.map((cat) => {
                 const active = selection.caCategories.includes(cat.id);
                 return (
@@ -726,32 +912,69 @@ export default function MockTestQuestionSourcePicker({
                     key={cat.id}
                     type="button"
                     onClick={() => handleToggleCaCategory(cat.id)}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                    className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
                       active ? cat.activeBg : cat.idleBg
                     }`}
                   >
-                    {active && <Check className="w-3.5 h-3.5 shrink-0" />}
-                    <span>{cat.label}</span>
-                    <span className="tabular-nums opacity-80">({cat.count})</span>
+                    <div className="flex items-start justify-between gap-1.5 w-full">
+                      <span className="text-xs sm:text-sm font-black leading-snug break-words">
+                        {cat.label}
+                      </span>
+                      <div
+                        className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
+                          active
+                            ? 'bg-white text-slate-900 border-white'
+                            : 'bg-white/90 border-slate-300 text-transparent'
+                        }`}
+                      >
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1.5 w-full pt-1 border-t border-current/10">
+                      <span
+                        className={`text-[10px] leading-tight line-clamp-1 ${
+                          active ? 'text-white/90 font-semibold' : 'text-slate-600 font-semibold'
+                        }`}
+                      >
+                        {cat.desc}
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-black tabular-nums shrink-0 ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-white/95 text-slate-900 border border-slate-200'
+                        }`}
+                      >
+                        {cat.count} Qs
+                      </span>
+                    </div>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Current Affairs Months */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-              <span>Available Months</span>
-            </span>
+          {/* 2. Current Affairs Months in a Clean 2-Column / 4-Column Grid */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black text-amber-950 flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                <span>2. Select Monthly Archives (Optional)</span>
+              </span>
+              {selection.caMonths.length > 0 && (
+                <span className="text-[10px] font-extrabold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300">
+                  {selection.caMonths.length} Months
+                </span>
+              )}
+            </div>
 
             {caMonthList.length === 0 ? (
-              <p className="text-[11px] text-slate-600 bg-white rounded-lg border border-amber-200 px-3 py-2">
-                No published Current Affairs articles found for this exam yet. You can still select categories above or publish Current Affairs entries in Admin Panel.
+              <p className="text-[11px] font-semibold text-amber-950 bg-white/90 rounded-xl border border-amber-300 px-3 py-2.5">
+                No monthly archives found for this exam yet. You can still select categories above or publish Current Affairs entries in Admin Panel.
               </p>
             ) : (
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                 {caMonthList.map(({ month, count }) => {
                   const active = selection.caMonths.includes(month);
                   return (
@@ -759,15 +982,31 @@ export default function MockTestQuestionSourcePicker({
                       key={month}
                       type="button"
                       onClick={() => handleToggleCaMonth(month)}
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                      className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-all cursor-pointer flex items-center justify-between gap-2 ${
                         active
-                          ? 'bg-amber-600 border-amber-700 text-white'
-                          : 'bg-white border-amber-200 text-slate-800 hover:border-amber-400'
+                          ? 'bg-gradient-to-r from-amber-600 to-orange-600 border-amber-700 text-white shadow-2xs'
+                          : 'bg-white/95 border-amber-300 text-amber-950 hover:border-amber-500'
                       }`}
                     >
-                      {active && <Check className="w-3.5 h-3.5 shrink-0" />}
-                      <span>{month}</span>
-                      <span className="tabular-nums opacity-80">({count})</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <div
+                          className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                            active
+                              ? 'bg-white text-amber-900 border-white'
+                              : 'bg-amber-50 border-amber-300 text-transparent'
+                          }`}
+                        >
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                        </div>
+                        <span className="truncate">{month}</span>
+                      </div>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-black tabular-nums shrink-0 ${
+                          active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        {count} Qs
+                      </span>
                     </button>
                   );
                 })}

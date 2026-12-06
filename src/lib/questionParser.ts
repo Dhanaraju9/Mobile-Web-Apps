@@ -369,6 +369,66 @@ export function normalizeSingleQuestion(
     ''
   ).trim());
 
+  // Preserve and/or extract bilingual translations (nested translations map OR suffixed keys like questionText_te, optionA_te, options_te, explanation_te)
+  const supportedLangCodes = ['en', 'te', 'hi', 'kn', 'ta', 'ml', 'mr', 'gu', 'or', 'bn', 'pa', 'as', 'mni', 'kok', 'ur'];
+  const translations: Record<string, { questionText: string; options: { A: string; B: string; C: string; D: string }; explanation: string }> = {};
+
+  if (q.translations && typeof q.translations === 'object') {
+    for (const [langCode, trVal] of Object.entries(q.translations as Record<string, any>)) {
+      if (!trVal || typeof trVal !== 'object') continue;
+      const trQText = replaceTimesWithSymbol(String(trVal.questionText ?? trVal.question ?? trVal.text ?? '').trim());
+      if (!trQText) continue;
+      const trOpts = extractOptions(trVal);
+      const trExp = replaceTimesWithSymbol(String(trVal.explanation ?? trVal.solution ?? '').trim());
+      translations[langCode.toLowerCase()] = {
+        questionText: trQText,
+        options: trOpts,
+        explanation: trExp,
+      };
+    }
+  }
+
+  for (const code of supportedLangCodes) {
+    const cap = code.charAt(0).toUpperCase() + code.slice(1);
+    const suffQ =
+      q[`questionText_${code}`] ??
+      q[`question_${code}`] ??
+      q[`questionText${cap}`] ??
+      q[`question${cap}`] ??
+      q[`q_${code}`];
+    if (suffQ && String(suffQ).trim()) {
+      const suffOptsRaw = q[`options_${code}`] ?? q[`options${cap}`];
+      let trOpts: { A: string; B: string; C: string; D: string };
+      if (suffOptsRaw && typeof suffOptsRaw === 'object') {
+        trOpts = extractOptions({ options: suffOptsRaw });
+      } else {
+        trOpts = {
+          A: replaceTimesWithSymbol(String(q[`optionA_${code}`] ?? q[`option_a_${code}`] ?? q[`optionA${cap}`] ?? q[`A_${code}`] ?? optionsObj.A ?? '').trim()),
+          B: replaceTimesWithSymbol(String(q[`optionB_${code}`] ?? q[`option_b_${code}`] ?? q[`optionB${cap}`] ?? q[`B_${code}`] ?? optionsObj.B ?? '').trim()),
+          C: replaceTimesWithSymbol(String(q[`optionC_${code}`] ?? q[`option_c_${code}`] ?? q[`optionC${cap}`] ?? q[`C_${code}`] ?? optionsObj.C ?? '').trim()),
+          D: replaceTimesWithSymbol(String(q[`optionD_${code}`] ?? q[`option_d_${code}`] ?? q[`optionD${cap}`] ?? q[`D_${code}`] ?? optionsObj.D ?? '').trim()),
+        };
+      }
+      const trExp = replaceTimesWithSymbol(
+        String(q[`explanation_${code}`] ?? q[`explanation${cap}`] ?? q[`solution_${code}`] ?? '').trim()
+      );
+      translations[code] = {
+        questionText: replaceTimesWithSymbol(String(suffQ).trim()),
+        options: trOpts,
+        explanation: trExp,
+      };
+    }
+  }
+
+  const baseLanguage = String(q.language || 'en').toLowerCase().trim() || 'en';
+  if (qText && !translations[baseLanguage]) {
+    translations[baseLanguage] = {
+      questionText: qText,
+      options: { ...optionsObj },
+      explanation,
+    };
+  }
+
   return {
     id: String(q.id || `q-norm-${Date.now()}-${fallbackIndex}-${Math.random().toString(36).substring(2, 6)}`),
     appId: String(q.appId || ''),
@@ -382,6 +442,8 @@ export function normalizeSingleQuestion(
     options: optionsObj,
     correctOption: correctOption,
     explanation: explanation,
+    language: baseLanguage,
+    translations: Object.keys(translations).length > 0 ? translations : undefined,
     importBatchId: q.importBatchId ? String(q.importBatchId) : undefined,
     importFileName: q.importFileName || q.sourceFileName ? String(q.importFileName || q.sourceFileName) : undefined
   };

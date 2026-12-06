@@ -71,6 +71,7 @@ import {
 } from '../utils/practiceMotion';
 import { perfMonitor } from '../utils/performanceMonitor';
 import PracticeMotionModal from './PracticeMotionModal';
+import { getExamLanguageInfo, getLocalizedMcq, getSupportedLanguagesForApp } from '../lib/examLanguages';
 
 interface PracticeArenaProps {
   activeApp: AppConfig;
@@ -88,6 +89,7 @@ interface PracticeArenaProps {
   onSelectSet?: (subjectId: string, unitId: string, topicId: string, setId: number, setName: string, questionList?: Question[]) => void;
   onOpenSettings?: () => void;
   selectedLanguage: string;
+  onLanguageChange?: (lang: string) => void;
   shuffleOptions?: boolean;
   countdownMinutes?: number;
   onQuestionAnswered?: (questionId: string, selectedOption: 'A' | 'B' | 'C' | 'D', isCorrect: boolean) => void;
@@ -428,10 +430,36 @@ function shuffleQuestionOptions(q: Question): Question {
     }
   });
 
+  // Apply the exact same option-key permutation to every language translation so options, answers & explanations stay 100% synchronized
+  let syncedTranslations = q.translations;
+  if (q.translations && typeof q.translations === 'object') {
+    const remappedTranslations: NonNullable<Question['translations']> = {};
+    for (const [langCode, tr] of Object.entries(q.translations)) {
+      if (!tr) continue;
+      const trOpts = tr.options || { A: '', B: '', C: '', D: '' };
+      const remappedTrOpts: { A: string; B: string; C: string; D: string } = {
+        A: '',
+        B: '',
+        C: '',
+        D: '',
+      };
+      availableKeys.forEach((key, index) => {
+        const origKey = optionEntries[index].originalKey;
+        remappedTrOpts[key] = trOpts[origKey] || newOptions[key] || '';
+      });
+      remappedTranslations[langCode] = {
+        ...tr,
+        options: remappedTrOpts,
+      };
+    }
+    syncedTranslations = remappedTranslations;
+  }
+
   return {
     ...q,
     options: newOptions,
-    correctOption: newCorrectOption
+    correctOption: newCorrectOption,
+    translations: syncedTranslations,
   };
 }
 
@@ -451,6 +479,7 @@ export default function PracticeArena({
   onSelectSet,
   onOpenSettings,
   selectedLanguage,
+  onLanguageChange,
   shuffleOptions = true,
   countdownMinutes,
   onQuestionAnswered,
@@ -459,6 +488,35 @@ export default function PracticeArena({
   const { scaledTextStyle } = useMcqFontSize();
   // MCQ Appearance customization hook
   const { settings: appearance } = useMcqAppearance();
+
+  // Exam's supported languages (e.g. AP -> EN + Telugu, Central -> EN + Hindi, Other States -> EN + Mother Tongue)
+  const supportedLanguages = useMemo(() => getSupportedLanguagesForApp(activeApp), [activeApp]);
+  const [practiceLanguage, setPracticeLanguage] = useState<string>(() => {
+    const supportedCodes = getSupportedLanguagesForApp(activeApp).map((l) => l.code);
+    if (selectedLanguage && supportedCodes.includes(selectedLanguage.toLowerCase())) {
+      return selectedLanguage.toLowerCase();
+    }
+    return supportedCodes[0] || 'en';
+  });
+
+  useEffect(() => {
+    const supportedCodes = supportedLanguages.map((l) => l.code);
+    const normalized = (selectedLanguage || 'en').toLowerCase();
+    if (supportedCodes.includes(normalized)) {
+      setPracticeLanguage(normalized);
+    } else if (!supportedCodes.includes(practiceLanguage)) {
+      setPracticeLanguage(supportedCodes[0] || 'en');
+    }
+  }, [selectedLanguage, supportedLanguages]);
+
+  const handleSwitchPracticeLanguage = useCallback(
+    (langCode: string) => {
+      const clean = langCode.toLowerCase();
+      setPracticeLanguage(clean);
+      onLanguageChange?.(clean);
+    },
+    [onLanguageChange]
+  );
 
   // Session random seed to regenerate shuffled options on new sessions/retries
   const [sessionSeed, setSessionSeed] = useState<number>(() => Date.now());
@@ -472,14 +530,10 @@ export default function PracticeArena({
   const isSetMode = practiceMode ? practiceMode === 'sets' : (!!setId || !!setName);
   const activeTitle = setName || subtopic || (setId ? `Set ${setId}` : 'MCQs');
 
-  // Strict filtering: match appId, subjectId and language preference
+  // Match consolidated appId across all supported languages so switching language mid-practice never resets questions
   const appQuestions = useMemo(() => {
-    return (questions || []).filter(q => 
-      q && 
-      q.appId === activeApp?.id && 
-      (q.language === selectedLanguage || (!q.language && selectedLanguage === 'en'))
-    );
-  }, [questions, activeApp?.id, selectedLanguage]);
+    return (questions || []).filter((q) => q && q.appId === activeApp?.id);
+  }, [questions, activeApp?.id]);
 
   const subjectFiltered = useMemo(() => {
     return subjectId 
@@ -810,6 +864,10 @@ export default function PracticeArena({
   const totalQuestionsCount = activeQuestions.length;
   const safeIdx = Math.max(0, Math.min(currentIdx, Math.max(0, totalQuestionsCount - 1)));
   const currentQ = activeQuestions[safeIdx] || activeQuestions[0];
+  const localizedCurrentQ = useMemo(
+    () => getLocalizedMcq(currentQ, practiceLanguage),
+    [currentQ, practiceLanguage]
+  );
 
   // Ensure each question displays only its unique answer options without duplicates
   const uniqueOptionKeys = useMemo<('A' | 'B' | 'C' | 'D')[]>(() => {
@@ -819,7 +877,7 @@ export default function PracticeArena({
     const keys: ('A' | 'B' | 'C' | 'D')[] = [];
 
     validKeys.forEach(k => {
-      const val = currentQ.options[k];
+      const val = localizedCurrentQ.options[k] || currentQ.options[k];
       if (val !== undefined && val !== null && String(val).trim() !== '') {
         const norm = String(val).trim().toLowerCase().replace(/\s+/g, ' ');
         if (!seen.has(norm)) {
@@ -830,14 +888,14 @@ export default function PracticeArena({
     });
 
     return keys;
-  }, [currentQ]);
+  }, [currentQ, localizedCurrentQ]);
 
   const handleSaveFlag = () => {
     if (!currentQ || !currentQ.id) return;
     const updated = {
       ...flaggedQuestions,
       [currentQ.id]: {
-        questionText: currentQ.questionText,
+        questionText: localizedCurrentQ.questionText || currentQ.questionText,
         subtopic: currentQ.subtopic || activeTitle,
         reason: flagReason,
         note: flagNote,
@@ -988,7 +1046,7 @@ export default function PracticeArena({
 
       savePracticeResultToFirestore({
         userId: userUid,
-        appId: activeApp?.id || 'andhra-pradesh-appsc-group-2-en',
+        appId: activeApp?.id || 'andhra-pradesh-appsc-group-2',
         subjectId,
         unitId,
         topicId,
@@ -1243,8 +1301,17 @@ export default function PracticeArena({
     }
   }
 
-  // If test is submitted, render Premium Result Screen
+  // If test is submitted, render Premium Result Screen localized to current practiceLanguage
   if (isTestSubmitted) {
+    const localizedQuestionsForResults: Question[] = activeQuestions.map((q) => {
+      const loc = getLocalizedMcq(q, practiceLanguage);
+      return {
+        ...q,
+        questionText: loc.questionText,
+        options: loc.options,
+        explanation: loc.explanation,
+      };
+    });
     return (
       <PremiumResultScreen
         activeApp={activeApp}
@@ -1252,7 +1319,7 @@ export default function PracticeArena({
         unitName={unitObj?.name}
         topicName={topicName}
         subtopicName={activeTitle}
-        questions={activeQuestions}
+        questions={localizedQuestionsForResults}
         selectedAnswers={selectedAnswers}
         timeSpentSeconds={totalTimeSpentSeconds || 120}
         onPracticeAgain={() => {
@@ -1359,11 +1426,13 @@ export default function PracticeArena({
       data-practice-appearance-zone="true"
       className={`relative space-y-4 lg:space-y-5 pb-28 w-full ${activeContainerClass} mx-auto px-2 sm:px-4 py-2 sm:py-3 rounded-2xl transition-all overflow-x-clip`}
       style={{
-        background: appearanceRt.screenBgResolved,
+        backgroundColor: appearanceRt.screenBgResolved.includes('gradient') ? appearance.screenBg : appearanceRt.screenBgResolved,
         backgroundImage: appearanceRt.patternBgImage
           ? `${appearanceRt.patternBgImage}${appearanceRt.screenBgResolved.includes('gradient') ? `, ${appearanceRt.screenBgResolved}` : ''}`
-          : undefined,
-        backgroundSize: appearanceRt.patternBgSize,
+          : appearanceRt.screenBgResolved.includes('gradient')
+          ? appearanceRt.screenBgResolved
+          : 'none',
+        backgroundSize: appearanceRt.patternBgSize || 'auto',
         fontFamily: appearanceRt.fontFamilyCSS,
         transitionDuration: appearanceRt.transitionDuration,
       }}
@@ -1450,8 +1519,44 @@ export default function PracticeArena({
           )}
         </div>
 
-        {/* Right: Optional Timer, Palette, Display Settings & Submit */}
+        {/* Right: Instant Language Switcher, Optional Timer, Palette, Display Settings & Submit */}
         <div className="flex items-center gap-1 shrink-0">
+          {supportedLanguages.length > 1 && (
+            <div
+              className="flex items-center p-0.5 rounded-lg border shrink-0 shadow-2xs"
+              style={{
+                background: 'var(--bg-secondary)',
+                borderColor: colorWithAlpha(appearance.borderColor, 0.75),
+              }}
+              role="group"
+              aria-label="Switch question language"
+            >
+              <Languages className="h-3 w-3 ml-1 mr-0.5 hidden sm:block shrink-0 opacity-75" style={{ color: appearance.accentColor }} />
+              {supportedLanguages.map((lang) => {
+                const isActive = practiceLanguage === lang.code;
+                return (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    onClick={() => handleSwitchPracticeLanguage(lang.code)}
+                    className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-black transition-all cursor-pointer leading-tight ${
+                      isActive ? 'text-white shadow-2xs' : 'hover:opacity-90'
+                    }`}
+                    style={
+                      isActive
+                        ? { background: appearance.accentColor, color: '#ffffff' }
+                        : { color: 'var(--text-primary)' }
+                    }
+                    title={`Switch to ${lang.name} (${lang.nativeName})`}
+                  >
+                    <span className="sm:hidden">{lang.code === 'en' ? 'EN' : lang.shortLabel}</span>
+                    <span className="hidden sm:inline">{lang.code === 'en' ? 'EN' : lang.nativeName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {appearance.timerPlacement === 'right' && (
             <PracticeTimerDisplay
               isSubmitted={isTestSubmitted}
@@ -1556,7 +1661,8 @@ export default function PracticeArena({
       {/* 4. MAIN QUESTION & EXPLANATION CARD (Adjustable Desktop Side-by-Side for Lengthy Explanations) */}
       {/* ======================================================== */}
       {(() => {
-        const questionText = currentQ.questionText || '';
+        const questionText = localizedCurrentQ.questionText || '';
+        const localizedExplanation = localizedCurrentQ.explanation || '';
         const hasAnswered = !!selectedAnswers[currentQ.id];
         const correctOpt = String(currentQ.correctOption || '').toUpperCase().trim();
         const isCurrentAnswerCorrect = hasAnswered && selectedAnswers[currentQ.id] === correctOpt;
@@ -1642,6 +1748,12 @@ export default function PracticeArena({
                 >
                   <MathText text={questionText} />
                 </h3>
+
+                {localizedCurrentQ.isFallback && (
+                  <p className="text-[10px] font-bold opacity-75 pt-0.5">
+                    Showing {getExamLanguageInfo(localizedCurrentQ.resolvedLanguage).name} · {getExamLanguageInfo(practiceLanguage).nativeName} translation pending
+                  </p>
+                )}
               </div>
             </div>
           );
@@ -1651,7 +1763,7 @@ export default function PracticeArena({
         const renderOptionsButtons = () => (
           <div className="space-y-1.5 sm:space-y-2">
             {uniqueOptionKeys.map((optKey) => {
-              const optText = currentQ?.options ? currentQ.options[optKey] : null;
+              const optText = localizedCurrentQ.options[optKey] || (currentQ?.options ? currentQ.options[optKey] : null);
               if (!optText) return null;
               const isSelected = selectedAnswers[currentQ.id] === optKey;
               const isCorrect = optKey === correctOpt;
@@ -1875,7 +1987,7 @@ export default function PracticeArena({
 
         // Reusable Premium Explanation Box (Separate Box Type)
         const renderExplanationBox = (isSplit = false) => {
-          if (!hasAnswered || !currentQ.explanation) return null;
+          if (!hasAnswered || !localizedExplanation) return null;
           return (
             <motion.div
               initial={appearance.reducedMotion ? false : { opacity: 0, y: 8 }}
@@ -1961,7 +2073,7 @@ export default function PracticeArena({
                   }} 
                   className="font-normal pt-1 border-t mt-2 space-y-2"
                 >
-                  <MathText text={currentQ.explanation || ''} />
+                  <MathText text={localizedExplanation} />
                 </div>
               )}
             </motion.div>
@@ -1974,7 +2086,7 @@ export default function PracticeArena({
           motionConfig.reducedMotion || appearance.reducedMotion
         );
 
-        const useDesktopSplit = appearance.explanationPlacement === 'split-desktop' && hasAnswered && !!currentQ.explanation;
+        const useDesktopSplit = appearance.explanationPlacement === 'split-desktop' && hasAnswered && !!localizedExplanation;
 
         return (
           <AnimatePresence mode="wait">
@@ -2006,7 +2118,7 @@ export default function PracticeArena({
                 </div>
 
                 {/* Explanation Box - either below or desktop side-by-side split */}
-                {hasAnswered && currentQ.explanation && (
+                {hasAnswered && localizedExplanation && (
                   <div className={useDesktopSplit ? 'lg:col-span-5' : 'w-full'}>
                     {renderExplanationBox(useDesktopSplit)}
                   </div>
@@ -2078,7 +2190,8 @@ export default function PracticeArena({
       {/* FOCUS READING MODE IMMERSIVE OVERLAY (Side-by-Side Explanation & Eye-Safe Warm Background) */}
       {/* ======================================================== */}
       {isFocusReadingMode && (() => {
-        const questionText = currentQ.questionText || '';
+        const questionText = localizedCurrentQ.questionText || '';
+        const localizedExplanation = localizedCurrentQ.explanation || '';
         const hasAnswered = !!selectedAnswers[currentQ.id];
         const correctOpt = String(currentQ.correctOption || '').toUpperCase().trim();
         const isCurrentAnswerCorrect = hasAnswered && selectedAnswers[currentQ.id] === correctOpt;
@@ -2161,7 +2274,7 @@ export default function PracticeArena({
         };
 
         const activeTheme = focusThemeStyles[focusBgTheme] || focusThemeStyles['warm-espresso'];
-        const isSplitView = hasAnswered && !!currentQ.explanation;
+        const isSplitView = hasAnswered && !!localizedExplanation;
         const activeContainerWidth = isSplitView ? 'max-w-5xl xl:max-w-7xl 2xl:max-w-[1720px]' : 'max-w-3xl lg:max-w-4xl';
 
         // Focus Mode Question Box
@@ -2205,7 +2318,7 @@ export default function PracticeArena({
 
             <div className="space-y-3">
               {uniqueOptionKeys.map((optKey) => {
-                const optText = currentQ?.options ? currentQ.options[optKey] : null;
+                const optText = localizedCurrentQ.options[optKey] || (currentQ?.options ? currentQ.options[optKey] : null);
                 if (!optText) return null;
                 const isSelected = selectedAnswers[currentQ.id] === optKey;
                 const isCorrect = optKey === correctOpt;
@@ -2286,7 +2399,7 @@ export default function PracticeArena({
 
         // Focus Mode Explanation Box
         const renderFocusExplanationBox = (isSplit = false) => {
-          if (!hasAnswered || !currentQ.explanation) return null;
+          if (!hasAnswered || !localizedExplanation) return null;
           return (
             <motion.div
               initial={{ opacity: 0, y: 8 }}
@@ -2329,7 +2442,7 @@ export default function PracticeArena({
 
               {!isExplanationCollapsed && (
                 <div style={scaledTextStyle} className="text-sm sm:text-base text-slate-900 leading-relaxed font-normal pt-1 space-y-2">
-                  <MathText text={currentQ.explanation || ''} />
+                  <MathText text={localizedExplanation} />
                 </div>
               )}
             </motion.div>
@@ -2371,8 +2484,30 @@ export default function PracticeArena({
                 </span>
               </div>
 
-              {/* Right: Background Tone Switcher + Quick Actions (Audio, Scratchpad, Settings, Palette, Submit) */}
+              {/* Right: Instant Language Switcher + Background Tone Switcher + Quick Actions */}
               <div className="flex items-center gap-1 sm:gap-1.5">
+                {supportedLanguages.length > 1 && (
+                  <div className="flex items-center p-0.5 bg-black/40 rounded-xl border border-white/15 shrink-0">
+                    {supportedLanguages.map((lang) => {
+                      const isActive = practiceLanguage === lang.code;
+                      return (
+                        <button
+                          key={lang.code}
+                          type="button"
+                          onClick={() => handleSwitchPracticeLanguage(lang.code)}
+                          className={`px-2 py-1 rounded-lg text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-amber-500 text-slate-950 shadow-xs'
+                              : 'text-white/75 hover:text-white hover:bg-white/10'
+                          }`}
+                        >
+                          {lang.code === 'en' ? 'EN' : lang.nativeName}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {/* Background Theme Selector Swatches */}
                 <div className="hidden sm:flex items-center gap-1 p-1 bg-black/40 rounded-xl border border-white/10 mr-1" title="Change Focus Mode Background Colour">
                   {(['warm-espresso', 'soft-sepia', 'midnight-indigo', 'pure-dark'] as FocusBgTheme[]).map((themeKey) => {

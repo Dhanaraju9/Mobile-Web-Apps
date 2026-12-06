@@ -3,7 +3,7 @@ import { MockTest, Question, MockTestAttempt, AppConfig } from '../types';
 import { 
   X, Clock, Award, CheckCircle, AlertCircle, HelpCircle, 
   ChevronLeft, ChevronRight, Check, RotateCcw, Eye, EyeOff, 
-  BarChart3, ShieldCheck, Play, ArrowLeft, Bookmark, BookmarkCheck, Zap
+  BarChart3, ShieldCheck, Play, ArrowLeft, Bookmark, BookmarkCheck, Zap, Languages
 } from 'lucide-react';
 import { isBookmarked, toggleBookmarkMCQ, fetchBookmarks } from '../services/bookmarkService';
 import { BookmarkItem } from '../types';
@@ -14,6 +14,7 @@ import { recordLeaderboardActivity } from '../services/leaderboardService';
 import { useMcqFontSize } from '../lib/mcqFontStore';
 import { McqFontControls } from './McqFontControls';
 import { useMcqAppearance } from '../lib/mcqAppearanceStore';
+import { getExamLanguageInfo, getLocalizedMcq, getSupportedLanguagesForApp } from '../lib/examLanguages';
 
 interface MockTestRunnerModalProps {
   isOpen?: boolean;
@@ -27,6 +28,8 @@ interface MockTestRunnerModalProps {
   existingAttempt?: MockTestAttempt | null;
   onAttemptCompleted?: (attempt: MockTestAttempt) => void;
   onFinish?: (attempt: MockTestAttempt) => void;
+  selectedLanguage?: string;
+  onLanguageChange?: (lang: string) => void;
 }
 
 export default function MockTestRunnerModal({
@@ -40,11 +43,30 @@ export default function MockTestRunnerModal({
   userId = 'user-guest',
   existingAttempt,
   onAttemptCompleted,
-  onFinish
+  onFinish,
+  selectedLanguage = 'en',
+  onLanguageChange,
 }: MockTestRunnerModalProps) {
   const { scaledTextStyle } = useMcqFontSize();
   const mockTest = propMockTest || propTest!;
   const handleFinish = onFinish || onAttemptCompleted;
+  const supportedLanguages = React.useMemo(() => getSupportedLanguagesForApp(activeApp), [activeApp]);
+  const [activeLang, setActiveLang] = useState<string>(() => {
+    const codes = getSupportedLanguagesForApp(activeApp).map((l) => l.code);
+    return selectedLanguage && codes.includes(selectedLanguage.toLowerCase()) ? selectedLanguage.toLowerCase() : codes[0] || 'en';
+  });
+
+  useEffect(() => {
+    const codes = supportedLanguages.map((l) => l.code);
+    const norm = (selectedLanguage || 'en').toLowerCase();
+    if (codes.includes(norm)) setActiveLang(norm);
+  }, [selectedLanguage, supportedLanguages]);
+
+  const handleSwitchLanguage = (code: string) => {
+    const clean = code.toLowerCase();
+    setActiveLang(clean);
+    onLanguageChange?.(clean);
+  };
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [answers, setAnswers] = useState<Record<string, 'A' | 'B' | 'C' | 'D'>>({});
   const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
@@ -83,6 +105,7 @@ export default function MockTestRunnerModal({
 
   const questions: Question[] = mockTest?.questions || [];
   const currentQ = questions[currentIdx];
+  const localizedCurrentQ = React.useMemo(() => getLocalizedMcq(currentQ, activeLang), [currentQ, activeLang]);
 
   // Derive custom examination sections when questions carry section tags
   const sectionGroups = React.useMemo(() => {
@@ -300,26 +323,52 @@ export default function MockTestRunnerModal({
           </div>
         </div>
 
-        {/* Live Timer Badge */}
-        {testState === 'running' && (
-          <div className={`px-2.5 py-1 rounded-xl font-black text-[11px] sm:text-xs flex items-center gap-1 border shadow-xs shrink-0 ${
-            timeLeftSecs < 300 
-              ? 'bg-[#FFE0EA] text-rose-800 border-pink-400 animate-pulse' 
-              : 'bg-white text-[#1E1B4B] border-amber-300'
-          }`}>
-            <Clock className="w-3.5 h-3.5 stroke-[2.5] text-amber-600" />
-            <span className="tabular-nums">{formatTimer(timeLeftSecs)}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {supportedLanguages.length > 1 && (
+            <div className="flex items-center p-0.5 rounded-lg bg-white border border-amber-300 shadow-2xs shrink-0">
+              <Languages className="w-3 h-3 ml-1 mr-0.5 text-indigo-600 hidden sm:block shrink-0" />
+              {supportedLanguages.map((lang) => {
+                const isActive = activeLang === lang.code;
+                return (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    onClick={() => handleSwitchLanguage(lang.code)}
+                    className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-[#1E1B4B] hover:bg-[#FFF8E7]'
+                    }`}
+                  >
+                    <span className="sm:hidden">{lang.code === 'en' ? 'EN' : lang.shortLabel}</span>
+                    <span className="hidden sm:inline">{lang.code === 'en' ? 'EN' : lang.nativeName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-        {testState === 'running' && (
-          <button
-            onClick={() => setTestState('confirm_submit')}
-            className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 text-white font-black text-[11px] sm:text-xs shadow-sm transition-all cursor-pointer shrink-0"
-          >
-            Submit
-          </button>
-        )}
+          {/* Live Timer Badge */}
+          {testState === 'running' && (
+            <div className={`px-2.5 py-1 rounded-xl font-black text-[11px] sm:text-xs flex items-center gap-1 border shadow-xs shrink-0 ${
+              timeLeftSecs < 300 
+                ? 'bg-[#FFE0EA] text-rose-800 border-pink-400 animate-pulse' 
+                : 'bg-white text-[#1E1B4B] border-amber-300'
+            }`}>
+              <Clock className="w-3.5 h-3.5 stroke-[2.5] text-amber-600" />
+              <span className="tabular-nums">{formatTimer(timeLeftSecs)}</span>
+            </div>
+          )}
+
+          {testState === 'running' && (
+            <button
+              onClick={() => setTestState('confirm_submit')}
+              className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 text-white font-black text-[11px] sm:text-xs shadow-sm transition-all cursor-pointer shrink-0"
+            >
+              Submit
+            </button>
+          )}
+        </div>
       </div>
 
       {/* CUSTOM EXAMINATION SECTION SWITCHER BAR */}
@@ -404,14 +453,19 @@ export default function MockTestRunnerModal({
             {/* Question Text */}
             <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#FFF8E7] via-white to-[#DCEBFF]/40 border border-amber-300 shadow-sm space-y-2">
               <div className="text-sm sm:text-base lg:text-lg font-bold leading-relaxed text-[#1E1B4B] break-words" style={scaledTextStyle}>
-                <MathText text={currentQ.questionText} />
+                <MathText text={localizedCurrentQ.questionText} />
               </div>
+              {localizedCurrentQ.isFallback && (
+                <p className="text-[11px] font-semibold text-amber-700">
+                  Showing {getExamLanguageInfo(localizedCurrentQ.resolvedLanguage).name} · {getExamLanguageInfo(activeLang).nativeName} translation pending
+                </p>
+              )}
             </div>
 
             {/* Options List */}
             <div className="space-y-2">
               {(['A', 'B', 'C', 'D'] as const).map(optKey => {
-                const optText = currentQ.options[optKey];
+                const optText = localizedCurrentQ.options[optKey] || currentQ.options[optKey];
                 if (!optText) return null;
                 const isSelected = answers[currentQ.id] === optKey;
 
@@ -655,6 +709,7 @@ export default function MockTestRunnerModal({
                 const userAns = completedAttempt.answers[q.id];
                 const isCorrect = userAns === q.correctOption;
                 const isSkipped = !userAns;
+                const locQ = getLocalizedMcq(q, activeLang);
 
                 return (
                   <div 
@@ -675,13 +730,13 @@ export default function MockTestRunnerModal({
                     </div>
 
                     <div className="text-xs sm:text-sm font-bold text-[#1E1B4B] leading-relaxed">
-                      <MathText text={q.questionText} />
+                      <MathText text={locQ.questionText} />
                     </div>
 
                     {/* Options list in review */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] sm:text-xs">
                       {(['A', 'B', 'C', 'D'] as const).map(optKey => {
-                        const optText = q.options[optKey];
+                        const optText = locQ.options[optKey] || q.options[optKey];
                         if (!optText) return null;
                         const isUserChoice = userAns === optKey;
                         const isRightKey = q.correctOption === optKey;
@@ -702,10 +757,10 @@ export default function MockTestRunnerModal({
                     </div>
 
                     {/* Explanation */}
-                    {q.explanation && (
+                    {locQ.explanation && (
                       <div className="p-2.5 sm:p-3 rounded-xl bg-[#DCEBFF]/60 border border-sky-300 text-[11px] sm:text-xs text-[#1E1B4B] leading-relaxed space-y-0.5">
                         <span className="font-black uppercase tracking-wider text-[10px] text-indigo-800 block">Explanation:</span>
-                        <MathText text={q.explanation} />
+                        <MathText text={locQ.explanation} />
                       </div>
                     )}
                   </div>

@@ -6,6 +6,7 @@ import {
   CurrentAffairsMcqPack,
   CurrentAffairsMcqQuestion,
   CurrentAffairsMagazinePdf,
+  LocalizedMcqContent,
 } from '../types';
 import {
   Newspaper,
@@ -29,8 +30,17 @@ import {
   X,
   Save,
   Sparkles,
+  Languages,
 } from 'lucide-react';
 import InAppPdfViewer from './InAppPdfViewer';
+import {
+  EXAM_LANGUAGES_MAP,
+  formatSupportedLanguagesLabel,
+  getAvailableMcqLanguages,
+  getExamLanguageInfo,
+  getSupportedLanguagesForApp,
+  normalizeBilingualQuestion,
+} from '../lib/examLanguages';
 
 interface AdminCurrentAffairsStudioProps {
   state: AppState;
@@ -53,6 +63,8 @@ const CATEGORIES = [
   'Awards & Sports',
 ];
 
+const SUPPORTED_LANG_CODES = Object.keys(EXAM_LANGUAGES_MAP);
+
 const SAMPLE_CA_MCQS_JSON = JSON.stringify(
   [
     {
@@ -66,6 +78,38 @@ const SAMPLE_CA_MCQS_JSON = JSON.stringify(
       correctOption: 'B',
       explanation: 'SpaDeX (Space Docking Experiment) validated precision orbital rendezvous and docking capabilities essential for modular space stations and lunar sample return missions.',
       category: 'Science & Technology',
+      translations: {
+        en: {
+          questionText: "Which mission by ISRO recently demonstrated autonomous orbital docking technology for India's upcoming Bharatiya Antariksh Station?",
+          options: {
+            A: 'Gaganyaan-1',
+            B: 'SpaDeX (Space Docking Experiment)',
+            C: 'Aditya-L2',
+            D: 'Shukrayaan-1',
+          },
+          explanation: 'SpaDeX (Space Docking Experiment) validated precision orbital rendezvous and docking capabilities essential for modular space stations and lunar sample return missions.',
+        },
+        te: {
+          questionText: 'భారతదేశ రాబోయే భారతీయ అంతరిక్ష స్టేషన్ కోసం ఇస్రో ఇటీవల స్వయంప్రతిపత్త కక్ష్య డాకింగ్ సాంకేతికతను ఏ మిషన్ ద్వారా ప్రదర్శించింది?',
+          options: {
+            A: 'గగన్‌యాన్-1',
+            B: 'స్పేడెక్స్ (SpaDeX - స్పేస్ డాకింగ్ ఎక్స్‌పెరిమెంట్)',
+            C: 'ఆదిత్య-ఎల్2',
+            D: 'శుక్రయాన్-1',
+          },
+          explanation: 'స్పేడెక్స్ (SpaDeX) మాడ్యులర్ అంతరిక్ష కేంద్రాలు మరియు చంద్ర నమూనా మిషన్లకు అవసరమైన ఖచ్చితమైన కక్ష్య డాకింగ్ సామర్థ్యాన్ని నిరూపించింది.',
+        },
+        hi: {
+          questionText: 'भारत के आगामी भारतीय अंतरिक्ष स्टेशन के लिए इसरो (ISRO) के किस मिशन ने हाल ही में स्वायत्त कक्षीय डॉकिंग तकनीक का प्रदर्शन किया?',
+          options: {
+            A: 'गगनयान-1',
+            B: 'स्पैडेक्स (SpaDeX - स्पेस डॉकिंग एक्सपेरिमेंट)',
+            C: 'आदित्य-एल2',
+            D: 'शुक्रयान-1',
+          },
+          explanation: 'स्पैडेक्स (SpaDeX) ने मॉड्यूलर अंतरिक्ष स्टेशन और चंद्र नमूना वापसी मिशनों के लिए आवश्यक सटीक कक्षीय डॉकिंग क्षमता को प्रमाणित किया।',
+        },
+      },
     },
     {
       questionText: "Under the Viksit Bharat 2047 roadmap, what is the primary institutional body coordinating India's long-term vision across States and Union Ministries?",
@@ -78,6 +122,38 @@ const SAMPLE_CA_MCQS_JSON = JSON.stringify(
       correctOption: 'B',
       explanation: 'NITI Aayog serves as the apex public policy think tank coordinating the Viksit Bharat @2047 vision document in partnership with state governments.',
       category: 'National',
+      translations: {
+        en: {
+          questionText: "Under the Viksit Bharat 2047 roadmap, what is the primary institutional body coordinating India's long-term vision across States and Union Ministries?",
+          options: {
+            A: 'Finance Commission',
+            B: 'NITI Aayog',
+            C: 'Election Commission',
+            D: 'Inter-State Council',
+          },
+          explanation: 'NITI Aayog serves as the apex public policy think tank coordinating the Viksit Bharat @2047 vision document in partnership with state governments.',
+        },
+        te: {
+          questionText: 'వికసిత్ భారత్ 2047 రోడ్‌మ్యాప్ కింద, రాష్ట్రాలు మరియు కేంద్ర మంత్రిత్వ శాఖల మధ్య భారతదేశ దీర్ఘకాలిక దార్శనికతను సమన్వయం చేసే ప్రధాన సంస్థ ఏది?',
+          options: {
+            A: 'ఆర్థిక సంఘం',
+            B: 'నీతి ఆయోగ్ (NITI Aayog)',
+            C: 'ఎన్నికల సంఘం',
+            D: 'అంతర్రాష్ట్ర మండలి',
+          },
+          explanation: 'రాష్ట్ర ప్రభుత్వాల భాగస్వామ్యంతో వికసిత్ భారత్ @2047 విజన్ డాక్యుమెంట్‌ను సమన్వయం చేసే అత్యున్నత ప్రజా విధాన థింక్ ట్యాంక్ నీతి ఆయోగ్.',
+        },
+        hi: {
+          questionText: 'विकसित भारत 2047 रोडमैप के तहत राज्यों और केंद्रीय मंत्रालयों के बीच भारत के दीर्घकालिक दृष्टिकोण का समन्वय करने वाली प्रमुख संस्था कौन सी है?',
+          options: {
+            A: 'वित्त आयोग',
+            B: 'नीति आयोग (NITI Aayog)',
+            C: 'निर्वाचन आयोग',
+            D: 'अंतर-राज्य परिषद',
+          },
+          explanation: 'नीति आयोग राज्य सरकारों के साथ साझेदारी में विकसित भारत @2047 विज़न दस्तावेज़ का समन्वय करने वाला शीर्ष सार्वजनिक नीति थिंक टैंक है।',
+        },
+      },
     },
   ],
   null,
@@ -101,36 +177,98 @@ function parseFlexibleMcqJson(rawText: string): { questions: CurrentAffairsMcqQu
       return { questions: [], error: 'JSON must be a non-empty array of MCQ objects (or { "questions": [...] }).' };
     }
 
+    const extractOptions = (source: any, suffix = ''): { A: string; B: string; C: string; D: string } => {
+      const optsObj = suffix ? source?.[`options_${suffix}`] : source?.options;
+      if (optsObj && typeof optsObj === 'object' && !Array.isArray(optsObj)) {
+        return {
+          A: String(optsObj.A ?? optsObj.a ?? '').trim(),
+          B: String(optsObj.B ?? optsObj.b ?? '').trim(),
+          C: String(optsObj.C ?? optsObj.c ?? '').trim(),
+          D: String(optsObj.D ?? optsObj.d ?? '').trim(),
+        };
+      }
+      if (Array.isArray(optsObj) && optsObj.length >= 4) {
+        return {
+          A: String(optsObj[0] ?? '').trim(),
+          B: String(optsObj[1] ?? '').trim(),
+          C: String(optsObj[2] ?? '').trim(),
+          D: String(optsObj[3] ?? '').trim(),
+        };
+      }
+      if (suffix) {
+        return {
+          A: String(source?.[`optionA_${suffix}`] ?? source?.[`option_a_${suffix}`] ?? source?.[`a_${suffix}`] ?? '').trim(),
+          B: String(source?.[`optionB_${suffix}`] ?? source?.[`option_b_${suffix}`] ?? source?.[`b_${suffix}`] ?? '').trim(),
+          C: String(source?.[`optionC_${suffix}`] ?? source?.[`option_c_${suffix}`] ?? source?.[`c_${suffix}`] ?? '').trim(),
+          D: String(source?.[`optionD_${suffix}`] ?? source?.[`option_d_${suffix}`] ?? source?.[`d_${suffix}`] ?? '').trim(),
+        };
+      }
+      return {
+        A: String(source?.optionA ?? source?.a ?? source?.A ?? '').trim(),
+        B: String(source?.optionB ?? source?.b ?? source?.B ?? '').trim(),
+        C: String(source?.optionC ?? source?.c ?? source?.C ?? '').trim(),
+        D: String(source?.optionD ?? source?.d ?? source?.D ?? '').trim(),
+      };
+    };
+
     const normalized: CurrentAffairsMcqQuestion[] = [];
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
       if (!item || typeof item !== 'object') continue;
-      const qText = String(item.questionText || item.question || item.q || item.text || '').trim();
-      if (!qText) continue;
 
-      let optA = '';
-      let optB = '';
-      let optC = '';
-      let optD = '';
+      const translations: Record<string, LocalizedMcqContent> = {};
 
-      if (item.options && typeof item.options === 'object' && !Array.isArray(item.options)) {
-        optA = String(item.options.A ?? item.options.a ?? '').trim();
-        optB = String(item.options.B ?? item.options.b ?? '').trim();
-        optC = String(item.options.C ?? item.options.c ?? '').trim();
-        optD = String(item.options.D ?? item.options.d ?? '').trim();
-      } else if (Array.isArray(item.options) && item.options.length >= 4) {
-        optA = String(item.options[0] ?? '').trim();
-        optB = String(item.options[1] ?? '').trim();
-        optC = String(item.options[2] ?? '').trim();
-        optD = String(item.options[3] ?? '').trim();
-      } else {
-        optA = String(item.optionA ?? item.a ?? item.A ?? '').trim();
-        optB = String(item.optionB ?? item.b ?? item.B ?? '').trim();
-        optC = String(item.optionC ?? item.c ?? item.C ?? '').trim();
-        optD = String(item.optionD ?? item.d ?? item.D ?? '').trim();
+      // 1) Nested translations object
+      if (item.translations && typeof item.translations === 'object') {
+        for (const [langCode, tVal] of Object.entries<any>(item.translations)) {
+          if (!tVal || typeof tVal !== 'object') continue;
+          const tText = String(tVal.questionText || tVal.question || tVal.q || tVal.text || '').trim();
+          const tOpts = extractOptions(tVal);
+          if (tText && tOpts.A && tOpts.B && tOpts.C && tOpts.D) {
+            translations[langCode.toLowerCase()] = {
+              questionText: tText,
+              options: tOpts,
+              explanation: String(tVal.explanation || tVal.solution || tVal.note || '').trim(),
+            };
+          }
+        }
       }
 
-      if (!optA || !optB || !optC || !optD) continue;
+      // 2) Suffixed bilingual keys (e.g., questionText_te, optionA_te, options_hi, explanation_te)
+      for (const code of SUPPORTED_LANG_CODES) {
+        const sText = String(
+          item[`questionText_${code}`] ||
+            item[`question_${code}`] ||
+            item[`q_${code}`] ||
+            ''
+        ).trim();
+        const sOpts = extractOptions(item, code);
+        if (sText && sOpts.A && sOpts.B && sOpts.C && sOpts.D) {
+          translations[code] = {
+            questionText: sText,
+            options: sOpts,
+            explanation: String(
+              item[`explanation_${code}`] || item[`solution_${code}`] || item[`note_${code}`] || ''
+            ).trim(),
+          };
+        }
+      }
+
+      let qText = String(item.questionText || item.question || item.q || item.text || '').trim();
+      let baseOpts = extractOptions(item);
+      let baseExp = String(item.explanation || item.solution || item.note || '').trim();
+
+      // Fallback to first available translation if top-level fields omitted
+      if ((!qText || !baseOpts.A || !baseOpts.B || !baseOpts.C || !baseOpts.D) && Object.keys(translations).length > 0) {
+        const primary = translations.en || Object.values(translations)[0];
+        if (primary) {
+          qText = qText || primary.questionText;
+          baseOpts = baseOpts.A && baseOpts.B && baseOpts.C && baseOpts.D ? baseOpts : primary.options;
+          baseExp = baseExp || primary.explanation || '';
+        }
+      }
+
+      if (!qText || !baseOpts.A || !baseOpts.B || !baseOpts.C || !baseOpts.D) continue;
 
       const rawAns = String(item.correctOption ?? item.answer ?? item.correct ?? item.ans ?? 'A')
         .trim()
@@ -153,14 +291,18 @@ function parseFlexibleMcqJson(rawText: string): { questions: CurrentAffairsMcqQu
         }
       }
 
-      normalized.push({
+      const rawQ: CurrentAffairsMcqQuestion = {
         id: item.id ? String(item.id) : `camcq_${Date.now()}_${i}`,
         questionText: qText,
-        options: { A: optA, B: optB, C: optC, D: optD },
+        options: baseOpts,
         correctOption,
-        explanation: String(item.explanation || item.solution || item.note || '').trim(),
+        explanation: baseExp,
         category: String(item.category || item.topic || 'Current Affairs').trim(),
-      });
+        language: item.language ? String(item.language).toLowerCase() : 'en',
+        translations: Object.keys(translations).length > 0 ? translations : undefined,
+      };
+
+      normalized.push(normalizeBilingualQuestion(rawQ));
     }
 
     if (normalized.length === 0) {
@@ -223,14 +365,34 @@ export default function AdminCurrentAffairsStudio({
   const [factExamFocus, setFactExamFocus] = useState('High Yield • Prelims & Mains');
   const [factStatus, setFactStatus] = useState<'published' | 'draft'>('published');
 
-  // ==================== 3. MONTHLY JSON MCQs STATE ====================
+  // ==================== 3. MONTHLY BILINGUAL MCQs STATE ====================
   const [mcqTitle, setMcqTitle] = useState('');
   const [mcqMonth, setMcqMonth] = useState('November');
   const [mcqYear, setMcqYear] = useState('2026');
   const [mcqCategory, setMcqCategory] = useState('All Topics');
   const [mcqDescription, setMcqDescription] = useState('');
+  const [mcqEntryMode, setMcqEntryMode] = useState<'json' | 'manual'>('json');
   const [mcqJsonText, setMcqJsonText] = useState('');
-  const [mcqValidation, setMcqValidation] = useState<{ count: number; error?: string }>({ count: 0 });
+  const [mcqValidation, setMcqValidation] = useState<{ count: number; bilingualCount?: number; error?: string }>({ count: 0 });
+  const [stagedManualMcqs, setStagedManualMcqs] = useState<CurrentAffairsMcqQuestion[]>([]);
+  const [manualRegionalLang, setManualRegionalLang] = useState<string>('te');
+  const [manualQEn, setManualQEn] = useState('');
+  const [manualOptsEn, setManualOptsEn] = useState<{ A: string; B: string; C: string; D: string }>({ A: '', B: '', C: '', D: '' });
+  const [manualExpEn, setManualExpEn] = useState('');
+  const [manualQReg, setManualQReg] = useState('');
+  const [manualOptsReg, setManualOptsReg] = useState<{ A: string; B: string; C: string; D: string }>({ A: '', B: '', C: '', D: '' });
+  const [manualExpReg, setManualExpReg] = useState('');
+  const [manualCorrectOpt, setManualCorrectOpt] = useState<'A' | 'B' | 'C' | 'D'>('A');
+  const [manualCategory, setManualCategory] = useState('National');
+
+  const selectedTargetApp = (state.apps || []).find((a) => a.id === targetAppId) || null;
+  const effectiveRegionalLangCode =
+    selectedTargetApp?.regionalLanguage ||
+    (selectedTargetApp
+      ? getSupportedLanguagesForApp(selectedTargetApp).find((l) => l.code !== 'en')?.code
+      : null) ||
+    manualRegionalLang;
+  const effectiveRegionalLangInfo = getExamLanguageInfo(effectiveRegionalLangCode);
 
   // ==================== 4. MONTHLY MAGAZINE PDFs & POSTER STATE ====================
   const [editingPdfId, setEditingPdfId] = useState<string | null>(null);
@@ -431,15 +593,16 @@ export default function AdminCurrentAffairsStudio({
     }
   };
 
-  // ==================== MONTHLY JSON MCQs UPLOAD ====================
+  // ==================== MONTHLY BILINGUAL MCQs UPLOAD & BUILDER ====================
   const handleJsonChange = (val: string) => {
     setMcqJsonText(val);
     if (!val.trim()) {
-      setMcqValidation({ count: 0 });
+      setMcqValidation({ count: 0, bilingualCount: 0 });
       return;
     }
     const res = parseFlexibleMcqJson(val);
-    setMcqValidation({ count: res.questions.length, error: res.error });
+    const bilingualCount = res.questions.filter((q) => getAvailableMcqLanguages(q).length >= 2).length;
+    setMcqValidation({ count: res.questions.length, bilingualCount, error: res.error });
   };
 
   const handleJsonFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -457,13 +620,100 @@ export default function AdminCurrentAffairsStudio({
     e.target.value = '';
   };
 
-  const handlePublishMcqPack = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = parseFlexibleMcqJson(mcqJsonText);
-    if (res.error || res.questions.length === 0) {
-      showToast('error', res.error || 'Please upload or paste valid MCQ JSON.');
+  const handleAddManualBilingualMcq = () => {
+    const hasEn =
+      manualQEn.trim() &&
+      manualOptsEn.A.trim() &&
+      manualOptsEn.B.trim() &&
+      manualOptsEn.C.trim() &&
+      manualOptsEn.D.trim();
+    const hasReg =
+      manualQReg.trim() &&
+      manualOptsReg.A.trim() &&
+      manualOptsReg.B.trim() &&
+      manualOptsReg.C.trim() &&
+      manualOptsReg.D.trim();
+
+    if (!hasEn && !hasReg) {
+      showToast('error', `Fill English or ${effectiveRegionalLangInfo.name} question with all 4 options (A–D).`);
       return;
     }
+
+    const translations: Record<string, LocalizedMcqContent> = {};
+    if (hasEn) {
+      translations.en = {
+        questionText: manualQEn.trim(),
+        options: {
+          A: manualOptsEn.A.trim(),
+          B: manualOptsEn.B.trim(),
+          C: manualOptsEn.C.trim(),
+          D: manualOptsEn.D.trim(),
+        },
+        explanation: manualExpEn.trim(),
+      };
+    }
+    if (hasReg) {
+      translations[effectiveRegionalLangCode] = {
+        questionText: manualQReg.trim(),
+        options: {
+          A: manualOptsReg.A.trim(),
+          B: manualOptsReg.B.trim(),
+          C: manualOptsReg.C.trim(),
+          D: manualOptsReg.D.trim(),
+        },
+        explanation: manualExpReg.trim(),
+      };
+    }
+
+    const primary = translations.en || translations[effectiveRegionalLangCode];
+    const nextMcq = normalizeBilingualQuestion<CurrentAffairsMcqQuestion>({
+      id: `camcq_manual_${Date.now()}_${stagedManualMcqs.length}`,
+      questionText: primary.questionText,
+      options: primary.options,
+      correctOption: manualCorrectOpt,
+      explanation: primary.explanation || '',
+      category: manualCategory,
+      language: translations.en ? 'en' : effectiveRegionalLangCode,
+      translations,
+    });
+
+    setStagedManualMcqs((prev) => [...prev, nextMcq]);
+    setManualQEn('');
+    setManualOptsEn({ A: '', B: '', C: '', D: '' });
+    setManualExpEn('');
+    setManualQReg('');
+    setManualOptsReg({ A: '', B: '', C: '', D: '' });
+    setManualExpReg('');
+    setManualCorrectOpt('A');
+    showToast(
+      'success',
+      hasEn && hasReg
+        ? `Added bilingual CA MCQ (English + ${effectiveRegionalLangInfo.name})!`
+        : 'Added CA MCQ to pack queue!'
+    );
+  };
+
+  const handlePublishMcqPack = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const jsonRes = mcqJsonText.trim() ? parseFlexibleMcqJson(mcqJsonText) : { questions: [] };
+    if (mcqEntryMode === 'json' && jsonRes.error) {
+      showToast('error', jsonRes.error);
+      return;
+    }
+
+    const combinedQuestions = [
+      ...stagedManualMcqs,
+      ...(jsonRes.error ? [] : jsonRes.questions),
+    ];
+
+    if (combinedQuestions.length === 0) {
+      showToast('error', 'Add at least one bilingual CA MCQ (via JSON or Manual Builder) before publishing.');
+      return;
+    }
+
+    const langSet = new Set<string>();
+    combinedQuestions.forEach((q) => getAvailableMcqLanguages(q).forEach((l) => langSet.add(l)));
+    if (langSet.size === 0) langSet.add('en');
 
     setSaving(true);
     try {
@@ -476,19 +726,28 @@ export default function AdminCurrentAffairsStudio({
         month: monthLabel,
         year: mcqYear,
         category: mcqCategory,
-        description: mcqDescription.trim() || `${res.questions.length} exam-oriented MCQs for ${monthLabel}.`,
-        questions: res.questions,
+        description:
+          mcqDescription.trim() ||
+          `${combinedQuestions.length} bilingual exam-oriented MCQs for ${monthLabel}.`,
+        questions: combinedQuestions,
+        supportedLanguages: Array.from(langSet),
         publishedDate: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
         status: 'published',
         createdAt: nowIso,
       };
 
       await onSaveState({ ...state, caMcqPacks: [newPack, ...mcqPacks] });
-      showToast('success', `Published "${newPack.title}" (${res.questions.length} MCQs)!`);
+      showToast(
+        'success',
+        `Published "${newPack.title}" (${combinedQuestions.length} MCQs • ${Array.from(langSet)
+          .map((c) => getExamLanguageInfo(c).name)
+          .join(' + ')})!`
+      );
       setMcqTitle('');
       setMcqDescription('');
       setMcqJsonText('');
-      setMcqValidation({ count: 0 });
+      setStagedManualMcqs([]);
+      setMcqValidation({ count: 0, bilingualCount: 0 });
     } finally {
       setSaving(false);
     }
@@ -691,20 +950,35 @@ export default function AdminCurrentAffairsStudio({
           </div>
 
           {/* Target Exam Selector */}
-          <div className="flex items-center gap-2 shrink-0">
-            <label className="text-[11px] font-bold text-indigo-900/80">Target:</label>
-            <select
-              value={targetAppId}
-              onChange={(e) => setTargetAppId(e.target.value)}
-              className="px-3 py-2 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none focus:border-indigo-500 cursor-pointer max-w-[220px]"
-            >
-              <option value="all">All Exam Apps</option>
-              {(state.apps || []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              <label className="text-[11px] font-bold text-indigo-900/80">Target:</label>
+              <select
+                value={targetAppId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setTargetAppId(nextId);
+                  const appObj = (state.apps || []).find((a) => a.id === nextId);
+                  if (appObj?.regionalLanguage) {
+                    setManualRegionalLang(appObj.regionalLanguage);
+                  }
+                }}
+                className="px-3 py-2 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 outline-none focus:border-indigo-500 cursor-pointer max-w-[240px]"
+              >
+                <option value="all">All Consolidated Exam Apps ({(state.apps || []).length})</option>
+                {(state.apps || []).map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({formatSupportedLanguagesLabel(a)})
+                  </option>
+                ))}
+              </select>
+            </div>
+            {selectedTargetApp && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-100 text-indigo-900 border border-indigo-200 text-[10px] font-black">
+                <Languages className="w-3.5 h-3.5 text-indigo-600" />
+                {formatSupportedLanguagesLabel(selectedTargetApp)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -1096,7 +1370,7 @@ export default function AdminCurrentAffairsStudio({
           </form>
         )}
 
-        {/* ==================== SUB-TAB 3: MONTHLY JSON PRACTICE MCQs ==================== */}
+        {/* ==================== SUB-TAB 3: MONTHLY BILINGUAL PRACTICE MCQs ==================== */}
         {subTab === 'mcqs' && (
           <form onSubmit={handlePublishMcqPack} className="space-y-5 pt-2">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1106,7 +1380,7 @@ export default function AdminCurrentAffairsStudio({
                   type="text"
                   value={mcqTitle}
                   onChange={(e) => setMcqTitle(e.target.value)}
-                  placeholder={`e.g. ${mcqMonth} ${mcqYear} Current Affairs MCQs`}
+                  placeholder={`e.g. ${mcqMonth} ${mcqYear} Bilingual Current Affairs MCQs`}
                   className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
                 />
               </div>
@@ -1151,79 +1425,312 @@ export default function AdminCurrentAffairsStudio({
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#EEF2FF]/90 border border-indigo-200/90 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h4 className="text-xs font-black text-indigo-950">Upload Monthly Current Affairs JSON File</h4>
-                  <p className="text-[11px] text-indigo-900/75">
-                    Upload a .json file or paste JSON array directly below. Supports standard MCQ keys (questionText/question, options A-D, correctOption/answer, explanation).
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleJsonChange(SAMPLE_CA_MCQS_JSON)}
-                    className="px-3 py-1.5 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300 text-indigo-950 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                  >
-                    <FileJson className="w-3.5 h-3.5" /> Load Sample JSON
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const blob = new Blob([SAMPLE_CA_MCQS_JSON], { type: 'application/json' });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = 'sample_monthly_current_affairs_mcqs.json';
-                      a.click();
-                      URL.revokeObjectURL(url);
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300 text-indigo-950 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Sample File
-                  </button>
-                  <label className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-[11px] font-black flex items-center gap-1.5 cursor-pointer">
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Upload .JSON</span>
-                    <input
-                      type="file"
-                      accept=".json,application/json"
-                      className="hidden"
-                      onChange={handleJsonFileUpload}
-                    />
-                  </label>
-                </div>
+            {/* Mode Switcher: Bilingual JSON Upload vs Manual Bilingual Builder */}
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#ECEBFF]/80 border border-indigo-200/80 p-2 rounded-2xl">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMcqEntryMode('json')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                    mcqEntryMode === 'json'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-indigo-900 hover:bg-white/70'
+                  }`}
+                >
+                  <FileJson className="w-3.5 h-3.5" />
+                  Bilingual JSON Upload ({mcqValidation.count})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMcqEntryMode('manual')}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                    mcqEntryMode === 'manual'
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'text-indigo-900 hover:bg-white/70'
+                  }`}
+                >
+                  <Languages className="w-3.5 h-3.5" />
+                  Manual Bilingual Builder ({stagedManualMcqs.length})
+                </button>
               </div>
-
-              <textarea
-                rows={7}
-                value={mcqJsonText}
-                onChange={(e) => handleJsonChange(e.target.value)}
-                placeholder='[ { "questionText": "...", "options": { "A": "...", "B": "...", "C": "...", "D": "..." }, "correctOption": "A", "explanation": "..." } ]'
-                className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-mono text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
-              />
-
-              {mcqValidation.error ? (
-                <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{mcqValidation.error}</span>
-                </div>
-              ) : mcqValidation.count > 0 ? (
-                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Validated {mcqValidation.count} MCQs ready to publish under Practice MCQs!</span>
-                </div>
-              ) : null}
+              <div className="flex items-center gap-2 px-2">
+                <span className="text-[11px] font-bold text-indigo-900/75">
+                  Total Ready: <strong className="text-indigo-950">{stagedManualMcqs.length + mcqValidation.count} MCQs</strong>
+                </span>
+              </div>
             </div>
+
+            {mcqEntryMode === 'json' ? (
+              <div className="p-4 rounded-2xl bg-[#EEF2FF]/90 border border-indigo-200/90 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-black text-indigo-950">Upload Bilingual Current Affairs JSON File</h4>
+                    <p className="text-[11px] text-indigo-900/75">
+                      Supports nested <code className="px-1 bg-white/80 rounded">translations.en / te / hi / ...</code> OR suffixed keys (<code className="px-1 bg-white/80 rounded">questionText_te</code>, <code className="px-1 bg-white/80 rounded">optionA_te</code>, <code className="px-1 bg-white/80 rounded">explanation_te</code>).
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => handleJsonChange(SAMPLE_CA_MCQS_JSON)}
+                      className="px-3 py-1.5 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300 text-indigo-950 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <FileJson className="w-3.5 h-3.5" /> Load Bilingual Sample
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const blob = new Blob([SAMPLE_CA_MCQS_JSON], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'sample_bilingual_current_affairs_mcqs.json';
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-[#F4F6FF] hover:bg-[#E7ECFF] border border-indigo-300 text-indigo-950 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Sample File
+                    </button>
+                    <label className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-[11px] font-black flex items-center gap-1.5 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload .JSON</span>
+                      <input
+                        type="file"
+                        accept=".json,application/json"
+                        className="hidden"
+                        onChange={handleJsonFileUpload}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <textarea
+                  rows={7}
+                  value={mcqJsonText}
+                  onChange={(e) => handleJsonChange(e.target.value)}
+                  placeholder='[ { "questionText": "...", "options": { "A": "...", "B": "...", "C": "...", "D": "..." }, "correctOption": "A", "explanation": "...", "translations": { "te": { "questionText": "...", "options": { "A": "...", "B": "...", "C": "...", "D": "..." }, "explanation": "..." } } } ]'
+                  className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-mono text-indigo-950 placeholder:text-indigo-400 outline-none focus:border-indigo-500"
+                />
+
+                {mcqValidation.error ? (
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{mcqValidation.error}</span>
+                  </div>
+                ) : mcqValidation.count > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-700">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>
+                      Validated {mcqValidation.count} MCQs
+                      {typeof mcqValidation.bilingualCount === 'number' && mcqValidation.bilingualCount > 0
+                        ? ` (${mcqValidation.bilingualCount} with multi-language translations)`
+                        : ''}
+                      !
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-[#EEF2FF]/90 border border-indigo-200/90 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-xs font-black text-indigo-950">Add Bilingual Current Affairs MCQ</h4>
+                    <p className="text-[11px] text-indigo-900/75">
+                      Questions, options, correct key, and explanations stay 100% synchronized when students toggle language mid-practice.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-[11px] font-bold text-indigo-900">Regional Language:</label>
+                    <select
+                      value={effectiveRegionalLangCode}
+                      disabled={Boolean(selectedTargetApp)}
+                      onChange={(e) => setManualRegionalLang(e.target.value)}
+                      className="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-xl text-xs font-bold text-indigo-950 outline-none disabled:opacity-75"
+                    >
+                      {Object.values(EXAM_LANGUAGES_MAP)
+                        .filter((l) => l.code !== 'en')
+                        .map((lang) => (
+                          <option key={lang.code} value={lang.code}>
+                            {lang.name} ({lang.nativeName})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* English Column */}
+                  <div className="p-3.5 rounded-2xl bg-white/85 border border-indigo-200/80 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-indigo-700">
+                        English (EN)
+                      </span>
+                      <span className="text-[10px] font-bold text-indigo-500">Primary</span>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={manualQEn}
+                      onChange={(e) => setManualQEn(e.target.value)}
+                      placeholder="Enter Current Affairs question in English..."
+                      className="w-full p-2.5 bg-[#F4F6FF] border border-indigo-200 rounded-xl text-xs font-semibold text-indigo-950 outline-none focus:border-indigo-500"
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(['A', 'B', 'C', 'D'] as const).map((k) => (
+                        <input
+                          key={k}
+                          type="text"
+                          value={manualOptsEn[k]}
+                          onChange={(e) => setManualOptsEn((prev) => ({ ...prev, [k]: e.target.value }))}
+                          placeholder={`Option ${k} (English)`}
+                          className="w-full p-2 bg-[#F4F6FF] border border-indigo-200 rounded-lg text-xs font-semibold text-indigo-950 outline-none focus:border-indigo-500"
+                        />
+                      ))}
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={manualExpEn}
+                      onChange={(e) => setManualExpEn(e.target.value)}
+                      placeholder="Explanation in English (optional)..."
+                      className="w-full p-2 bg-[#F4F6FF] border border-indigo-200 rounded-xl text-xs text-indigo-950 outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  {/* Regional Column */}
+                  <div className="p-3.5 rounded-2xl bg-amber-50/75 border border-amber-200/90 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-amber-800">
+                        {effectiveRegionalLangInfo.name} ({effectiveRegionalLangInfo.nativeName})
+                      </span>
+                      <span className="text-[10px] font-bold text-amber-700">Regional Translation</span>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={manualQReg}
+                      onChange={(e) => setManualQReg(e.target.value)}
+                      placeholder={`Enter question in ${effectiveRegionalLangInfo.name} (${effectiveRegionalLangInfo.nativeName})...`}
+                      className="w-full p-2.5 bg-white border border-amber-200 rounded-xl text-xs font-semibold text-indigo-950 outline-none focus:border-amber-500"
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(['A', 'B', 'C', 'D'] as const).map((k) => (
+                        <input
+                          key={k}
+                          type="text"
+                          value={manualOptsReg[k]}
+                          onChange={(e) => setManualOptsReg((prev) => ({ ...prev, [k]: e.target.value }))}
+                          placeholder={`Option ${k} (${effectiveRegionalLangInfo.nativeName})`}
+                          className="w-full p-2 bg-white border border-amber-200 rounded-lg text-xs font-semibold text-indigo-950 outline-none focus:border-amber-500"
+                        />
+                      ))}
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={manualExpReg}
+                      onChange={(e) => setManualExpReg(e.target.value)}
+                      placeholder={`Explanation in ${effectiveRegionalLangInfo.name} (optional)...`}
+                      className="w-full p-2 bg-white border border-amber-200 rounded-xl text-xs text-indigo-950 outline-none focus:border-amber-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Synchronized Correct Key & Category + Add Button */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-black text-indigo-900">Correct Key:</span>
+                      {(['A', 'B', 'C', 'D'] as const).map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setManualCorrectOpt(k)}
+                          className={`w-8 h-8 rounded-lg text-xs font-black transition-all cursor-pointer ${
+                            manualCorrectOpt === k
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'bg-white border border-indigo-200 text-indigo-900 hover:bg-indigo-50'
+                          }`}
+                        >
+                          {k}
+                        </button>
+                      ))}
+                    </div>
+                    <select
+                      value={manualCategory}
+                      onChange={(e) => setManualCategory(e.target.value)}
+                      className="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-xl text-xs font-bold text-indigo-950 outline-none"
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleAddManualBilingualMcq}
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Plus className="w-4 h-4" /> Add Bilingual Question to Pack
+                  </button>
+                </div>
+
+                {/* Staged Questions Queue */}
+                {stagedManualMcqs.length > 0 && (
+                  <div className="space-y-2 pt-2 border-t border-indigo-200/80">
+                    <div className="text-[11px] font-black text-indigo-900 uppercase tracking-wider">
+                      Staged Questions ({stagedManualMcqs.length})
+                    </div>
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                      {stagedManualMcqs.map((q, idx) => {
+                        const langs = getAvailableMcqLanguages(q);
+                        return (
+                          <div
+                            key={q.id}
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-indigo-200/80"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                                <span className="text-[10px] font-black text-indigo-600">Q{idx + 1}</span>
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">
+                                  Ans: {q.correctOption}
+                                </span>
+                                {langs.map((lc) => (
+                                  <span
+                                    key={lc}
+                                    className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-black"
+                                  >
+                                    {getExamLanguageInfo(lc).shortLabel}
+                                  </span>
+                                ))}
+                              </div>
+                              <p className="text-xs font-semibold text-indigo-950 truncate">{q.questionText}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setStagedManualMcqs((prev) => prev.filter((item) => item.id !== q.id))}
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer shrink-0"
+                              title="Remove Question"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex justify-end">
               <button
                 type="submit"
-                disabled={saving || mcqValidation.count === 0}
+                disabled={saving || stagedManualMcqs.length + mcqValidation.count === 0}
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
                 <Plus className="w-4 h-4" />
-                <span>Publish Monthly MCQ Pack ({mcqValidation.count})</span>
+                <span>
+                  Publish Monthly Bilingual MCQ Pack ({stagedManualMcqs.length + mcqValidation.count})
+                </span>
               </button>
             </div>
           </form>
@@ -1556,39 +2063,54 @@ export default function AdminCurrentAffairsStudio({
         {/* Monthly MCQ Packs List */}
         {subTab === 'mcqs' && (
           <div className="grid grid-cols-1 gap-3">
-            {mcqPacks.map((pack) => (
-              <div
-                key={pack.id}
-                className="bg-[#F5F4FF]/95 border border-amber-200/85 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
-              >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded bg-[#ECEBFF] text-indigo-800 border border-indigo-200 text-[10px] font-black uppercase">
-                      {pack.month}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-black tabular-nums">
-                      {pack.questions.length} MCQs
-                    </span>
-                    {pack.category && (
-                      <span className="text-[11px] font-bold text-indigo-900/70">{pack.category}</span>
-                    )}
-                  </div>
-                  <h5 className="text-sm font-bold text-indigo-950 truncate">{pack.title}</h5>
-                  <p className="text-xs text-indigo-900/75 line-clamp-1">{pack.description}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteMcqPack(pack.id)}
-                  className="p-2 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl cursor-pointer shrink-0 self-end sm:self-center"
-                  title="Delete Pack"
+            {mcqPacks.map((pack) => {
+              const packLangSet = new Set<string>(pack.supportedLanguages || []);
+              (pack.questions || []).forEach((q) =>
+                getAvailableMcqLanguages(q).forEach((lc) => packLangSet.add(lc))
+              );
+              const packLangs = Array.from(packLangSet);
+              return (
+                <div
+                  key={pack.id}
+                  className="bg-[#F5F4FF]/95 border border-amber-200/85 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded bg-[#ECEBFF] text-indigo-800 border border-indigo-200 text-[10px] font-black uppercase">
+                        {pack.month}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-black tabular-nums">
+                        {pack.questions.length} MCQs
+                      </span>
+                      {packLangs.map((lc) => (
+                        <span
+                          key={lc}
+                          className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300/80 text-[10px] font-black"
+                        >
+                          {getExamLanguageInfo(lc).name}
+                        </span>
+                      ))}
+                      {pack.category && (
+                        <span className="text-[11px] font-bold text-indigo-900/70">{pack.category}</span>
+                      )}
+                    </div>
+                    <h5 className="text-sm font-bold text-indigo-950 truncate">{pack.title}</h5>
+                    <p className="text-xs text-indigo-900/75 line-clamp-1">{pack.description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteMcqPack(pack.id)}
+                    className="p-2 bg-rose-100 hover:bg-rose-200 text-rose-700 rounded-xl cursor-pointer shrink-0 self-end sm:self-center"
+                    title="Delete Pack"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })}
             {mcqPacks.length === 0 && (
               <div className="p-8 text-center text-xs text-indigo-900/70 bg-[#EEF2FF]/75 rounded-2xl border border-dashed border-indigo-300/80">
-                No Monthly JSON MCQ packs uploaded yet. Upload a .json file above.
+                No Monthly Bilingual MCQ packs uploaded yet. Upload a bilingual .json file or add questions using the Manual Bilingual Builder above.
               </div>
             )}
           </div>

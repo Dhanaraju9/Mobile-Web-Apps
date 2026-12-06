@@ -721,7 +721,7 @@ export default function PerformanceBoard({
         <>
           {/* TAB 1: EXECUTIVE OVERVIEW */}
           {activeTab === 'overview' && (
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-3 sm:space-y-4 screen-open-combo">
               {/* 5 Primary Colorful KPI Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-3">
                 {overviewKpis.map((kpi, idx) => {
@@ -1120,15 +1120,17 @@ export default function PerformanceBoard({
 
           {/* TAB 2: PERFORMANCE TRENDS & SPEED-ACCURACY ANALYSIS */}
           {activeTab === 'trends' && (
-            <PerformanceChartsPanel
-              trends={report.trends}
-              speedAccuracy={report.speedAccuracy}
-            />
+            <div className="screen-open-combo">
+              <PerformanceChartsPanel
+                trends={report.trends}
+                speedAccuracy={report.speedAccuracy}
+              />
+            </div>
           )}
 
           {/* TAB 3: SUBJECT MASTERY & SYLLABUS DRILL-DOWN */}
           {activeTab === 'mastery' && (
-            <section className="space-y-2.5 sm:space-y-3.5">
+            <section className="space-y-2.5 sm:space-y-3.5 screen-open-combo">
               <div className="bg-gradient-to-r from-[#E6FCF0] via-[#F0FEF7] to-[#E4F7F4] border border-emerald-300/85 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center shrink-0">
@@ -1377,7 +1379,7 @@ export default function PerformanceBoard({
 
           {/* TAB 4: WEAK AREAS INTELLIGENCE, REVISION RETENTION & RECOMMENDATIONS */}
           {activeTab === 'weak_areas' && (
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-3 sm:space-y-4 screen-open-combo">
               {/* Weak Areas Section */}
               <section className="bg-gradient-to-br from-[#FFECEF] via-[#FFF4F1] to-[#FFEDE0] border border-rose-300/85 rounded-xl sm:rounded-2xl p-2.5 sm:p-5 shadow-sm space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1621,13 +1623,15 @@ export default function PerformanceBoard({
 
           {/* TAB 5: STUDY ACTIVITY CALENDAR & PERSONAL BEST MILESTONES */}
           {activeTab === 'calendar' && (
-            <PerformanceActivityCalendar
-              heatmapByDate={report.heatmapByDate}
-              activePracticeDaysCount={report.activePracticeDaysCount}
-              currentStreak={report.overview.currentStreak}
-              longestStreak={report.overview.longestStreak}
-              records={report.records}
-            />
+            <div className="screen-open-combo">
+              <PerformanceActivityCalendar
+                heatmapByDate={report.heatmapByDate}
+                activePracticeDaysCount={report.activePracticeDaysCount}
+                currentStreak={report.overview.currentStreak}
+                longestStreak={report.overview.longestStreak}
+                records={report.records}
+              />
+            </div>
           )}
         </>
       )}

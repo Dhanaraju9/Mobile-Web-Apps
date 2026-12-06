@@ -162,14 +162,10 @@ export default function SyllabusExplore({
   const subjectUnits = currentSubject.units || [];
   const totalSubjectTopicsCount = subjectUnits.reduce((acc, u) => acc + (u.topics?.length || 0), 0);
 
-  // Strict filtering: match appId and language preference
+  // Match consolidated appId across all supported languages of this exam
   const appQuestions = useMemo(() => {
-    return (questions || []).filter(q => 
-      q && 
-      q.appId === activeApp?.id && 
-      (q.language === selectedLanguage || (!q.language && selectedLanguage === 'en'))
-    );
-  }, [questions, activeApp?.id, selectedLanguage]);
+    return (questions || []).filter((q) => q && q.appId === activeApp?.id);
+  }, [questions, activeApp?.id]);
 
   // Pre-indexed Question Counts & Lists Map by Unit, Topic, and Subtopic (Single O(N) pass)
   const {
@@ -493,27 +489,29 @@ export default function SyllabusExplore({
   // If subtopic screen is open
   if (selectedTopicForSubtopics) {
     return (
-      <SubtopicsView
-        activeApp={activeApp}
-        subjectId={currentSubject.id}
-        subjectName={currentSubject.name}
-        unitId={selectedTopicForSubtopics.unitId}
-        unitName={selectedTopicForSubtopics.unitName}
-        topic={selectedTopicForSubtopics.topic}
-        questions={appQuestions}
-        onSelectSubtopic={(sId, uId, tId, sub) => {
-          onSelectSubtopic(sId, uId, tId, sub);
-        }}
-        onSelectSet={(sId, uId, tId, setId, setName, qList) => {
-          if (onSelectSet) {
-            onSelectSet(sId, uId, tId, setId, setName, qList);
-          } else {
-            onSelectSubtopic(sId, uId, tId, `${selectedTopicForSubtopics.topic.name} • ${setName}`);
-          }
-        }}
-        onBack={() => setSelectedTopicForSubtopics(null)}
-        onOpenSubscriptionPlans={onOpenSubscriptionPlans}
-      />
+      <div className="screen-open-combo">
+        <SubtopicsView
+          activeApp={activeApp}
+          subjectId={currentSubject.id}
+          subjectName={currentSubject.name}
+          unitId={selectedTopicForSubtopics.unitId}
+          unitName={selectedTopicForSubtopics.unitName}
+          topic={selectedTopicForSubtopics.topic}
+          questions={appQuestions}
+          onSelectSubtopic={(sId, uId, tId, sub) => {
+            onSelectSubtopic(sId, uId, tId, sub);
+          }}
+          onSelectSet={(sId, uId, tId, setId, setName, qList) => {
+            if (onSelectSet) {
+              onSelectSet(sId, uId, tId, setId, setName, qList);
+            } else {
+              onSelectSubtopic(sId, uId, tId, `${selectedTopicForSubtopics.topic.name} • ${setName}`);
+            }
+          }}
+          onBack={() => setSelectedTopicForSubtopics(null)}
+          onOpenSubscriptionPlans={onOpenSubscriptionPlans}
+        />
+      </div>
     );
   }
 
@@ -625,11 +623,11 @@ export default function SyllabusExplore({
              ========================================================================= */
           <motion.div
             key={`unit-${selectedUnit.id}`}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.25 }}
-            className="space-y-3 sm:space-y-4"
+            initial={{ opacity: 0, x: 16, scale: 0.975 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: -12, scale: 0.985 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-3 sm:space-y-4 screen-open-combo"
           >
             <div className="flex items-center">
               <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
@@ -766,11 +764,11 @@ export default function SyllabusExplore({
              ========================================================================= */
           <motion.div
             key={`units-overview-${currentSubject.id}`}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.25 }}
-            className="space-y-3 sm:space-y-4"
+            initial={{ opacity: 0, x: 16, scale: 0.975 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: -12, scale: 0.985 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-3 sm:space-y-4 screen-open-combo"
           >
             <div className="flex items-center">
               <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">

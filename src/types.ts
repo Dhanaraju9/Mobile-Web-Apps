@@ -19,7 +19,11 @@ export interface AppConfig {
   countryName?: string; // optional metadata
   stateId?: string; // optional metadata
   stateName?: string; // optional metadata
-  locale: string; // e.g., 'en', 'hi'
+  locale: string; // Primary locale e.g., 'en'
+  defaultLanguage?: string; // e.g., 'en'
+  regionalLanguage?: string; // e.g., 'te', 'hi', 'kn', 'ta', etc.
+  supportedLanguages?: string[]; // e.g., ['en', 'te'] for AP, ['en', 'hi'] for Central
+  legacyAppIds?: string[]; // Previous medium-specific IDs consolidated into this exam
   themeColor: string; // Tailwind color class
   accentColor: string; // Hex color
   currency?: string; // e.g., 'INR'
@@ -69,6 +73,17 @@ export interface Topic {
   keyTakeaways?: string[]; // Quick bullet memory hooks
 }
 
+export interface LocalizedMcqContent {
+  questionText: string;
+  options: {
+    A: string;
+    B: string;
+    C: string;
+    D: string;
+  };
+  explanation?: string;
+}
+
 export interface Question {
   id: string;
   appId: string;
@@ -91,7 +106,8 @@ export interface Question {
   imageUrl?: string; // Optional image or diagram for question
   importBatchId?: string;
   importFileName?: string;
-  language?: string; // e.g. "en", "hi", "bn", "ta", "te", "ur"
+  language?: string; // Primary language code e.g. "en", "te", "hi"
+  translations?: Record<string, LocalizedMcqContent>; // Language-wise synchronized MCQ content
   sectionId?: string; // Optional mock test custom section identifier
   sectionName?: string; // Optional mock test custom section label
 }
@@ -127,6 +143,16 @@ export interface CurrentAffairsItem {
   endDate?: string; // Optional expiry
   status: 'draft' | 'scheduled' | 'published' | 'expired' | 'disabled';
   createdAt?: string;
+  translations?: Record<
+    string,
+    {
+      title: string;
+      summary: string;
+      content: string;
+      examRelevance?: string;
+      keyFacts?: string[];
+    }
+  >;
 }
 
 export interface CurrentAffairsFact {
@@ -157,6 +183,8 @@ export interface CurrentAffairsMcqQuestion {
   correctOption: 'A' | 'B' | 'C' | 'D';
   explanation?: string;
   category?: string;
+  language?: string;
+  translations?: Record<string, LocalizedMcqContent>;
 }
 
 export interface CurrentAffairsMcqPack {
@@ -167,6 +195,7 @@ export interface CurrentAffairsMcqPack {
   year: string;
   category?: string;
   description?: string;
+  supportedLanguages?: string[];
   questions: CurrentAffairsMcqQuestion[];
   publishedDate: string;
   status: 'published' | 'draft';

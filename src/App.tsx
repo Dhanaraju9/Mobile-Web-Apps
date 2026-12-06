@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { AppState, AppConfig, Question, SubscriptionPackage, Poster, CurrentAffairsItem, CouponCode } from './types';
 import { defaultDbState } from './lib/defaultData';
-import { mergeExamNetworkWithExistingDb } from './lib/allIndiaExamRegistry';
+import {
+  DEFAULT_CONSOLIDATED_APP_ID,
+  LEGACY_TO_CONSOLIDATED_APP_ID,
+  mergeExamNetworkWithExistingDb,
+  migrateAppStateToConsolidatedApps,
+  resolveConsolidatedAppId,
+} from './lib/allIndiaExamRegistry';
+import { getSupportedLanguagesForApp } from './lib/examLanguages';
 import { LanguageCode, isRTL } from './lib/i18n';
 import Header from './components/Header';
 import LegalView from './components/LegalView';
@@ -52,8 +59,8 @@ import { App as CapacitorApp } from '@capacitor/app';
 export default function App() {
   /**
    * CRITICAL: PERSISTENCE & DATA INTEGRITY
-   * All syllabus subjects for APPSC Group 2 (andhra-pradesh-appsc-group-2-en) are managed via the Admin Panel
-   * and persisted in the server's db.json and cached locally. 
+   * All syllabus subjects for APPSC GROUP-2 (andhra-pradesh-appsc-group-2) are managed via the Admin Panel
+   * and persisted in the server's db.json and cached locally.
    * DO NOT hardcode new subjects here. ALWAYS use the Admin Panel to add/edit content
    * to ensure your changes are saved and do not conflict with the existing database.
    */
@@ -63,8 +70,7 @@ export default function App() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (parsed && Array.isArray(parsed.apps) && parsed.apps.length > 0) {
-          parsed.apps = mergeExamNetworkWithExistingDb(parsed.apps);
-          return parsed;
+          return migrateAppStateToConsolidatedApps(parsed).state;
         }
       }
     } catch (e) {
@@ -76,25 +82,75 @@ export default function App() {
     };
   });
 
-  const TARGET_STUDENT_APP_ID = 'andhra-pradesh-appsc-group-2-en';
+  const TARGET_STUDENT_APP_ID = DEFAULT_CONSOLIDATED_APP_ID;
   const [activeAppId, setActiveAppId] = useState<string>(TARGET_STUDENT_APP_ID);
 
+  // One-time safe migration of per-app localStorage progress/login keys from legacy medium-specific IDs to consolidated IDs
+  useEffect(() => {
+    try {
+      const migratedFlag = localStorage.getItem('aspirant_consolidated_271_migrated_v1');
+      if (migratedFlag === 'true') return;
+      const legacyEntries = Object.entries(LEGACY_TO_CONSOLIDATED_APP_ID);
+      const keysSnapshot: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k) keysSnapshot.push(k);
+      }
+      for (const oldKey of keysSnapshot) {
+        if (oldKey === 'aspirant_db_state') continue;
+        for (const [legacyId, consolidatedId] of legacyEntries) {
+          if (oldKey.includes(legacyId)) {
+            const newKey = oldKey.split(legacyId).join(consolidatedId);
+            if (newKey !== oldKey && localStorage.getItem(newKey) === null) {
+              const val = localStorage.getItem(oldKey);
+              if (val !== null) localStorage.setItem(newKey, val);
+            }
+            break;
+          }
+        }
+      }
+      localStorage.setItem('aspirant_consolidated_271_migrated_v1', 'true');
+    } catch {
+      // ignore storage migration errors
+    }
+  }, []);
 
-  const selectedLanguage: LanguageCode = 'en';
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(() => {
+    try {
+      return localStorage.getItem('selectedLanguage') || 'en';
+    } catch {
+      return 'en';
+    }
+  });
+
+  const handleSelectLanguage = (lang: string) => {
+    const clean = (lang || 'en').toLowerCase();
+    setSelectedLanguage(clean);
+    try {
+      localStorage.setItem('selectedLanguage', clean);
+    } catch {}
+  };
 
   useEffect(() => {
-    localStorage.setItem('selectedLanguage', 'en');
-    document.documentElement.dir = isRTL('en') ? 'rtl' : 'ltr';
-    document.documentElement.lang = 'en';
-  }, []);
+    try {
+      localStorage.setItem('selectedLanguage', selectedLanguage);
+    } catch {}
+    document.documentElement.dir = isRTL(selectedLanguage as LanguageCode) ? 'rtl' : 'ltr';
+    document.documentElement.lang = selectedLanguage;
+  }, [selectedLanguage]);
+
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
     return localStorage.getItem(`aspirant_user_logged_in_${activeAppId}`) === 'true' ||
+           localStorage.getItem(`aspirant_user_logged_in_${activeAppId}-en`) === 'true' ||
+           localStorage.getItem(`aspirant_user_logged_in_${activeAppId}-te`) === 'true' ||
            localStorage.getItem('aspirant_user_logged_in') === 'true';
   });
 
   // Sync login status whenever activeAppId changes to enforce independent per-app authentication
   useEffect(() => {
-    const isAppUserLoggedIn = localStorage.getItem(`aspirant_user_logged_in_${activeAppId}`) === 'true';
+    const isAppUserLoggedIn =
+      localStorage.getItem(`aspirant_user_logged_in_${activeAppId}`) === 'true' ||
+      localStorage.getItem('aspirant_user_logged_in') === 'true';
     setIsLoggedIn(isAppUserLoggedIn);
   }, [activeAppId]);
 
@@ -526,10 +582,8 @@ export default function App() {
       if (!response.ok) {
         throw new Error(`Server status ${response.status}`);
       }
-      const data: AppState = await response.json();
-      if (data.apps && Array.isArray(data.apps)) {
-        data.apps = mergeExamNetworkWithExistingDb(data.apps);
-      }
+      const rawData: AppState = await response.json();
+      const { state: data } = migrateAppStateToConsolidatedApps(rawData);
       if (!data.currentAffairs) data.currentAffairs = [];
       if (!data.caFacts) data.caFacts = [];
       if (!data.caMcqPacks) data.caMcqPacks = [];
@@ -555,10 +609,13 @@ export default function App() {
       if (data.apps && data.apps.length > 0) {
         const ids = data.apps.map(a => a.id);
         const isAdmin = localStorage.getItem('aspirant_admin_logged_in') === 'true';
+        const resolvedCurrent = resolveConsolidatedAppId(activeAppId);
         if (!isAdmin) {
           setActiveAppId(TARGET_STUDENT_APP_ID);
-        } else if (!ids.includes(activeAppId)) {
+        } else if (!ids.includes(resolvedCurrent)) {
           setActiveAppId(ids.includes(TARGET_STUDENT_APP_ID) ? TARGET_STUDENT_APP_ID : ids[0]);
+        } else if (resolvedCurrent !== activeAppId) {
+          setActiveAppId(resolvedCurrent);
         }
       }
     } catch (error) {
@@ -645,6 +702,15 @@ export default function App() {
   };
 
   const activeApp = state?.apps?.find((a) => a.id === activeAppId) || state?.apps?.[0] || null;
+
+  // Keep selectedLanguage within the active exam's supported languages
+  useEffect(() => {
+    if (!activeApp) return;
+    const supported = getSupportedLanguagesForApp(activeApp).map((l) => l.code);
+    if (supported.length > 0 && !supported.includes(selectedLanguage)) {
+      setSelectedLanguage(supported[0]);
+    }
+  }, [activeApp?.id]);
 
   if (showSplash) {
     return (
@@ -871,7 +937,7 @@ export default function App() {
             onLogout={handleUserLogout}
             currentView={currentStudentView}
             onSelectView={(view) => handleNavigateView(view)}
-            selectedLanguage={selectedLanguage}
+            selectedLanguage={(selectedLanguage === 'te' || selectedLanguage === 'hi' ? selectedLanguage : 'en')}
             onOpenSupport={() => setIsSupportModalOpen(true)}
             showFullHeader={!activePracticeSession && currentStudentView === 'home'}
             isPracticeMode={!!activePracticeSession}
@@ -893,7 +959,7 @@ export default function App() {
             <div className="w-full">
             {activePracticeSession ? (
               /* Interactive MCQ Practice Arena */
-              <div className="w-full">
+              <div className="w-full screen-open-combo">
                 <PracticeArena
                   activeApp={activeApp}
                   subjectId={activePracticeSession.subjectId}
@@ -966,13 +1032,14 @@ export default function App() {
                     setIsSettingsModalOpen(true);
                   }}
                   selectedLanguage={selectedLanguage}
+                  onLanguageChange={handleSelectLanguage}
                 />
               </div>
             ) : (
               /* High-Speed Multi-Screen Shell: Zero-delay Instant Screen Rendering */
               <div className="w-full">
                 {visitedViews['home'] && (
-                  <div className={currentStudentView === 'home' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'home'}>
+                  <div className={currentStudentView === 'home' ? 'block screen-open-combo-back' : 'hidden'} aria-hidden={currentStudentView !== 'home'}>
                     <StudentHome
                       activeApp={activeApp}
                       apps={state.apps || []}
@@ -1004,7 +1071,7 @@ export default function App() {
                 )}
 
                 {visitedViews['syllabus'] && (
-                  <div className={currentStudentView === 'syllabus' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'syllabus'}>
+                  <div className={currentStudentView === 'syllabus' ? 'block screen-open-combo' : 'hidden'} aria-hidden={currentStudentView !== 'syllabus'}>
                     <SyllabusExplore
                       activeApp={activeApp}
                       questions={state.questions}
@@ -1026,7 +1093,7 @@ export default function App() {
                 )}
 
                 {visitedViews['profile'] && (
-                  <div className={currentStudentView === 'profile' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'profile'}>
+                  <div className={currentStudentView === 'profile' ? 'block screen-open-combo' : 'hidden'} aria-hidden={currentStudentView !== 'profile'}>
                     <ProfileView
                       activeApp={activeApp}
                       subscriptions={state.subscriptions}
@@ -1046,7 +1113,7 @@ export default function App() {
                 )}
 
                 {visitedViews['performance'] && (
-                  <div className={currentStudentView === 'performance' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'performance'}>
+                  <div className={currentStudentView === 'performance' ? 'block screen-open-combo' : 'hidden'} aria-hidden={currentStudentView !== 'performance'}>
                     <PerformanceBoard
                       activeApp={activeApp}
                       apps={state.apps || []}
@@ -1091,7 +1158,7 @@ export default function App() {
                 )}
 
                 {visitedViews['leaderboard'] && (
-                  <div className={currentStudentView === 'leaderboard' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'leaderboard'}>
+                  <div className={currentStudentView === 'leaderboard' ? 'block screen-open-combo' : 'hidden'} aria-hidden={currentStudentView !== 'leaderboard'}>
                     <LeaderboardView
                       activeApp={activeApp}
                       apps={state.apps || []}
@@ -1104,7 +1171,7 @@ export default function App() {
                 )}
 
                 {visitedViews['current-affairs'] && (
-                  <div className={currentStudentView === 'current-affairs' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'current-affairs'}>
+                  <div className={currentStudentView === 'current-affairs' ? 'block screen-open-combo' : 'hidden'} aria-hidden={currentStudentView !== 'current-affairs'}>
                     <CurrentAffairsView
                       activeApp={activeApp}
                       currentAffairs={state.currentAffairs || []}
@@ -1113,12 +1180,13 @@ export default function App() {
                       caMagazines={state.caMagazines || []}
                       onBackToHome={() => handleNavigateView('home')}
                       selectedLanguage={selectedLanguage}
+                      onLanguageChange={handleSelectLanguage}
                     />
                   </div>
                 )}
 
                 {visitedViews['mock-tests'] && (
-                  <div className={currentStudentView === 'mock-tests' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'mock-tests'}>
+                  <div className={currentStudentView === 'mock-tests' ? 'block screen-open-combo' : 'hidden'} aria-hidden={currentStudentView !== 'mock-tests'}>
                     <MockTestsList
                       mockTests={firestoreMockTests.length > 0 ? firestoreMockTests : (state.mockTests || [])}
                       mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
@@ -1135,7 +1203,7 @@ export default function App() {
                 )}
 
                 {visitedViews['bookmarks'] && (
-                  <div className={currentStudentView === 'bookmarks' ? 'block' : 'hidden'} aria-hidden={currentStudentView !== 'bookmarks'}>
+                  <div className={currentStudentView === 'bookmarks' ? 'block screen-open-combo' : 'hidden'} aria-hidden={currentStudentView !== 'bookmarks'}>
                     <BookmarksDashboard
                       bookmarks={bookmarks}
                       onUpdateBookmarks={(newBookmarks) => setBookmarks(newBookmarks)}
@@ -1205,6 +1273,8 @@ export default function App() {
           onAttemptCompleted={(attempt) => {
             setFirestoreMockAttempts(prev => [...prev, attempt]);
           }}
+          selectedLanguage={selectedLanguage}
+          onLanguageChange={handleSelectLanguage}
         />
       )}
 

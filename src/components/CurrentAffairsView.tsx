@@ -51,6 +51,7 @@ interface CurrentAffairsViewProps {
   caMagazines?: CurrentAffairsMagazinePdf[];
   onBackToHome: () => void;
   selectedLanguage: string;
+  onLanguageChange?: (lang: string) => void;
 }
 
 type ActiveSection = 'hub' | 'articles' | 'facts' | 'mcqs' | 'pdfs';
@@ -854,6 +855,7 @@ export default function CurrentAffairsView({
   caMagazines = [],
   onBackToHome,
   selectedLanguage,
+  onLanguageChange,
 }: CurrentAffairsViewProps) {
   const { scaledTextStyle } = useMcqFontSize();
 
@@ -2528,6 +2530,9 @@ export default function CurrentAffairsView({
       {activeMcqPack && (
         <CurrentAffairsMcqRunner
           pack={activeMcqPack}
+          activeApp={activeApp}
+          selectedLanguage={selectedLanguage}
+          onLanguageChange={onLanguageChange}
           onClose={() => setActiveMcqPack(null)}
           onComplete={(packId, score, total) => {
             setMcqScores((prev) => ({ ...prev, [packId]: { score, total } }));

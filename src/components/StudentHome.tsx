@@ -117,7 +117,7 @@ export default function StudentHome({
   // Robust poster list resolution with graceful default curated fallback
   const appPosters = React.useMemo(() => {
     const now = new Date();
-    const activeAppId = activeApp?.id || 'andhra-pradesh-appsc-group-2-en';
+    const activeAppId = activeApp?.id || 'andhra-pradesh-appsc-group-2';
 
     const liveCustomPosters = (posters || []).filter(p => {
       if (!p || !p.title) return false;

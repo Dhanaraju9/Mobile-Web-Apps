@@ -195,11 +195,13 @@ export const PracticeAppearancePreview: React.FC<PracticeAppearancePreviewProps>
       <div
         className={`relative overflow-hidden transition-all ${compact ? 'p-3' : 'p-3.5 sm:p-4'}`}
         style={{
-          background: rt.screenBgResolved,
+          backgroundColor: rt.screenBgResolved.includes('gradient') ? settings.screenBg : rt.screenBgResolved,
           backgroundImage: rt.patternBgImage
             ? `${rt.patternBgImage}${rt.screenBgResolved.includes('gradient') ? `, ${rt.screenBgResolved}` : ''}`
-            : undefined,
-          backgroundSize: rt.patternBgSize,
+            : rt.screenBgResolved.includes('gradient')
+            ? rt.screenBgResolved
+            : 'none',
+          backgroundSize: rt.patternBgSize || 'auto',
           fontFamily: rt.fontFamilyCSS,
           transitionDuration: rt.transitionDuration,
         }}

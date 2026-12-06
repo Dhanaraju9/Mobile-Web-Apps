@@ -187,7 +187,7 @@ export default function SubscriptionPlansModal({
 
   // Default curated plans fallback across all apps
   const fallbackPackages: SubscriptionPackage[] = useMemo(() => {
-    const targetAppId = activeApp?.id || 'andhra-pradesh-appsc-group-2-en';
+    const targetAppId = activeApp?.id || 'andhra-pradesh-appsc-group-2';
     const appTitle = activeApp?.name || 'Exam Preparation';
     return [
       {
@@ -288,7 +288,7 @@ export default function SubscriptionPlansModal({
         pkg.id !== 'sub-offline-99' &&
         pkg.price !== 99 &&
         !pkg.name?.toLowerCase().includes('offline') &&
-        (!pkg.appId || pkg.appId === 'all' || pkg.appId === activeAppId || pkg.appId === 'andhra-pradesh-appsc-group-2-en')
+        (!pkg.appId || pkg.appId === 'all' || pkg.appId === activeAppId || pkg.appId === 'andhra-pradesh-appsc-group-2')
     );
 
     const baseList = relevantProps.length > 0 ? [...relevantProps] : [...fallbackPackages];
@@ -427,7 +427,7 @@ export default function SubscriptionPlansModal({
         isBestValue,
         rawPackage: {
           ...pkg,
-          appId: activeApp?.id || pkg.appId || 'andhra-pradesh-appsc-group-2-en',
+          appId: activeApp?.id || pkg.appId || 'andhra-pradesh-appsc-group-2',
           currencySymbol: pkg.currencySymbol || '₹'
         }
       };

@@ -12,22 +12,47 @@ import {
   Grid,
   Check,
   Sparkles,
+  Languages,
 } from 'lucide-react';
-import { CurrentAffairsMcqPack } from '../types';
+import { AppConfig, CurrentAffairsMcqPack } from '../types';
+import { getExamLanguageInfo, getLocalizedMcq, getSupportedLanguagesForApp } from '../lib/examLanguages';
 import MathText from './MathText';
 
 interface CurrentAffairsMcqRunnerProps {
   pack: CurrentAffairsMcqPack;
+  activeApp?: AppConfig;
+  selectedLanguage?: string;
+  onLanguageChange?: (lang: string) => void;
   onClose: () => void;
   onComplete?: (packId: string, score: number, total: number) => void;
 }
 
 export default function CurrentAffairsMcqRunner({
   pack,
+  activeApp,
+  selectedLanguage = 'en',
+  onLanguageChange,
   onClose,
   onComplete,
 }: CurrentAffairsMcqRunnerProps) {
   const questions = pack.questions || [];
+  const supportedLanguages = useMemo(() => getSupportedLanguagesForApp(activeApp), [activeApp]);
+  const [activeLang, setActiveLang] = useState<string>(() => {
+    const codes = getSupportedLanguagesForApp(activeApp).map((l) => l.code);
+    return selectedLanguage && codes.includes(selectedLanguage.toLowerCase()) ? selectedLanguage.toLowerCase() : codes[0] || 'en';
+  });
+
+  useEffect(() => {
+    const codes = supportedLanguages.map((l) => l.code);
+    const norm = (selectedLanguage || 'en').toLowerCase();
+    if (codes.includes(norm)) setActiveLang(norm);
+  }, [selectedLanguage, supportedLanguages]);
+
+  const handleSwitchLanguage = (code: string) => {
+    const clean = code.toLowerCase();
+    setActiveLang(clean);
+    onLanguageChange?.(clean);
+  };
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, 'A' | 'B' | 'C' | 'D'>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -51,6 +76,7 @@ export default function CurrentAffairsMcqRunner({
   }, [isSubmitted]);
 
   const currentQ = questions[currentIdx];
+  const localizedCurrentQ = useMemo(() => getLocalizedMcq(currentQ, activeLang), [currentQ, activeLang]);
 
   const stats = useMemo(() => {
     let correct = 0;
@@ -130,8 +156,31 @@ export default function CurrentAffairsMcqRunner({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold tabular-nums">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {supportedLanguages.length > 1 && (
+              <div className="flex items-center p-0.5 rounded-lg bg-white/10 border border-white/20 shrink-0">
+                <Languages className="w-3 h-3 ml-1 mr-0.5 text-[#E6C575] hidden sm:block shrink-0" />
+                {supportedLanguages.map((lang) => {
+                  const isActive = activeLang === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => handleSwitchLanguage(lang.code)}
+                      className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[#E6C575] text-[#073B31] shadow-2xs'
+                          : 'text-white/85 hover:text-white hover:bg-white/10'
+                      }`}
+                    >
+                      <span className="sm:hidden">{lang.code === 'en' ? 'EN' : lang.shortLabel}</span>
+                      <span className="hidden sm:inline">{lang.code === 'en' ? 'EN' : lang.nativeName}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold tabular-nums">
               <Clock className="w-3.5 h-3.5 text-[#E6C575]" />
               {formatTime(elapsedSeconds)}
             </span>
@@ -218,12 +267,13 @@ export default function CurrentAffairsMcqRunner({
                 {questions.map((q, idx) => {
                   const chosen = selectedAnswers[q.id];
                   const isRight = chosen === q.correctOption;
+                  const locQ = getLocalizedMcq(q, activeLang);
                   return (
                     <div key={q.id} className="bg-white rounded-2xl border border-[#E6DAC2] p-4 space-y-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-xs sm:text-sm font-bold text-[#1A2A22] leading-snug">
                           <span className="text-[#073B31] mr-1.5">Q{idx + 1}.</span>
-                          <MathText text={q.questionText} />
+                          <MathText text={locQ.questionText} />
                         </p>
                         <span
                           className={`px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
@@ -238,11 +288,11 @@ export default function CurrentAffairsMcqRunner({
                         </span>
                       </div>
                       <div className="text-xs text-emerald-800 font-bold">
-                        Correct Answer: ({q.correctOption}) {q.options[q.correctOption]}
+                        Correct Answer: ({q.correctOption}) {locQ.options[q.correctOption]}
                       </div>
-                      {q.explanation && (
+                      {locQ.explanation && (
                         <p className="text-xs text-slate-600 bg-[#FAF7EE] p-2.5 rounded-xl border border-[#EDE3CE] leading-relaxed">
-                          <MathText text={q.explanation} />
+                          <MathText text={locQ.explanation} />
                         </p>
                       )}
                     </div>
@@ -320,8 +370,13 @@ export default function CurrentAffairsMcqRunner({
                       </span>
                     )}
                     <h3 className="text-sm sm:text-base font-bold text-[#1A2A22] leading-relaxed">
-                      <MathText text={currentQ.questionText} />
+                      <MathText text={localizedCurrentQ.questionText} />
                     </h3>
+                    {localizedCurrentQ.isFallback && (
+                      <p className="text-[11px] font-semibold text-amber-700">
+                        Showing {getExamLanguageInfo(localizedCurrentQ.resolvedLanguage).name} · {getExamLanguageInfo(activeLang).nativeName} translation pending
+                      </p>
+                    )}
                   </div>
 
                   {/* Options */}
@@ -357,7 +412,7 @@ export default function CurrentAffairsMcqRunner({
                               {optKey}
                             </span>
                             <span className="text-xs sm:text-sm font-semibold leading-snug">
-                              <MathText text={currentQ.options[optKey]} />
+                              <MathText text={localizedCurrentQ.options[optKey]} />
                             </span>
                           </div>
                           {chosen && isCorrectOpt && (
@@ -381,7 +436,7 @@ export default function CurrentAffairsMcqRunner({
                       <p className="text-xs sm:text-sm text-[#2A3F38] leading-relaxed">
                         <MathText
                           text={
-                            currentQ.explanation ||
+                            localizedCurrentQ.explanation ||
                             `Option (${currentQ.correctOption}) is the correct answer.`
                           }
                         />

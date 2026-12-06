@@ -7,7 +7,11 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import { authenticateBearerRequest } from "./src/server/firebaseTokenVerifier";
-import { mergeExamNetworkWithExistingDb } from "./src/lib/allIndiaExamRegistry";
+import {
+  DEFAULT_CONSOLIDATED_APP_ID,
+  migrateAppStateToConsolidatedApps,
+  resolveConsolidatedAppId,
+} from "./src/lib/allIndiaExamRegistry";
 import {
   addFriendByCode,
   createStudyGroup,
@@ -56,8 +60,8 @@ function getRazorpay(): Razorpay | null {
 
 /**
  * CRITICAL: PERSISTENCE SAFEGUARD
- * This server uses db.json as the single source of truth for APPSC Group 2 (andhra-pradesh-appsc-group-2-en) 
- * and other apps. The defaultDbState defined below is ONLY used for the very first 
+ * This server uses db.json as the single source of truth for APPSC GROUP-2 (andhra-pradesh-appsc-group-2) 
+ * and all 271 consolidated bilingual exam apps. The defaultDbState defined below is ONLY used for the very first 
  * initialization if db.json does not exist. 
  * 
  * Once db.json is created, any changes made via the Admin Panel are saved there.
@@ -154,7 +158,7 @@ interface AppState {
 const defaultCuratedPosters: any[] = [
   {
     id: 'poster-grand-prelims-2026',
-    appIds: ['all', 'andhra-pradesh-appsc-group-2-en'],
+    appIds: ['all', DEFAULT_CONSOLIDATED_APP_ID],
     title: 'Grand Prelims 2026 Test Series & 5000+ Topic MCQs',
     subtitle: 'Master Indian History, Polity, Geography & Mental Ability with high-yield drills & real exam timers.',
     badge: 'PRELIMS 2026',
@@ -168,7 +172,7 @@ const defaultCuratedPosters: any[] = [
   },
   {
     id: 'poster-daily-ca-2026',
-    appIds: ['all', 'andhra-pradesh-appsc-group-2-en'],
+    appIds: ['all', DEFAULT_CONSOLIDATED_APP_ID],
     title: 'Live Current Affairs & Government Schemes 2026',
     subtitle: 'Daily curated state notifications, national policy milestones, and high-probability exam updates.',
     badge: 'DAILY UPDATES',
@@ -182,7 +186,7 @@ const defaultCuratedPosters: any[] = [
   },
   {
     id: 'poster-mock-test-simulation',
-    appIds: ['all', 'andhra-pradesh-appsc-group-2-en'],
+    appIds: ['all', DEFAULT_CONSOLIDATED_APP_ID],
     title: 'Full-Length Mock Test Simulator with Live Analytics',
     subtitle: 'Experience negative marking, section timers, question scratchpad, and deep accuracy breakdown.',
     badge: 'NEW SIMULATOR',
@@ -196,7 +200,7 @@ const defaultCuratedPosters: any[] = [
   },
   {
     id: 'poster-premium-scholarship-2026',
-    appIds: ['all', 'andhra-pradesh-appsc-group-2-en'],
+    appIds: ['all', DEFAULT_CONSOLIDATED_APP_ID],
     title: 'All-Access Premium Pass — 50% Early Bird Discount',
     subtitle: 'Unlock unlimited custom mock test generation, high-yield digital notes, and priority test series.',
     badge: '50% OFF',
@@ -210,7 +214,7 @@ const defaultCuratedPosters: any[] = [
   },
   {
     id: 'poster-mains-specialization-2026',
-    appIds: ['all', 'andhra-pradesh-appsc-group-2-en'],
+    appIds: ['all', DEFAULT_CONSOLIDATED_APP_ID],
     title: 'Group-2 Mains Mastery: Social History & Constitution',
     subtitle: 'Complete syllabus coverage with topic-level question banks, case laws, economic surveys & model tests.',
     badge: 'MAINS BATCH',
@@ -323,7 +327,7 @@ const defaultCuratedSubscriptions: any[] = [
 const defaultSampleQuestions = [
   {
     id: 'q-ivc-sample-1',
-    appId: 'andhra-pradesh-appsc-group-2-en',
+    appId: DEFAULT_CONSOLIDATED_APP_ID,
     subjectId: 'subj-indian-history',
     category: 'prelims',
     unitId: 'unit-ih-ancient',
@@ -339,10 +343,22 @@ const defaultSampleQuestions = [
     correctOption: 'B',
     explanation: 'The Great Bath was excavated at the citadel mound of Mohenjo-daro (in present-day Sindh, Pakistan) by John Marshall\'s team in 1925–26. It was lined with tightly fitted baked bricks sealed with gypsum mortar and bitumen, likely used for ritual purification.',
     language: 'en',
+    translations: {
+      en: {
+        questionText: 'The famous "Great Bath" (a massive watertight rectangular tank made of baked bricks and bitumen) was discovered at which Indus Valley Civilization site?',
+        options: { A: 'Harappa', B: 'Mohenjo-daro', C: 'Kalibangan', D: 'Rakhigarhi' },
+        explanation: 'The Great Bath was excavated at the citadel mound of Mohenjo-daro (in present-day Sindh, Pakistan) by John Marshall\'s team in 1925–26. It was lined with tightly fitted baked bricks sealed with gypsum mortar and bitumen, likely used for ritual purification.',
+      },
+      te: {
+        questionText: 'ప్రసిద్ధ "మహా స్నానవాటిక" (కాల్చిన ఇటుకలు మరియు బిటుమెన్‌తో నిర్మించిన జలనిరోధక దీర్ఘచతురస్రాకార కొలను) ఏ సింధు లోయ నాగరికత ప్రదేశంలో కనుగొనబడింది?',
+        options: { A: 'హరప్పా', B: 'మొహెంజోదారో', C: 'కాళీబంగన్', D: 'రాఖీగఢీ' },
+        explanation: 'మహా స్నానవాటికను 1925–26లో జాన్ మార్షల్ బృందం మొహెంజోదారో (ప్రస్తుత పాకిస్తాన్‌లోని సింధ్) కోట దిబ్బ వద్ద తవ్వకాలలో కనుగొంది. దీనిని జిప్సం సున్నం మరియు బిటుమెన్‌తో సీల్ చేసిన కాల్చిన ఇటుకలతో నిర్మించారు; ఇది ధార్మిక శుద్ధి స్నానాలకు ఉపయోగించబడినట్లు భావిస్తారు.',
+      },
+    },
   },
   {
     id: 'q-ivc-sample-2',
-    appId: 'andhra-pradesh-appsc-group-2-en',
+    appId: DEFAULT_CONSOLIDATED_APP_ID,
     subjectId: 'subj-indian-history',
     category: 'prelims',
     unitId: 'unit-ih-ancient',
@@ -358,10 +374,22 @@ const defaultSampleQuestions = [
     correctOption: 'A',
     explanation: 'Lothal, situated near the Bhogavo river (a tributary of the Sabarmati) in Gujarat and excavated by S. R. Rao in 1954, featured a sophisticated baked-brick tidal dockyard, bead-making factories, and evidence of Persian Gulf seals.',
     language: 'en',
+    translations: {
+      en: {
+        questionText: 'Which Harappan site in Gujarat is renowned for the world\'s earliest known artificial tidal brick dockyard connecting maritime trade with Mesopotamia?',
+        options: { A: 'Lothal', B: 'Banawali', C: 'Chanhudaro', D: 'Ropar' },
+        explanation: 'Lothal, situated near the Bhogavo river (a tributary of the Sabarmati) in Gujarat and excavated by S. R. Rao in 1954, featured a sophisticated baked-brick tidal dockyard, bead-making factories, and evidence of Persian Gulf seals.',
+      },
+      te: {
+        questionText: 'మెసపొటేమియాతో సముద్ర వాణిజ్యాన్ని అనుసంధానించిన ప్రపంచంలోని అత్యంత పురాతన కృత్రిమ ఇటుకల ఓడరేవు (డాక్‌యార్డ్)కు గుజరాత్‌లోని ఏ హరప్పా ప్రదేశం ప్రసిద్ధి చెందింది?',
+        options: { A: 'లోథాల్', B: 'బనవాలి', C: 'చన్హుదారో', D: 'రోపర్' },
+        explanation: 'గుజరాత్‌లోని భోగావో నది (సబర్మతి ఉపనది) సమీపంలో ఉన్న లోథాల్‌ను 1954లో ఎస్. ఆర్. రావు తవ్వకాలు జరిపారు. ఇక్కడ అధునాతన కాల్చిన ఇటుకల టైడల్ డాక్‌యార్డ్, పూసల తయారీ కర్మాగారాలు మరియు పర్షియన్ గల్ఫ్ ముద్రల ఆధారాలు లభించాయి.',
+      },
+    },
   },
   {
     id: 'q-ivc-sample-3',
-    appId: 'andhra-pradesh-appsc-group-2-en',
+    appId: DEFAULT_CONSOLIDATED_APP_ID,
     subjectId: 'subj-indian-history',
     category: 'prelims',
     unitId: 'unit-ih-ancient',
@@ -377,10 +405,22 @@ const defaultSampleQuestions = [
     correctOption: 'C',
     explanation: 'Dholavira, located on Khadir Bet island in the Rann of Kutch (Gujarat), was inscribed as a UNESCO World Heritage Site in 2021. It stands out for its tripartite town plan, massive stone water-harvesting reservoirs, and a large 10-sign Harappan signboard.',
     language: 'en',
+    translations: {
+      en: {
+        questionText: 'Unlike most Indus cities that were divided into two parts, which UNESCO World Heritage Harappan site was uniquely divided into three parts (Citadel, Middle Town, and Lower Town) and known for stone-cut water reservoirs?',
+        options: { A: 'Surkotada', B: 'Alamgirpur', C: 'Dholavira', D: 'Sutkagendor' },
+        explanation: 'Dholavira, located on Khadir Bet island in the Rann of Kutch (Gujarat), was inscribed as a UNESCO World Heritage Site in 2021. It stands out for its tripartite town plan, massive stone water-harvesting reservoirs, and a large 10-sign Harappan signboard.',
+      },
+      te: {
+        questionText: 'రెండు భాగాలుగా విభజించబడిన ఇతర సింధు నగరాల మాదిరిగా కాకుండా, మూడు భాగాలుగా (కోట, మధ్య నగరం, దిగువ నగరం) విభజించబడి రాతి నీటి జలాశయాలకు ప్రసిద్ధి చెందిన యునెస్కో ప్రపంచ వారసత్వ హరప్పా ప్రదేశం ఏది?',
+        options: { A: 'సుర్కోటడా', B: 'ఆలంగీర్‌పూర్', C: 'ధోలావీరా', D: 'సుత్కాజెండోర్' },
+        explanation: 'గుజరాత్‌లోని రాన్ ఆఫ్ కచ్ ప్రాంతంలోని ఖదీర్ బెట్ ద్వీపంలో ఉన్న ధోలావీరా 2021లో యునెస్కో ప్రపంచ వారసత్వ ప్రదేశంగా గుర్తింపు పొందింది. ఇది త్రిభాగ నగర ప్రణాళిక, భారీ రాతి నీటి సంరక్షణ జలాశయాలు మరియు 10 అక్షరాల హరప్పా ఫలకానికి ప్రసిద్ధి చెందింది.',
+      },
+    },
   },
   {
     id: 'q-ivc-sample-4',
-    appId: 'andhra-pradesh-appsc-group-2-en',
+    appId: DEFAULT_CONSOLIDATED_APP_ID,
     subjectId: 'subj-indian-history',
     category: 'prelims',
     unitId: 'unit-ih-ancient',
@@ -396,10 +436,22 @@ const defaultSampleQuestions = [
     correctOption: 'B',
     explanation: 'Kalibangan, located on the banks of the Ghaggar river in Rajasthan, yielded the world\'s earliest excavated ploughed field (Early Harappan phase) along with a row of seven rectangular fire altars on the citadel.',
     language: 'en',
+    translations: {
+      en: {
+        questionText: 'Archaeological evidence of the earliest ploughed agricultural field (showing grid-pattern furrows for growing two crops simultaneously) and fire altars was discovered at:',
+        options: { A: 'Mohenjo-daro', B: 'Kalibangan', C: 'Harappa', D: 'Daimabad' },
+        explanation: 'Kalibangan, located on the banks of the Ghaggar river in Rajasthan, yielded the world\'s earliest excavated ploughed field (Early Harappan phase) along with a row of seven rectangular fire altars on the citadel.',
+      },
+      te: {
+        questionText: 'ఒకేసారి రెండు పంటలు పండించేందుకు గ్రిడ్ ఆకారంలో దున్నిన అత్యంత పురాతన వ్యవసాయ భూమి మరియు అగ్ని వేదికల పురావస్తు ఆధారాలు ఎక్కడ లభించాయి?',
+        options: { A: 'మొహెంజోదారో', B: 'కాళీబంగన్', C: 'హరప్పా', D: 'దైమాబాద్' },
+        explanation: 'రాజస్థాన్‌లోని ఘగ్గర్ నది ఒడ్డున ఉన్న కాళీబంగన్ వద్ద ప్రపంచంలోనే అత్యంత పురాతన దున్నిన వ్యవసాయ భూమి (తొలి హరప్పా దశ) మరియు కోటపై ఏడు దీర్ఘచతురస్రాకార అగ్ని వేదికల వరుస కనుగొనబడ్డాయి.',
+      },
+    },
   },
   {
     id: 'q-ivc-sample-5',
-    appId: 'andhra-pradesh-appsc-group-2-en',
+    appId: DEFAULT_CONSOLIDATED_APP_ID,
     subjectId: 'subj-indian-history',
     category: 'prelims',
     unitId: 'unit-ih-ancient',
@@ -415,6 +467,18 @@ const defaultSampleQuestions = [
     correctOption: 'D',
     explanation: 'The Pashupati Seal depicts a horned three-faced deity seated in a yogic posture surrounded by four wild animals—an elephant, a tiger, a rhinoceros, and a buffalo—with two deer beneath the throne. The horse is absent from Harappan seals.',
     language: 'en',
+    translations: {
+      en: {
+        questionText: 'The famous steatite "Pashupati Seal" (Proto-Shiva seated in a yogic posture surrounded by an elephant, tiger, rhinoceros, and buffalo) was excavated from Mohenjo-daro. Which animal is NOT depicted among the four main animals surrounding the figure?',
+        options: { A: 'Elephant', B: 'Tiger', C: 'Rhinoceros', D: 'Horse' },
+        explanation: 'The Pashupati Seal depicts a horned three-faced deity seated in a yogic posture surrounded by four wild animals—an elephant, a tiger, a rhinoceros, and a buffalo—with two deer beneath the throne. The horse is absent from Harappan seals.',
+      },
+      te: {
+        questionText: 'మొహెంజోదారోలో లభించిన ప్రసిద్ధ స్టీటైట్ "పశుపతి ముద్ర" (యోగాసనంలో కూర్చున్న ఆది శివుని చుట్టూ ఏనుగు, పులి, ఖడ్గమృగం మరియు గేదె ఉన్న ముద్ర) లో చుట్టూ ఉన్న నాలుగు ప్రధాన జంతువులలో లేని జంతువు ఏది?',
+        options: { A: 'ఏనుగు', B: 'పులి', C: 'ఖడ్గమృగం', D: 'గుర్రం' },
+        explanation: 'పశుపతి ముద్రలో యోగాసనంలో ఉన్న మూడు ముఖాల దైవం చుట్టూ ఏనుగు, పులి, ఖడ్గమృగం మరియు గేదె అనే నాలుగు వన్యప్రాణులు, ఆసనం క్రింద రెండు జింకలు చెక్కబడి ఉంటాయి. హరప్పా ముద్రలలో గుర్రం కనిపించదు.',
+      },
+    },
   },
 ];
 
@@ -548,11 +612,31 @@ function readDb() {
       needsDbSave = true;
     }
 
-    // Strictly enforce the 542 apps catalog while preserving existing syllabus for allowed apps
-    const previousAppsCount = Array.isArray(data.apps) ? data.apps.length : 0;
-    data.apps = mergeExamNetworkWithExistingDb(Array.isArray(data.apps) ? data.apps : []);
-    if (data.apps.length !== previousAppsCount) {
+    // Consolidate all 542 medium-specific apps into 271 single bilingual apps & remap all domain records safely
+    const migrationResult = migrateAppStateToConsolidatedApps(data);
+    data = migrationResult.state;
+    if (migrationResult.migrated) {
       needsDbSave = true;
+    }
+
+    // Backfill Telugu translations on the 5 built-in sample MCQs if not yet present
+    if (Array.isArray(data.questions)) {
+      const sampleById = new Map(defaultSampleQuestions.map((sq) => [sq.id, sq]));
+      data.questions = data.questions.map((q: any) => {
+        const sample = sampleById.get(q?.id);
+        if (sample && (!q.translations || !q.translations.te)) {
+          needsDbSave = true;
+          return {
+            ...q,
+            translations: {
+              ...sample.translations,
+              ...(q.translations || {}),
+              te: q.translations?.te || sample.translations.te,
+            },
+          };
+        }
+        return q;
+      });
     }
 
     if (needsDbSave) {
@@ -602,7 +686,8 @@ app.get("/api/questions", (req, res) => {
   let questions = db.questions || [];
 
   if (appId) {
-    questions = questions.filter((q: any) => q.appId === String(appId));
+    const targetAppId = resolveConsolidatedAppId(String(appId));
+    questions = questions.filter((q: any) => resolveConsolidatedAppId(q.appId) === targetAppId);
   }
   if (subjectId) {
     questions = questions.filter((q: any) => q.subjectId === String(subjectId));
@@ -624,28 +709,16 @@ app.get("/api/questions", (req, res) => {
   });
 });
 
-// Save updated database state with hierarchy integrity enforcement
+// Save updated database state with consolidated bilingual app integrity enforcement
 app.post("/api/save", (req, res) => {
   const newState = req.body;
   if (!newState || !newState.apps || !newState.questions) {
     return res.status(400).json({ error: "Invalid state format" });
   }
 
-  // Strictly enforce the 542 apps catalog
-  newState.apps = mergeExamNetworkWithExistingDb(Array.isArray(newState.apps) ? newState.apps : []);
+  const { state: consolidatedState } = migrateAppStateToConsolidatedApps(newState);
 
-  // Sanitize and ensure every question preserves strict hierarchy IDs
-  if (Array.isArray(newState.questions)) {
-    newState.questions = newState.questions.map((q: any) => ({
-      ...q,
-      subjectId: q.subjectId || '',
-      unitId: q.unitId || '',
-      topicId: q.topicId || '',
-      subtopic: q.subtopic || 'General Practice',
-    }));
-  }
-
-  writeDb(newState);
+  writeDb(consolidatedState);
   res.json({ success: true, message: "Database saved successfully" });
 });
 
@@ -976,7 +1049,7 @@ const createOrderHandler = async (req: express.Request, res: express.Response) =
     }
 
     const db = readDb();
-    const resolvedAppId = appId || "andhra-pradesh-appsc-group-2-en";
+    const resolvedAppId = resolveConsolidatedAppId(appId || DEFAULT_CONSOLIDATED_APP_ID);
 
     // Strictly enforce Admin's per-app / selective / global gateway enablement
     if (!isGatewayEnabledForApp(db, resolvedAppId, gateway)) {
@@ -1216,7 +1289,7 @@ app.post("/api/razorpay/create-subscription", async (req, res) => {
             planName: plan.name,
             userId: userId || "usr_guest",
             userEmail: userEmail || "",
-            appId: appId || "andhra-pradesh-appsc-group-2-en"
+            appId: resolveConsolidatedAppId(appId || DEFAULT_CONSOLIDATED_APP_ID)
           }
         });
         if (rzpSub && rzpSub.id) {
@@ -1244,7 +1317,7 @@ app.post("/api/razorpay/create-subscription", async (req, res) => {
       status: "created",
       type: "recurring_autopay",
       createdAt: new Date().toISOString(),
-      appId: appId || "andhra-pradesh-appsc-group-2-en"
+      appId: resolveConsolidatedAppId(appId || DEFAULT_CONSOLIDATED_APP_ID)
     };
 
     db.subscriptionsRecords.push(subRecord);
@@ -1310,8 +1383,8 @@ const verifyPaymentHandler = async (req: express.Request, res: express.Response)
     const matchedOrder = db.orders.find((o: any) => o.razorpayOrderId === resolvedOrderId);
     const resolvedGateway = String(matchedOrder?.gateway || rawGateway || "razorpay").toLowerCase();
     const resolvedPlanId = matchedOrder?.planId || planId || "sub-1";
-    const resolvedAppId = matchedOrder?.appId || appId || "andhra-pradesh-appsc-group-2-en";
-    const resolvedAppName = matchedOrder?.appName || appName || "APPSC Group 2";
+    const resolvedAppId = resolveConsolidatedAppId(matchedOrder?.appId || appId || DEFAULT_CONSOLIDATED_APP_ID);
+    const resolvedAppName = matchedOrder?.appName || appName || "APPSC GROUP-2";
     const resolvedMethod =
       paymentMethod ||
       method ||
@@ -2599,14 +2672,21 @@ app.delete("/api/leaderboard/groups/:groupId/leave", async (req, res) => {
 // Configure Vite middleware or static serving
 async function setupServer() {
   if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
+    const vitePromise = createViteServer({
       server: { 
         middlewareMode: true,
         hmr: false
       },
       appType: "spa",
     });
-    app.use(vite.middlewares);
+    app.use(async (req, res, next) => {
+      try {
+        const vite = await vitePromise;
+        return vite.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distPath = fs.existsSync(path.join(process.cwd(), "dist", "index.html"))
       ? path.join(process.cwd(), "dist")

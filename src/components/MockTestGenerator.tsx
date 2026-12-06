@@ -30,6 +30,10 @@ import {
   ArrowUp,
   ArrowDown,
   History,
+  Sparkles,
+  Zap,
+  Sliders,
+  CheckCircle2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -75,12 +79,48 @@ const EMPTY_SOURCES: QuestionSourceSelection = {
 };
 
 const SECTION_CARD_PALETTE = [
-  { bg: 'bg-[#EFF6FF]', border: 'border-sky-300', numBg: 'bg-sky-600 text-white', accent: 'text-sky-900' },
-  { bg: 'bg-[#ECFDF5]', border: 'border-emerald-300', numBg: 'bg-emerald-600 text-white', accent: 'text-emerald-900' },
-  { bg: 'bg-[#FFFBEB]', border: 'border-amber-300', numBg: 'bg-amber-600 text-white', accent: 'text-amber-900' },
-  { bg: 'bg-[#FDF2F8]', border: 'border-pink-300', numBg: 'bg-pink-600 text-white', accent: 'text-pink-900' },
-  { bg: 'bg-[#ECFEFF]', border: 'border-cyan-300', numBg: 'bg-cyan-600 text-white', accent: 'text-cyan-900' },
-  { bg: 'bg-[#F5F3FF]', border: 'border-violet-300', numBg: 'bg-violet-600 text-white', accent: 'text-violet-900' },
+  {
+    bg: 'bg-gradient-to-br from-[#DFF0FF] via-[#EBF6FF] to-[#E2ECFF]',
+    border: 'border-sky-300/95',
+    numBg: 'bg-gradient-to-br from-sky-600 to-indigo-600 text-white',
+    accent: 'text-sky-950',
+    badgeBg: 'bg-sky-100 text-sky-900 border-sky-300',
+  },
+  {
+    bg: 'bg-gradient-to-br from-[#D8FBE8] via-[#E8FDF1] to-[#DCF8EE]',
+    border: 'border-emerald-300/95',
+    numBg: 'bg-gradient-to-br from-emerald-600 to-teal-600 text-white',
+    accent: 'text-emerald-950',
+    badgeBg: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+  },
+  {
+    bg: 'bg-gradient-to-br from-[#FFEEC8] via-[#FFF6DE] to-[#FFECD2]',
+    border: 'border-amber-300/95',
+    numBg: 'bg-gradient-to-br from-amber-600 to-orange-600 text-white',
+    accent: 'text-amber-950',
+    badgeBg: 'bg-amber-100 text-amber-900 border-amber-300',
+  },
+  {
+    bg: 'bg-gradient-to-br from-[#FCDFEB] via-[#FDECF3] to-[#FCE2F1]',
+    border: 'border-pink-300/95',
+    numBg: 'bg-gradient-to-br from-pink-600 to-rose-600 text-white',
+    accent: 'text-pink-950',
+    badgeBg: 'bg-pink-100 text-pink-900 border-pink-300',
+  },
+  {
+    bg: 'bg-gradient-to-br from-[#D6FAFE] via-[#E8FDFF] to-[#DCF6FD]',
+    border: 'border-cyan-300/95',
+    numBg: 'bg-gradient-to-br from-cyan-600 to-sky-600 text-white',
+    accent: 'text-cyan-950',
+    badgeBg: 'bg-cyan-100 text-cyan-900 border-cyan-300',
+  },
+  {
+    bg: 'bg-gradient-to-br from-[#EAE2FF] via-[#F3EEFF] to-[#E6DCFF]',
+    border: 'border-violet-300/95',
+    numBg: 'bg-gradient-to-br from-violet-600 to-purple-600 text-white',
+    accent: 'text-violet-950',
+    badgeBg: 'bg-violet-100 text-violet-900 border-violet-300',
+  },
 ];
 
 const QUICK_SECTION_PRESETS = [
@@ -88,6 +128,73 @@ const QUICK_SECTION_PRESETS = [
   { name: 'Reasoning', keywords: ['mental ability', 'reasoning', 'logic', 'analytical'], isCa: false },
   { name: 'General Studies', keywords: ['history', 'geography', 'society', 'constitution', 'economy', 'science'], isCa: false },
   { name: 'Current Affairs', keywords: ['current'], isCa: true },
+];
+
+const QUICK_TEST_TEMPLATES = [
+  {
+    id: 'mini_15',
+    title: 'Quick Daily Drill',
+    badge: '15 Mins · Fast',
+    desc: '15 MCQs · +1 / -0.25 · Great for daily warm-up',
+    questions: 15,
+    duration: 15,
+    pos: 1,
+    neg: 0.25,
+    difficulty: 'mixed' as const,
+    useSections: false,
+    cardBg: 'bg-gradient-to-br from-[#DCFCEB] via-[#EAFDF3] to-[#D6F5E8] border-emerald-400/90 hover:border-emerald-600',
+    activeRing: 'ring-2 ring-emerald-600 border-emerald-600',
+    iconBg: 'bg-gradient-to-br from-emerald-600 to-teal-600 text-white',
+    badgeBg: 'bg-emerald-700 text-white',
+  },
+  {
+    id: 'standard_30',
+    title: 'Standard Chapter Mock',
+    badge: '30 Mins · Balanced',
+    desc: '30 MCQs · +1 / -0.25 · Ideal topic & subject test',
+    questions: 30,
+    duration: 30,
+    pos: 1,
+    neg: 0.25,
+    difficulty: 'mixed' as const,
+    useSections: false,
+    cardBg: 'bg-gradient-to-br from-[#DCEBFF] via-[#EAF3FF] to-[#E0E7FF] border-indigo-400/90 hover:border-indigo-600',
+    activeRing: 'ring-2 ring-indigo-600 border-indigo-600',
+    iconBg: 'bg-gradient-to-br from-indigo-600 to-blue-600 text-white',
+    badgeBg: 'bg-indigo-700 text-white',
+  },
+  {
+    id: 'power_60',
+    title: 'Sectional Power Test',
+    badge: '60 Mins · Intensive',
+    desc: '60 MCQs · +1 / -0.33 · Deep practice across syllabus',
+    questions: 60,
+    duration: 60,
+    pos: 1,
+    neg: 0.33,
+    difficulty: 'medium' as const,
+    useSections: false,
+    cardBg: 'bg-gradient-to-br from-[#FFECC4] via-[#FFF5DC] to-[#FFE4C4] border-amber-400/90 hover:border-amber-600',
+    activeRing: 'ring-2 ring-amber-600 border-amber-600',
+    iconBg: 'bg-gradient-to-br from-amber-600 to-orange-600 text-white',
+    badgeBg: 'bg-amber-700 text-white',
+  },
+  {
+    id: 'grand_150',
+    title: 'Full Exam Hall Paper',
+    badge: '150 Mins · Exam Pattern',
+    desc: '150 MCQs · +1 / -0.33 · Full-length simulation',
+    questions: 150,
+    duration: 150,
+    pos: 1,
+    neg: 0.33,
+    difficulty: 'mixed' as const,
+    useSections: false,
+    cardBg: 'bg-gradient-to-br from-[#EADFFF] via-[#F3ECFF] to-[#FCE4F2] border-violet-400/90 hover:border-violet-600',
+    activeRing: 'ring-2 ring-violet-600 border-violet-600',
+    iconBg: 'bg-gradient-to-br from-violet-600 to-purple-600 text-white',
+    badgeBg: 'bg-violet-700 text-white',
+  },
 ];
 
 function createEmptySectionDraft(
@@ -185,6 +292,7 @@ export default function MockTestGenerator({
 
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('standard_30');
 
   // Step 1: Syllabus Category
   const [examStage, setExamStage] = useState<'prelims' | 'mains' | 'both'>('prelims');
@@ -198,7 +306,7 @@ export default function MockTestGenerator({
   const [negativeMarks, setNegativeMarks] = useState<number>(0.25);
   const [totalMarks, setTotalMarks] = useState<number>(30);
 
-  // Step 3: Custom Examination Sections
+  // Step 3: Paper Structure Mode (Simple Unified Paper vs Multi-Section Paper)
   const [useCustomSections, setUseCustomSections] = useState<boolean>(false);
   const [customSections, setCustomSections] = useState<CustomSectionDraft[]>([]);
   const [hasSavedLayout, setHasSavedLayout] = useState<boolean>(() => {
@@ -273,7 +381,7 @@ export default function MockTestGenerator({
         setTotalQuestions(sum);
       }
     }
-  }, [useCustomSections, customSections]);
+  }, [useCustomSections, customSections, totalQuestions]);
 
   // Auto-sync totalMarks with totalQuestions * positiveMarks
   useEffect(() => {
@@ -437,6 +545,20 @@ export default function MockTestGenerator({
     return issues;
   }, [useCustomSections, sectionsAvailability, totalUniqueAvailable, totalQuestions]);
 
+  // Apply 1-Tap Quick Template
+  const handleApplyTemplate = (tpl: (typeof QUICK_TEST_TEMPLATES)[number]) => {
+    setGenError(null);
+    setSelectedTemplateId(tpl.id);
+    setUseCustomSections(tpl.useSections);
+    const cappedQs =
+      totalUniqueAvailable > 0 ? Math.min(tpl.questions, Math.max(5, totalUniqueAvailable)) : tpl.questions;
+    setTotalQuestions(cappedQs);
+    setDurationMinutes(cappedQs);
+    setPositiveMarks(tpl.pos);
+    setNegativeMarks(tpl.neg);
+    setDifficulty(tpl.difficulty);
+  };
+
   // Custom Section CRUD Handlers
   const handleToggleCustomSections = (enabled: boolean) => {
     setGenError(null);
@@ -566,6 +688,12 @@ export default function MockTestGenerator({
     setMainSources({ ...EMPTY_SOURCES });
     setCustomSections([]);
     setUseCustomSections(false);
+    setSelectedTemplateId('standard_30');
+    setTotalQuestions(30);
+    setDurationMinutes(30);
+    setPositiveMarks(1);
+    setNegativeMarks(0.25);
+    setDifficulty('mixed');
     setGenError(null);
   };
 
@@ -607,7 +735,7 @@ export default function MockTestGenerator({
     setGenError(null);
 
     if (!testTitle.trim()) {
-      setGenError('Please enter a Mock Test Title in Basic Test Settings.');
+      setGenError('Please enter a Mock Test Title in Step 2 (Basic Test Settings).');
       return;
     }
 
@@ -625,7 +753,7 @@ export default function MockTestGenerator({
 
     if (poolShortfallIssues.length > 0) {
       setGenError(
-        `${poolShortfallIssues[0]} Click "Fit Counts to Available" or adjust your selected sources before generating.`
+        `${poolShortfallIssues[0]} Click "Auto-Fit to Available Pool" or adjust your selected sources before generating.`
       );
       return;
     }
@@ -758,52 +886,121 @@ export default function MockTestGenerator({
       Object.values(sectionsAvailability.simulatedShortfalls).some((s) => s.assignable > 0)) ||
       (!useCustomSections && totalUniqueAvailable > 0));
 
+  const isReadyToGenerate =
+    configValidation.isValid && poolShortfallIssues.length === 0 && totalUniqueAvailable > 0;
+
   return (
-    <div className="fixed inset-0 z-50 bg-[#F8FAFC] overflow-y-auto text-slate-900 font-sans">
-      <div className="max-w-5xl mx-auto min-h-screen flex flex-col pb-10">
-        {/* Compact Sticky Header */}
-        <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors cursor-pointer shrink-0"
-              aria-label="Back to Mock Tests"
-            >
-              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
-                Custom Mock Test Generator
-              </h1>
-              <p className="text-xs text-slate-600 truncate">
-                {activeApp?.name || 'Exam Portal'} ·{' '}
-                {useCustomSections
-                  ? `${customSections.length} Custom Examination Sections`
-                  : 'Standard Syllabus & Current Affairs Mode'}
-              </p>
+    <div className="fixed inset-0 z-50 bg-gradient-to-br from-[#DEE9FF] via-[#E8F3FF] to-[#E2F7F0] overflow-y-auto text-slate-900 font-sans screen-open-combo">
+      <div className="max-w-5xl mx-auto min-h-screen flex flex-col pb-12">
+        {/* Premium Tinted Sticky Header */}
+        <header className="sticky top-0 z-30 bg-gradient-to-r from-[#E6EEFF]/95 via-[#EDF5FF]/95 to-[#E4F9F3]/95 backdrop-blur-md border-b border-indigo-200/90 px-3.5 py-2.5 sm:px-6 sm:py-3 shadow-xs">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-2 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 hover:brightness-105 text-white transition-all cursor-pointer shrink-0 shadow-2xs"
+                aria-label="Back to Mock Tests"
+              >
+                <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="text-sm sm:text-lg font-black tracking-tight text-indigo-950 truncate">
+                    Custom Mock Test Generator
+                  </h1>
+                  <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                    <Sparkles className="w-2.5 h-2.5" />
+                    Easy 4-Step Studio
+                  </span>
+                </div>
+                <p className="text-[11px] sm:text-xs font-semibold text-indigo-900/75 truncate">
+                  {activeApp?.name || 'Exam Portal'} · Build your custom exam paper in seconds
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <div
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-[11px] sm:text-xs font-extrabold tabular-nums shadow-2xs ${
+                  totalUniqueAvailable >= totalQuestions
+                    ? 'bg-gradient-to-r from-[#D6FBE6] to-[#E6FDF0] border-emerald-400 text-emerald-950'
+                    : 'bg-gradient-to-r from-[#FFE8EC] to-[#FFF0F2] border-rose-400 text-rose-950'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span>Pool: {totalUniqueAvailable} Qs</span>
+              </div>
+
+              {(useCustomSections ||
+                mainSources.subjectIds.length > 0 ||
+                mainSources.caCategories.length > 0 ||
+                mainSources.caMonths.length > 0) && (
+                <button
+                  type="button"
+                  onClick={handleResetAll}
+                  className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#FFE4E8] to-[#FFF0F3] hover:from-rose-200 hover:to-rose-100 border border-rose-300 text-xs font-extrabold text-rose-900 flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 shadow-2xs"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EEF2FF] border border-indigo-200 text-xs font-bold text-indigo-900 tabular-nums">
-              <Layers className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span>Available Pool: {totalUniqueAvailable} Qs</span>
-            </div>
-
-            {(useCustomSections ||
-              mainSources.subjectIds.length > 0 ||
-              mainSources.caCategories.length > 0 ||
-              mainSources.caMonths.length > 0) && (
-              <button
-                type="button"
-                onClick={handleResetAll}
-                className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-xs font-bold text-slate-700 hover:text-rose-700 flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+          {/* 4-Step Visual Progress Guide Strip */}
+          <div className="grid grid-cols-4 gap-1.5 pt-2 mt-2 border-t border-indigo-200/70">
+            {[
+              {
+                num: '1',
+                title: 'Exam Stage',
+                val: examStage === 'both' ? 'Full (Both)' : examStage === 'prelims' ? 'Prelims' : 'Mains',
+                bg: 'bg-gradient-to-r from-[#D8EEFF] to-[#E6F4FF] border-sky-300 text-sky-950',
+                badge: 'bg-sky-600 text-white',
+              },
+              {
+                num: '2',
+                title: 'Size & Marks',
+                val: `${totalQuestions} Qs · ${durationMinutes}m`,
+                bg: 'bg-gradient-to-r from-[#E4E2FF] to-[#EFEeff] border-indigo-300 text-indigo-950',
+                badge: 'bg-indigo-600 text-white',
+              },
+              {
+                num: '3',
+                title: 'Paper Format',
+                val: useCustomSections ? `${customSections.length} Sections` : 'Single Paper',
+                bg: 'bg-gradient-to-r from-[#EDE0FF] to-[#F5EEFF] border-violet-300 text-violet-950',
+                badge: 'bg-violet-600 text-white',
+              },
+              {
+                num: '4',
+                title: 'Topics & Ready',
+                val: isReadyToGenerate ? 'Ready to Start' : 'Check Pool',
+                bg: isReadyToGenerate
+                  ? 'bg-gradient-to-r from-[#D4FAE5] to-[#E6FDF0] border-emerald-400 text-emerald-950'
+                  : 'bg-gradient-to-r from-[#FFEEC8] to-[#FFF6DE] border-amber-400 text-amber-950',
+                badge: isReadyToGenerate ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white',
+              },
+            ].map((st) => (
+              <div
+                key={st.num}
+                className={`px-2 py-1 rounded-lg border flex items-center gap-1.5 min-w-0 ${st.bg}`}
               >
-                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Reset</span>
-              </button>
-            )}
+                <span
+                  className={`w-4 h-4 rounded-md text-[10px] font-black flex items-center justify-center shrink-0 tabular-nums ${st.badge}`}
+                >
+                  {st.num}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[9px] sm:text-[10px] font-bold opacity-75 truncate leading-tight">
+                    {st.title}
+                  </div>
+                  <div className="text-[10px] sm:text-[11px] font-extrabold truncate leading-tight tabular-nums">
+                    {st.val}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </header>
 
@@ -813,7 +1010,7 @@ export default function MockTestGenerator({
           {genError && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-[#FFF1F2] border border-rose-300 text-rose-900 text-xs font-semibold flex items-start gap-2.5"
+              className="p-3.5 rounded-2xl bg-gradient-to-r from-[#FFE2E6] via-[#FFECF0] to-[#FFE4E8] border-2 border-rose-400 text-rose-950 text-xs font-bold flex items-start gap-2.5 shadow-sm"
             >
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <span className="flex-1 leading-relaxed">{genError}</span>
@@ -821,24 +1018,94 @@ export default function MockTestGenerator({
           )}
 
           {/* ============================================================== */}
-          {/* STEP 1: SELECT SYLLABUS CATEGORY                               */}
+          {/* QUICK 1-TAP READY TEMPLATES (2x2 GRID)                         */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-[#EFF6FF] border border-sky-200 p-4 space-y-3">
+          <section className="rounded-2xl bg-gradient-to-br from-[#FFF4D6] via-[#FFF9E8] to-[#FFE8D6] border border-amber-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-lg bg-sky-600 text-white text-xs font-extrabold flex items-center justify-center tabular-nums shrink-0">
-                  1
-                </span>
+                <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                  <Zap className="w-4 h-4" />
+                </div>
                 <div>
-                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
-                    Select Syllabus Category
+                  <h2 className="text-xs sm:text-sm font-black text-amber-950">
+                    Instant 1-Tap Mock Test Blueprints
                   </h2>
-                  <p className="text-xs text-slate-600">
-                    Choose the examination stage to scope available subjects and question bank.
+                  <p className="text-[11px] font-semibold text-amber-900/80">
+                    Tap any preset card below to auto-fill questions, time, and negative marking—or customize every detail below.
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-sky-900 tabular-nums">
+              <span className="text-[11px] font-extrabold text-amber-950 bg-white/85 px-2.5 py-1 rounded-lg border border-amber-300">
+                Fastest Way to Start
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
+              {QUICK_TEST_TEMPLATES.map((tpl) => {
+                const isSelected =
+                  !useCustomSections &&
+                  selectedTemplateId === tpl.id &&
+                  totalQuestions ===
+                    (totalUniqueAvailable > 0
+                      ? Math.min(tpl.questions, Math.max(5, totalUniqueAvailable))
+                      : tpl.questions);
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => handleApplyTemplate(tpl)}
+                    className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 shadow-2xs ${
+                      tpl.cardBg
+                    } ${isSelected ? tpl.activeRing : ''}`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-tight ${tpl.badgeBg}`}
+                        >
+                          {tpl.badge}
+                        </span>
+                        {isSelected && (
+                          <CheckCircle2 className="w-4 h-4 text-slate-900 shrink-0" />
+                        )}
+                      </div>
+                      <div className="text-xs sm:text-sm font-black text-slate-900 leading-snug">
+                        {tpl.title}
+                      </div>
+                      <p className="text-[10px] sm:text-[11px] font-semibold text-slate-700 leading-snug">
+                        {tpl.desc}
+                      </p>
+                    </div>
+
+                    <div className="pt-1.5 border-t border-slate-900/10 flex items-center justify-between text-[10px] font-extrabold text-slate-900 tabular-nums">
+                      <span>{tpl.questions} Questions</span>
+                      <span>{tpl.duration} Mins</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* ============================================================== */}
+          {/* STEP 1: SELECT SYLLABUS CATEGORY                               */}
+          {/* ============================================================== */}
+          <section className="rounded-2xl bg-gradient-to-br from-[#DDF0FF] via-[#EBF6FF] to-[#E0EAFF] border border-sky-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-sky-600 to-indigo-600 text-white text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs">
+                  1
+                </span>
+                <div>
+                  <h2 className="text-sm sm:text-base font-black text-sky-950">
+                    Step 1: Choose Examination Stage
+                  </h2>
+                  <p className="text-[11px] sm:text-xs font-semibold text-sky-900/80">
+                    Pick whether your mock test should pull from Prelims, Mains, or the Complete Combined Syllabus.
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-xl bg-white/90 border border-sky-300 text-xs font-extrabold text-sky-950 tabular-nums shadow-2xs">
                 {stageSyllabus.length} Subjects · {countMaps.totalForStage} Qs Ready
               </span>
             </div>
@@ -849,25 +1116,37 @@ export default function MockTestGenerator({
                   {
                     id: 'prelims',
                     label: 'Prelims Syllabus',
-                    desc: 'Screening & objective foundation',
-                    activeBg: 'bg-[#ECFDF5] border-emerald-500 ring-2 ring-emerald-500/20',
+                    desc: 'Screening & objective foundation papers',
+                    activeBg:
+                      'bg-gradient-to-br from-[#C8F9DF] via-[#DCVCEB] to-[#C2F5DC] border-emerald-600 ring-2 ring-emerald-500/30 shadow-sm',
+                    idleBg:
+                      'bg-gradient-to-br from-[#E6FCF0] via-[#F0FEF7] to-[#E2F9EC] border-emerald-300/90 hover:border-emerald-500',
                     checkBg: 'bg-emerald-600',
+                    pillBg: 'bg-emerald-700 text-white',
                     stats: stageOverview.prelims,
                   },
                   {
                     id: 'mains',
                     label: 'Mains Syllabus',
-                    desc: 'Core papers & advanced syllabus',
-                    activeBg: 'bg-[#EEF2FF] border-indigo-500 ring-2 ring-indigo-500/20',
+                    desc: 'Core merit papers & advanced syllabus',
+                    activeBg:
+                      'bg-gradient-to-br from-[#D6E2FF] via-[#E4ECFF] to-[#DCE0FF] border-indigo-600 ring-2 ring-indigo-500/30 shadow-sm',
+                    idleBg:
+                      'bg-gradient-to-br from-[#ECF0FF] via-[#F3F6FF] to-[#E8ECFF] border-indigo-300/90 hover:border-indigo-500',
                     checkBg: 'bg-indigo-600',
+                    pillBg: 'bg-indigo-700 text-white',
                     stats: stageOverview.mains,
                   },
                   {
                     id: 'both',
                     label: 'Full Syllabus (Both)',
-                    desc: 'Combined Prelims + Mains pool',
-                    activeBg: 'bg-[#FFFBEB] border-amber-500 ring-2 ring-amber-500/20',
+                    desc: 'Combined Prelims + Mains question bank',
+                    activeBg:
+                      'bg-gradient-to-br from-[#FFE5B4] via-[#FFF0CE] to-[#FFDFB0] border-amber-600 ring-2 ring-amber-500/30 shadow-sm',
+                    idleBg:
+                      'bg-gradient-to-br from-[#FFF4DA] via-[#FFF9EB] to-[#FFEFD0] border-amber-300/90 hover:border-amber-500',
                     checkBg: 'bg-amber-600',
+                    pillBg: 'bg-amber-700 text-white',
                     stats: stageOverview.both,
                   },
                 ] as const
@@ -878,26 +1157,30 @@ export default function MockTestGenerator({
                     key={cat.id}
                     type="button"
                     onClick={() => handleSelectStage(cat.id)}
-                    className={`p-3 rounded-xl border text-left transition-colors cursor-pointer flex items-start justify-between gap-2 ${
-                      isSelected
-                        ? cat.activeBg
-                        : 'bg-white border-sky-200 hover:border-sky-400'
+                    className={`p-3 sm:p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-2.5 ${
+                      isSelected ? cat.activeBg : cat.idleBg
                     }`}
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-xs sm:text-sm font-black text-slate-900 truncate">
                         {cat.label}
                       </div>
-                      <div className="text-[11px] text-slate-600 truncate">{cat.desc}</div>
-                      <div className="text-[11px] font-bold text-slate-700 pt-1 tabular-nums">
-                        {cat.stats.subjects} Subjects · {cat.stats.questions} Qs
+                      <div className="text-[11px] font-medium text-slate-700 truncate">
+                        {cat.desc}
+                      </div>
+                      <div className="pt-1 flex items-center gap-1.5">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold tabular-nums ${cat.pillBg}`}
+                        >
+                          {cat.stats.subjects} Subjects · {cat.stats.questions} Qs
+                        </span>
                       </div>
                     </div>
                     <div
                       className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 border ${
                         isSelected
-                          ? `${cat.checkBg} border-transparent text-white`
-                          : 'bg-slate-50 border-slate-300 text-transparent'
+                          ? `${cat.checkBg} border-transparent text-white shadow-2xs`
+                          : 'bg-white/80 border-slate-300 text-transparent'
                       }`}
                     >
                       <Check className="w-3 h-3 stroke-[3]" />
@@ -909,59 +1192,68 @@ export default function MockTestGenerator({
           </section>
 
           {/* ============================================================== */}
-          {/* STEP 2: BASIC TEST SETTINGS                                    */}
+          {/* STEP 2: BASIC TEST SETTINGS (2x2 PREMIUM PARAMETER CARDS)      */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3.5">
+          <section className="rounded-2xl bg-gradient-to-br from-[#E6EAFF] via-[#EFF2FF] to-[#E8E2FF] border border-indigo-300/95 p-3.5 sm:p-4 space-y-3.5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center tabular-nums shrink-0">
+                <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs">
                   2
                 </span>
                 <div>
-                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
-                    Basic Test Settings
+                  <h2 className="text-sm sm:text-base font-black text-indigo-950">
+                    Step 2: Paper Name, Questions, Time & Marking
                   </h2>
-                  <p className="text-xs text-slate-600">
-                    Configure mock test title, question volume, duration, difficulty, and marking rules.
+                  <p className="text-[11px] sm:text-xs font-semibold text-indigo-900/80">
+                    Set your paper title, difficulty level, number of questions, timer, and marking rules.
                   </p>
                 </div>
               </div>
-              <div className="text-xs font-bold text-indigo-800 tabular-nums">
-                Max {totalMarks} Marks · +{positiveMarks} / -{negativeMarks}
+              <div className="px-2.5 py-1 rounded-xl bg-white/90 border border-indigo-300 text-xs font-extrabold text-indigo-950 tabular-nums shadow-2xs">
+                Total {totalMarks} Marks · +{positiveMarks} / -{negativeMarks}
               </div>
             </div>
 
-            {/* Title & Difficulty Row */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-              <div className="md:col-span-7 space-y-1">
+            {/* Title & Difficulty Row in distinct tinted sub-cards */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <div className="md:col-span-7 p-3 rounded-xl bg-gradient-to-r from-[#F2F5FF] to-[#F7F9FF] border border-indigo-200/90 space-y-1.5">
                 <label
                   htmlFor="mock-test-title"
-                  className="text-xs font-bold text-slate-700 block"
+                  className="text-xs font-extrabold text-indigo-950 flex items-center justify-between"
                 >
-                  Mock Test Title
+                  <span>Mock Test Title</span>
+                  <span className="text-[10px] font-bold text-indigo-700">Editable</span>
                 </label>
                 <input
                   id="mock-test-title"
                   type="text"
                   value={testTitle}
                   onChange={(e) => setTestTitle(e.target.value)}
-                  placeholder="Enter custom test title..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] border border-slate-300 focus:border-indigo-600 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none"
+                  placeholder="Enter custom mock test title..."
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-indigo-300 focus:border-indigo-600 text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none shadow-2xs"
                 />
               </div>
 
-              <div className="md:col-span-5 space-y-1">
-                <span className="text-xs font-bold text-slate-700 block">Difficulty Level</span>
-                <div className="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <div className="md:col-span-5 p-3 rounded-xl bg-gradient-to-r from-[#F3EEFF] to-[#F8F5FF] border border-violet-200/90 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-violet-950 flex items-center gap-1.5">
+                    <Sliders className="w-3.5 h-3.5 text-violet-700" />
+                    <span>Difficulty Level</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-violet-700 capitalize">
+                    {difficulty}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-1 bg-violet-100/80 p-1 rounded-xl border border-violet-200">
                   {(['mixed', 'easy', 'medium', 'hard'] as const).map((diff) => (
                     <button
                       key={diff}
                       type="button"
                       onClick={() => setDifficulty(diff)}
-                      className={`py-1.5 rounded-lg text-xs font-bold capitalize transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`py-1.5 rounded-lg text-xs font-extrabold capitalize transition-all cursor-pointer whitespace-nowrap ${
                         difficulty === diff
-                          ? 'bg-indigo-600 text-white'
-                          : 'text-slate-700 hover:bg-white'
+                          ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-2xs'
+                          : 'text-violet-950 hover:bg-white/80'
                       }`}
                     >
                       {diff}
@@ -971,11 +1263,11 @@ export default function MockTestGenerator({
               </div>
             </div>
 
-            {/* 4 Plain-Color Parameter Cards */}
+            {/* 2x2 / 4-Column Rich Tinted Parameter Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {/* Total Questions */}
-              <div className="p-3 rounded-xl bg-[#EFF6FF] border border-sky-200 space-y-1.5">
-                <label className="text-xs font-bold text-sky-900 flex items-center justify-between gap-1">
+              {/* Card 1: Total Questions */}
+              <div className="p-3 rounded-xl bg-gradient-to-br from-[#D8EEFF] via-[#E8F5FF] to-[#DCEBFF] border border-sky-300/95 space-y-2 shadow-2xs">
+                <label className="text-xs font-extrabold text-sky-950 flex items-center justify-between gap-1">
                   <span className="flex items-center gap-1.5">
                     <BookOpen className="w-3.5 h-3.5 text-sky-700 shrink-0" />
                     <span>Total Questions</span>
@@ -991,20 +1283,20 @@ export default function MockTestGenerator({
                     if (useCustomSections && customSections.length > 0) return;
                     setTotalQuestions(Math.max(1, Math.min(200, Number(e.target.value) || 1)));
                   }}
-                  className={`w-full border border-sky-300 rounded-lg px-2.5 py-1.5 text-sm font-extrabold tabular-nums text-slate-900 focus:outline-none focus:border-sky-600 ${
+                  className={`w-full border border-sky-400 rounded-lg px-2.5 py-1.5 text-sm font-black tabular-nums text-slate-900 focus:outline-none focus:border-sky-700 ${
                     useCustomSections && customSections.length > 0
-                      ? 'bg-sky-100/70 cursor-not-allowed'
+                      ? 'bg-sky-100/80 cursor-not-allowed'
                       : 'bg-white'
                   }`}
                 />
                 {useCustomSections && customSections.length > 0 ? (
-                  <p className="text-[11px] font-semibold text-sky-800">
+                  <p className="text-[10px] font-extrabold text-sky-900 bg-white/75 px-2 py-1 rounded-md border border-sky-200">
                     Auto-summed from {customSections.length}{' '}
                     {customSections.length === 1 ? 'section' : 'sections'}
                   </p>
                 ) : (
-                  <div className="flex gap-1">
-                    {[15, 30, 50, 100].map((preset) => (
+                  <div className="grid grid-cols-5 gap-1">
+                    {[15, 30, 50, 100, 150].map((preset) => (
                       <button
                         key={preset}
                         type="button"
@@ -1012,10 +1304,10 @@ export default function MockTestGenerator({
                           setTotalQuestions(preset);
                           setDurationMinutes(preset);
                         }}
-                        className={`flex-1 py-0.5 rounded-md text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
+                        className={`py-1 rounded-md text-[10px] font-extrabold tabular-nums cursor-pointer transition-colors ${
                           totalQuestions === preset
-                            ? 'bg-sky-600 text-white'
-                            : 'bg-white text-sky-900 border border-sky-200 hover:bg-sky-100'
+                            ? 'bg-sky-700 text-white shadow-2xs'
+                            : 'bg-white/90 text-sky-950 border border-sky-300 hover:bg-sky-100'
                         }`}
                       >
                         {preset}
@@ -1025,9 +1317,9 @@ export default function MockTestGenerator({
                 )}
               </div>
 
-              {/* Duration */}
-              <div className="p-3 rounded-xl bg-[#FFFBEB] border border-amber-200 space-y-1.5">
-                <label className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+              {/* Card 2: Duration */}
+              <div className="p-3 rounded-xl bg-gradient-to-br from-[#FFEBC2] via-[#FFF4DA] to-[#FFE4B8] border border-amber-300/95 space-y-2 shadow-2xs">
+                <label className="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                   <span>Duration (Mins)</span>
                 </label>
@@ -1039,18 +1331,18 @@ export default function MockTestGenerator({
                   onChange={(e) =>
                     setDurationMinutes(Math.max(1, Math.min(300, Number(e.target.value) || 1)))
                   }
-                  className="w-full bg-white border border-amber-300 rounded-lg px-2.5 py-1.5 text-sm font-extrabold tabular-nums text-slate-900 focus:outline-none focus:border-amber-600"
+                  className="w-full bg-white border border-amber-400 rounded-lg px-2.5 py-1.5 text-sm font-black tabular-nums text-slate-900 focus:outline-none focus:border-amber-700"
                 />
-                <div className="flex gap-1">
-                  {[15, 30, 60, 120].map((preset) => (
+                <div className="grid grid-cols-5 gap-1">
+                  {[15, 30, 60, 120, 150].map((preset) => (
                     <button
                       key={preset}
                       type="button"
                       onClick={() => setDurationMinutes(preset)}
-                      className={`flex-1 py-0.5 rounded-md text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
+                      className={`py-1 rounded-md text-[10px] font-extrabold tabular-nums cursor-pointer transition-colors ${
                         durationMinutes === preset
-                          ? 'bg-amber-600 text-white'
-                          : 'bg-white text-amber-900 border border-amber-200 hover:bg-amber-100'
+                          ? 'bg-amber-700 text-white shadow-2xs'
+                          : 'bg-white/90 text-amber-950 border border-amber-300 hover:bg-amber-100'
                       }`}
                     >
                       {preset}m
@@ -1059,11 +1351,11 @@ export default function MockTestGenerator({
                 </div>
               </div>
 
-              {/* Positive Marks */}
-              <div className="p-3 rounded-xl bg-[#ECFDF5] border border-emerald-200 space-y-1.5">
-                <label className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+              {/* Card 3: Positive Marks */}
+              <div className="p-3 rounded-xl bg-gradient-to-br from-[#D2FAE4] via-[#E4FCF0] to-[#CCF6E0] border border-emerald-300/95 space-y-2 shadow-2xs">
+                <label className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                  <span>Positive Marks</span>
+                  <span>Correct Answer (+)</span>
                 </label>
                 <input
                   type="number"
@@ -1071,18 +1363,18 @@ export default function MockTestGenerator({
                   min={0.25}
                   value={positiveMarks}
                   onChange={(e) => setPositiveMarks(Math.max(0.25, Number(e.target.value) || 1))}
-                  className="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-sm font-extrabold tabular-nums text-emerald-950 focus:outline-none focus:border-emerald-600"
+                  className="w-full bg-white border border-emerald-400 rounded-lg px-2.5 py-1.5 text-sm font-black tabular-nums text-emerald-950 focus:outline-none focus:border-emerald-700"
                 />
-                <div className="flex gap-1">
-                  {[1, 2].map((pm) => (
+                <div className="grid grid-cols-3 gap-1">
+                  {[1, 1.5, 2].map((pm) => (
                     <button
                       key={pm}
                       type="button"
                       onClick={() => setPositiveMarks(pm)}
-                      className={`flex-1 py-0.5 rounded-md text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
+                      className={`py-1 rounded-md text-[10px] font-extrabold tabular-nums cursor-pointer transition-colors ${
                         positiveMarks === pm
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-white text-emerald-900 border border-emerald-200 hover:bg-emerald-100'
+                          ? 'bg-emerald-700 text-white shadow-2xs'
+                          : 'bg-white/90 text-emerald-950 border border-emerald-300 hover:bg-emerald-100'
                       }`}
                     >
                       +{pm}
@@ -1091,11 +1383,11 @@ export default function MockTestGenerator({
                 </div>
               </div>
 
-              {/* Negative Marks */}
-              <div className="p-3 rounded-xl bg-[#FFF1F2] border border-rose-200 space-y-1.5">
-                <label className="text-xs font-bold text-rose-900 flex items-center gap-1.5">
+              {/* Card 4: Negative Marks */}
+              <div className="p-3 rounded-xl bg-gradient-to-br from-[#FFDCE4] via-[#FFEBF0] to-[#FFD4E0] border border-rose-300/95 space-y-2 shadow-2xs">
+                <label className="text-xs font-extrabold text-rose-950 flex items-center gap-1.5">
                   <Shield className="w-3.5 h-3.5 text-rose-700 shrink-0" />
-                  <span>Negative Marks</span>
+                  <span>Wrong Penalty (-)</span>
                 </label>
                 <input
                   type="number"
@@ -1103,21 +1395,21 @@ export default function MockTestGenerator({
                   min={0}
                   value={negativeMarks}
                   onChange={(e) => setNegativeMarks(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full bg-white border border-rose-300 rounded-lg px-2.5 py-1.5 text-sm font-extrabold tabular-nums text-rose-950 focus:outline-none focus:border-rose-600"
+                  className="w-full bg-white border border-rose-400 rounded-lg px-2.5 py-1.5 text-sm font-black tabular-nums text-rose-950 focus:outline-none focus:border-rose-700"
                 />
-                <div className="flex gap-1">
+                <div className="grid grid-cols-4 gap-1">
                   {[0, 0.25, 0.33, 0.5].map((nm) => (
                     <button
                       key={nm}
                       type="button"
                       onClick={() => setNegativeMarks(nm)}
-                      className={`flex-1 py-0.5 rounded-md text-[11px] font-bold tabular-nums cursor-pointer transition-colors ${
+                      className={`py-1 rounded-md text-[10px] font-extrabold tabular-nums cursor-pointer transition-colors ${
                         negativeMarks === nm
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-white text-rose-900 border border-rose-200 hover:bg-rose-100'
+                          ? 'bg-rose-700 text-white shadow-2xs'
+                          : 'bg-white/90 text-rose-950 border border-rose-300 hover:bg-rose-100'
                       }`}
                     >
-                      {nm === 0 ? 'None' : `-${nm}`}
+                      {nm === 0 ? 'No -ve' : `-${nm}`}
                     </button>
                   ))}
                 </div>
@@ -1126,56 +1418,118 @@ export default function MockTestGenerator({
           </section>
 
           {/* ============================================================== */}
-          {/* STEP 3: CUSTOM EXAMINATION SECTIONS                            */}
+          {/* STEP 3: CHOOSE PAPER STRUCTURE (EASY 2-CARD VISUAL SELECTOR)   */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-[#F5F3FF] border border-violet-200 p-4 space-y-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <section className="rounded-2xl bg-gradient-to-br from-[#EDE2FF] via-[#F4EEFF] to-[#E6D8FF] border border-violet-300/95 p-3.5 sm:p-4 space-y-3.5 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-6 h-6 rounded-lg bg-violet-600 text-white text-xs font-extrabold flex items-center justify-center tabular-nums shrink-0">
+                <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-violet-600 to-purple-600 text-white text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs">
                   3
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
-                    Custom Examination Sections
+                  <h2 className="text-sm sm:text-base font-black text-violet-950">
+                    Step 3: Choose Exam Paper Structure
                   </h2>
-                  <p className="text-xs text-slate-600">
-                    Divide your paper into named sections (e.g., Arithmetic, Reasoning, General Studies, Current Affairs) with independent question sources per section.
+                  <p className="text-[11px] sm:text-xs font-semibold text-violet-900/80">
+                    Pick <strong className="text-violet-950">Single Combined Paper</strong> for a quick test, or{' '}
+                    <strong className="text-violet-950">Multi-Section Exam Paper</strong> to split into named sections (Part A, Part B, etc.).
                   </p>
                 </div>
               </div>
 
-              {/* Mode Switch */}
-              <div className="flex items-center gap-2.5 shrink-0">
-                <span className="text-xs font-bold text-violet-950 whitespace-nowrap">
-                  {useCustomSections ? 'Custom Sections Active' : 'Enable Custom Sections'}
-                </span>
+              {hasSavedLayout && (
                 <button
                   type="button"
-                  role="switch"
-                  aria-checked={useCustomSections}
-                  onClick={() => handleToggleCustomSections(!useCustomSections)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
-                    useCustomSections ? 'bg-violet-600' : 'bg-slate-300'
+                  onClick={handleLoadSavedLayout}
+                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-violet-50 border border-violet-300 text-xs font-extrabold text-violet-900 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 shadow-2xs"
+                >
+                  <History className="w-3.5 h-3.5 text-violet-700 shrink-0" />
+                  <span>Restore Saved Sections</span>
+                </button>
+              )}
+            </div>
+
+            {/* 2 Clear Choice Cards: Single Combined Paper vs Multi-Section Paper */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleToggleCustomSections(false)}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                  !useCustomSections
+                    ? 'bg-gradient-to-br from-[#D4FAE5] via-[#E6FDF0] to-[#CCF5E0] border-emerald-600 ring-2 ring-emerald-500/30 shadow-sm'
+                    : 'bg-white/85 border-violet-200 hover:border-violet-400'
+                }`}
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                      Recommended · Easiest
+                    </span>
+                  </div>
+                  <div className="text-xs sm:text-sm font-black text-slate-900">
+                    Single Combined Paper
+                  </div>
+                  <p className="text-[11px] font-medium text-slate-700 leading-snug">
+                    One unified question paper ({totalQuestions} Qs). Pick all syllabus or specific subjects in Step 4 below.
+                  </p>
+                </div>
+                <div
+                  className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 border ${
+                    !useCustomSections
+                      ? 'bg-emerald-600 border-transparent text-white'
+                      : 'bg-slate-50 border-slate-300 text-transparent'
                   }`}
                 >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      useCustomSections ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
+                  <Check className="w-3 h-3 stroke-[3]" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleToggleCustomSections(true)}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-3 ${
+                  useCustomSections
+                    ? 'bg-gradient-to-br from-[#DDD0FF] via-[#EAE2FF] to-[#E2D4FF] border-violet-600 ring-2 ring-violet-500/30 shadow-sm'
+                    : 'bg-white/85 border-violet-200 hover:border-violet-400'
+                }`}
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-md bg-violet-700 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                      Advanced · Section-Wise
+                    </span>
+                  </div>
+                  <div className="text-xs sm:text-sm font-black text-slate-900">
+                    Multi-Section Exam Paper
+                  </div>
+                  <p className="text-[11px] font-medium text-slate-700 leading-snug">
+                    Divide paper into named tabs (e.g., Arithmetic, General Studies, Current Affairs) with separate question counts.
+                  </p>
+                </div>
+                <div
+                  className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 border ${
+                    useCustomSections
+                      ? 'bg-violet-600 border-transparent text-white'
+                      : 'bg-slate-50 border-slate-300 text-transparent'
+                  }`}
+                >
+                  <Check className="w-3 h-3 stroke-[3]" />
+                </div>
+              </button>
             </div>
 
             {/* Quick Section Presets + Add Section Controls */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-[11px] font-extrabold text-violet-950">
+                Quick Add Section:
+              </span>
               <button
                 type="button"
                 onClick={() => handleAddSection()}
-                className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:brightness-105 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition-all whitespace-nowrap shrink-0 shadow-2xs"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>Add Section</span>
+                <span>+ Custom Section</span>
               </button>
 
               {QUICK_SECTION_PRESETS.map((preset) => (
@@ -1183,36 +1537,25 @@ export default function MockTestGenerator({
                   key={preset.name}
                   type="button"
                   onClick={() => handleAddSection(preset)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-violet-100 border border-violet-200 text-xs font-bold text-violet-900 flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                  className="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-violet-100 border border-violet-300 text-xs font-extrabold text-violet-950 flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0 shadow-2xs"
                 >
                   <Plus className="w-3 h-3 text-violet-600 shrink-0" />
                   <span>{preset.name}</span>
                 </button>
               ))}
-
-              {hasSavedLayout && (
-                <button
-                  type="button"
-                  onClick={handleLoadSavedLayout}
-                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-800 flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ml-auto"
-                >
-                  <History className="w-3.5 h-3.5 shrink-0" />
-                  <span>Load Last Layout</span>
-                </button>
-              )}
             </div>
 
             {/* Configured Custom Section Cards */}
             {useCustomSections && (
               <div className="space-y-3 pt-1">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-violet-900 bg-white rounded-xl border border-violet-200 px-3.5 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-violet-950 bg-white/90 rounded-xl border border-violet-300 px-3.5 py-2.5 shadow-2xs">
                   <span className="flex items-center gap-1.5">
-                    <LayoutGrid className="w-3.5 h-3.5 text-violet-600 shrink-0" />
+                    <LayoutGrid className="w-4 h-4 text-violet-600 shrink-0" />
                     <span>
-                      Each section selects its own Subjects, Units, Topics, and Current Affairs independently. Main-screen source controls are hidden to avoid duplication.
+                      Each section below has its own title, question count, and syllabus/current affairs sources.
                     </span>
                   </span>
-                  <span className="font-extrabold tabular-nums whitespace-nowrap">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-violet-100 border border-violet-300 font-black tabular-nums whitespace-nowrap">
                     {customSections.length} {customSections.length === 1 ? 'Section' : 'Sections'} ·{' '}
                     {totalQuestions} Qs Total
                   </span>
@@ -1229,13 +1572,13 @@ export default function MockTestGenerator({
                   return (
                     <div
                       key={sec.id}
-                      className={`rounded-2xl border ${palette.bg} ${palette.border} overflow-hidden`}
+                      className={`rounded-2xl border-2 ${palette.bg} ${palette.border} overflow-hidden shadow-xs`}
                     >
                       {/* Section Header Bar */}
                       <div className="p-3 sm:p-3.5 space-y-2.5">
                         <div className="flex flex-wrap items-center gap-2.5">
                           <span
-                            className={`w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center tabular-nums shrink-0 ${palette.numBg}`}
+                            className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs ${palette.numBg}`}
                           >
                             {String(idx + 1).padStart(2, '0')}
                           </span>
@@ -1252,12 +1595,12 @@ export default function MockTestGenerator({
                             }
                             placeholder="Section name (e.g., Arithmetic, Reasoning)"
                             aria-label={`Section ${idx + 1} name`}
-                            className="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg bg-white border border-slate-300 focus:border-indigo-600 text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none"
+                            className="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-white border border-slate-300 focus:border-indigo-600 text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none shadow-2xs"
                           />
 
                           {/* Section Question Count */}
-                          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-slate-300 shrink-0">
-                            <label className="text-[11px] font-bold text-slate-600 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-slate-300 shrink-0 shadow-2xs">
+                            <label className="text-[11px] font-extrabold text-slate-700 whitespace-nowrap">
                               Questions:
                             </label>
                             <input
@@ -1272,7 +1615,7 @@ export default function MockTestGenerator({
                                 }))
                               }
                               aria-label={`${sec.sectionName} question count`}
-                              className="w-14 px-1.5 py-0.5 text-center text-xs font-extrabold tabular-nums bg-slate-50 border border-slate-200 rounded text-slate-900 focus:outline-none focus:border-indigo-600"
+                              className="w-14 px-1.5 py-0.5 text-center text-xs font-black tabular-nums bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-600"
                             />
                           </div>
 
@@ -1283,7 +1626,7 @@ export default function MockTestGenerator({
                               disabled={idx === 0}
                               onClick={() => handleMoveSection(idx, -1)}
                               title="Move section up"
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 disabled:opacity-35 cursor-pointer"
+                              className="p-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:text-slate-900 disabled:opacity-35 cursor-pointer"
                             >
                               <ArrowUp className="w-3.5 h-3.5" />
                             </button>
@@ -1292,7 +1635,7 @@ export default function MockTestGenerator({
                               disabled={idx === customSections.length - 1}
                               onClick={() => handleMoveSection(idx, 1)}
                               title="Move section down"
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 disabled:opacity-35 cursor-pointer"
+                              className="p-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:text-slate-900 disabled:opacity-35 cursor-pointer"
                             >
                               <ArrowDown className="w-3.5 h-3.5" />
                             </button>
@@ -1300,7 +1643,7 @@ export default function MockTestGenerator({
                               type="button"
                               onClick={() => handleRemoveSection(sec.id)}
                               title="Remove section"
-                              className="p-1.5 rounded-lg bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-rose-600 cursor-pointer transition-colors"
+                              className="p-1.5 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 hover:border-rose-400 text-rose-600 cursor-pointer transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1309,16 +1652,18 @@ export default function MockTestGenerator({
 
                         {/* Section Source Summary & Expand Toggle */}
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="flex flex-wrap items-center gap-1.5 text-slate-700 min-w-0">
-                            <span className="font-bold text-slate-900">Sources:</span>
-                            <span className="truncate max-w-md">{sourceSummary}</span>
+                          <div className="flex flex-wrap items-center gap-1.5 text-slate-800 min-w-0">
+                            <span className="font-extrabold text-slate-950">Picked Sources:</span>
+                            <span className="truncate max-w-md font-semibold">{sourceSummary}</span>
                             <span aria-hidden="true">·</span>
                             <span
-                              className={`font-extrabold tabular-nums ${
-                                secShortfall ? 'text-rose-700' : 'text-emerald-800'
+                              className={`px-2 py-0.5 rounded-md border text-[11px] font-extrabold tabular-nums ${
+                                secShortfall
+                                  ? 'bg-rose-100 border-rose-300 text-rose-900'
+                                  : 'bg-emerald-100 border-emerald-300 text-emerald-900'
                               }`}
                             >
-                              Available: {secPoolInfo?.totalAvailable ?? 0} Qs
+                              Pool: {secPoolInfo?.totalAvailable ?? 0} Qs
                             </span>
                           </div>
 
@@ -1330,9 +1675,9 @@ export default function MockTestGenerator({
                                 expanded: !prev.expanded,
                               }))
                             }
-                            className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                            className="px-3 py-1 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-xs font-extrabold text-slate-900 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
                           >
-                            <span>{sec.expanded ? 'Hide Sources' : 'Configure Sources'}</span>
+                            <span>{sec.expanded ? 'Hide Section Topics' : 'Pick Section Topics'}</span>
                             {sec.expanded ? (
                               <ChevronUp className="w-3.5 h-3.5" />
                             ) : (
@@ -1343,12 +1688,12 @@ export default function MockTestGenerator({
 
                         {/* Inline Shortfall Alert for this Section */}
                         {secShortfall && (
-                          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#FFF1F2] border border-rose-300 text-xs text-rose-900">
-                            <span className="flex items-center gap-1.5 font-semibold">
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-[#FFE4E8] to-[#FFF0F2] border border-rose-400 text-xs text-rose-950">
+                            <span className="flex items-center gap-1.5 font-bold">
                               <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                               <span>
-                                Needs {secShortfall.requested} Qs, but only{' '}
-                                <strong className="tabular-nums">{secShortfall.assignable}</strong>{' '}
+                                Requests {secShortfall.requested} Qs, but only{' '}
+                                <strong className="tabular-nums font-black">{secShortfall.assignable}</strong>{' '}
                                 unique Qs available for this section.
                               </span>
                             </span>
@@ -1361,9 +1706,9 @@ export default function MockTestGenerator({
                                     questionCount: secShortfall.assignable,
                                   }))
                                 }
-                                className="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
+                                className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer whitespace-nowrap shrink-0"
                               >
-                                Set to {secShortfall.assignable} Qs
+                                Auto-Set to {secShortfall.assignable} Qs
                               </button>
                             )}
                           </div>
@@ -1378,7 +1723,7 @@ export default function MockTestGenerator({
                             animate={{ opacity: 1, height: 'auto' }}
                             exit={{ opacity: 0, height: 0 }}
                             transition={{ duration: 0.16 }}
-                            className="border-t border-slate-200/80 bg-white/95 p-3 sm:p-3.5"
+                            className="border-t border-slate-300/70 bg-white/90 p-3 sm:p-3.5"
                           >
                             <MockTestQuestionSourcePicker
                               syllabus={stageSyllabus}
@@ -1411,27 +1756,27 @@ export default function MockTestGenerator({
           {/* Hidden automatically when Custom Examination Sections are ON   */}
           {/* ============================================================== */}
           {!useCustomSections && (
-            <section className="rounded-2xl bg-[#F0FDFA] border border-teal-200 p-4 space-y-3">
+            <section className="rounded-2xl bg-gradient-to-br from-[#D6FAF0] via-[#E8FDF7] to-[#DCF5FF] border border-teal-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-6 h-6 rounded-lg bg-teal-600 text-white text-xs font-extrabold flex items-center justify-center tabular-nums shrink-0">
+                  <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs">
                     4
                   </span>
                   <div>
-                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
-                      Select Question Sources & Current Affairs
+                    <h2 className="text-sm sm:text-base font-black text-teal-950">
+                      Step 4: Pick Subjects, Units, Topics & Current Affairs
                     </h2>
-                    <p className="text-xs text-slate-600">
-                      Pick Subjects, Units, Topics, and Current Affairs directly, or enable Custom Sections above for section-wise control.
+                    <p className="text-[11px] sm:text-xs font-semibold text-teal-900/80">
+                      Tap specific subjects or Current Affairs below—or leave unchecked to generate a full-syllabus mixed mock test automatically.
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-teal-900 tabular-nums">
+                <span className="px-2.5 py-1 rounded-xl bg-white/90 border border-teal-300 text-xs font-extrabold text-teal-950 tabular-nums shadow-2xs">
                   Matched Pool: {totalUniqueAvailable} Qs
                 </span>
               </div>
 
-              <div className="rounded-xl bg-white border border-teal-200 p-3 sm:p-3.5">
+              <div className="rounded-2xl bg-white/90 border border-teal-200/90 p-3 sm:p-3.5 shadow-2xs">
                 <MockTestQuestionSourcePicker
                   syllabus={stageSyllabus}
                   countMaps={countMaps}
@@ -1446,28 +1791,55 @@ export default function MockTestGenerator({
           )}
 
           {/* ============================================================== */}
-          {/* LIVE VALIDATION & ACTION FOOTER                                */}
+          {/* LIVE VALIDATION & READY-TO-LAUNCH FOOTER                       */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3.5">
-            {/* Validation Messages */}
-            {(!configValidation.isValid || poolShortfallIssues.length > 0) && (
-              <div className="p-3 rounded-xl bg-[#FFFBEB] border border-amber-300 text-xs text-amber-950 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 font-extrabold text-amber-900">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>Check Configuration Before Generating</span>
-                  </div>
-                  {canFitAvailable && (
-                    <button
-                      type="button"
-                      onClick={handleFitCountsToAvailable}
-                      className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      Fit Counts to Available Pool
-                    </button>
+          <section className="rounded-2xl bg-gradient-to-br from-[#E2ECFF] via-[#EEF4FF] to-[#E4FAF2] border-2 border-indigo-300/95 p-4 space-y-3.5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div
+                  className={`w-7 h-7 rounded-xl flex items-center justify-center text-white shrink-0 shadow-2xs ${
+                    isReadyToGenerate
+                      ? 'bg-gradient-to-br from-emerald-600 to-teal-600'
+                      : 'bg-gradient-to-br from-amber-500 to-orange-600'
+                  }`}
+                >
+                  {isReadyToGenerate ? (
+                    <CheckCircle2 className="w-4 h-4" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4" />
                   )}
                 </div>
-                <ul className="list-disc pl-5 space-y-0.5 font-medium">
+                <div>
+                  <h3 className="text-xs sm:text-sm font-black text-slate-900">
+                    {isReadyToGenerate
+                      ? 'Mock Test Blueprint Ready to Launch'
+                      : 'Review Question Pool Before Launching'}
+                  </h3>
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    {summarizeSourceSelection(mainSources, fullSyllabus)}
+                  </p>
+                </div>
+              </div>
+
+              {canFitAvailable && (
+                <button
+                  type="button"
+                  onClick={handleFitCountsToAvailable}
+                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:brightness-105 text-white text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
+                >
+                  Auto-Fit to Available Pool ({totalUniqueAvailable} Qs)
+                </button>
+              )}
+            </div>
+
+            {/* Validation Messages */}
+            {(!configValidation.isValid || poolShortfallIssues.length > 0) && (
+              <div className="p-3 rounded-xl bg-gradient-to-r from-[#FFF0C8] to-[#FFF6DE] border border-amber-400 text-xs text-amber-950 space-y-1.5">
+                <div className="font-extrabold text-amber-950 flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+                  <span>Quick Adjustment Needed:</span>
+                </div>
+                <ul className="list-disc pl-5 space-y-0.5 font-semibold">
                   {configValidation.errors.map((err, i) => (
                     <li key={`cfg-${i}`}>{err}</li>
                   ))}
@@ -1478,18 +1850,22 @@ export default function MockTestGenerator({
               </div>
             )}
 
-            {/* Compact 4-Column Summary Strip */}
+            {/* Compact 4-Column Summary Strip (2x2 on Mobile) */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-2.5 rounded-xl bg-[#EFF6FF] border border-sky-200">
-                <p className="text-[11px] font-bold text-slate-600">Available Pool</p>
-                <p className="text-base font-extrabold text-sky-900 tabular-nums">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-gradient-to-br from-[#D6ECFF] to-[#E8F4FF] border border-sky-300">
+                <p className="text-[10px] sm:text-[11px] font-extrabold text-sky-900">
+                  Available Question Pool
+                </p>
+                <p className="text-base sm:text-lg font-black text-sky-950 tabular-nums">
                   {totalUniqueAvailable} Qs
                 </p>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-[#F5F3FF] border border-violet-200">
-                <p className="text-[11px] font-bold text-slate-600">Paper Structure</p>
-                <p className="text-base font-extrabold text-violet-900 truncate tabular-nums">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-gradient-to-br from-[#E6DCFF] to-[#F2ECFF] border border-violet-300">
+                <p className="text-[10px] sm:text-[11px] font-extrabold text-violet-900">
+                  Paper Format
+                </p>
+                <p className="text-base sm:text-lg font-black text-violet-950 truncate tabular-nums">
                   {useCustomSections
                     ? `${customSections.length} ${customSections.length === 1 ? 'Section' : 'Sections'}`
                     : mainSources.subjectIds.length > 0
@@ -1498,16 +1874,20 @@ export default function MockTestGenerator({
                 </p>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-[#ECFDF5] border border-emerald-200">
-                <p className="text-[11px] font-bold text-slate-600">Test Length</p>
-                <p className="text-base font-extrabold text-emerald-900 tabular-nums">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-gradient-to-br from-[#D2FAE5] to-[#E6FDF0] border border-emerald-300">
+                <p className="text-[10px] sm:text-[11px] font-extrabold text-emerald-900">
+                  Questions & Time
+                </p>
+                <p className="text-base sm:text-lg font-black text-emerald-950 tabular-nums">
                   {totalQuestions} Qs · {durationMinutes}m
                 </p>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-[#FFFBEB] border border-amber-200">
-                <p className="text-[11px] font-bold text-slate-600">Marking Scheme</p>
-                <p className="text-base font-extrabold text-amber-900 tabular-nums">
+              <div className="p-2.5 sm:p-3 rounded-xl bg-gradient-to-br from-[#FFE8BE] to-[#FFF4DC] border border-amber-300">
+                <p className="text-[10px] sm:text-[11px] font-extrabold text-amber-900">
+                  Marking Scheme
+                </p>
+                <p className="text-base sm:text-lg font-black text-amber-950 tabular-nums">
                   +{positiveMarks} / -{negativeMarks} ({totalMarks}M)
                 </p>
               </div>
@@ -1519,20 +1899,20 @@ export default function MockTestGenerator({
                 type="button"
                 onClick={() => handleGenerate(false)}
                 disabled={isGenerating}
-                className="flex-1 py-3 px-5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 border-2 border-indigo-600 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap"
+                className="flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-[#EEF2FF] to-[#F5F3FF] hover:from-indigo-100 hover:to-violet-100 text-indigo-950 border-2 border-indigo-500 font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-all whitespace-nowrap shadow-2xs"
               >
-                <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
-                <span>{isGenerating ? 'Generating...' : 'Save to My Tests'}</span>
+                <FileText className="w-4 h-4 text-indigo-700 shrink-0" />
+                <span>{isGenerating ? 'Saving Test...' : 'Save to My Mock Tests'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleGenerate(true)}
                 disabled={isGenerating}
-                className="flex-[1.5] py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap"
+                className="flex-[1.5] py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:brightness-105 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-all whitespace-nowrap shadow-md"
               >
                 <Play className="w-4 h-4 fill-current shrink-0" />
-                <span>{isGenerating ? 'Preparing Exam Hall...' : 'Generate & Start Test'}</span>
+                <span>{isGenerating ? 'Preparing Exam Hall...' : 'Generate & Start Mock Test Now'}</span>
               </button>
             </div>
           </section>

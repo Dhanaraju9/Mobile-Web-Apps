@@ -161,7 +161,7 @@ export default function SettingsModal({
   };
 
   const checkSubjectHasHistory = (subjectId: string): boolean => {
-    const appId = activeApp?.id || 'andhra-pradesh-appsc-group-2-en';
+    const appId = activeApp?.id || 'andhra-pradesh-appsc-group-2';
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && (
@@ -194,7 +194,7 @@ export default function SettingsModal({
   const handleExecuteResetProgress = () => {
     if (selectedSubjectIds.length === 0) return;
 
-    const appId = activeApp?.id || 'andhra-pradesh-appsc-group-2-en';
+    const appId = activeApp?.id || 'andhra-pradesh-appsc-group-2';
     const keysToRemove: string[] = [];
 
     for (let i = 0; i < localStorage.length; i++) {

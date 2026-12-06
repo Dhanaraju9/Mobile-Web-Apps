@@ -72,7 +72,14 @@ import MathText from './MathText';
 import { extractOptions, resolveCorrectOption, normalizeSingleQuestion } from '../lib/questionParser';
 import { useMcqFontSize } from '../lib/mcqFontStore';
 import AdminTheoryEditorModal from './AdminTheoryEditorModal';
-import { mergeExamNetworkWithExistingDb } from '../lib/allIndiaExamRegistry';
+import { DEFAULT_CONSOLIDATED_APP_ID, mergeExamNetworkWithExistingDb } from '../lib/allIndiaExamRegistry';
+import {
+  formatSupportedLanguagesLabel,
+  getAvailableMcqLanguages,
+  getLocalizedMcq,
+  getSupportedLanguagesForApp,
+  normalizeBilingualQuestion,
+} from '../lib/examLanguages';
 import { McqFontControls } from './McqFontControls';
 import { LANGUAGES } from '../lib/i18n';
 import { AdminMockTestManager } from './AdminMockTestManager';
@@ -414,14 +421,20 @@ export default function AdminPanel({
   const editItemImageInputRef = useRef<HTMLInputElement>(null);
   const [syllabusImageUploading, setSyllabusImageUploading] = useState<'subject' | 'unit' | 'topic' | 'editing' | null>(null);
 
-  // Single Question Form State
+  // Single Question Form State (Bilingual: English + Exam Regional Language)
   const [singleQuestionText, setSingleQuestionText] = useState('');
   const [singleCorrectOption, setSingleCorrectOption] = useState<'A' | 'B' | 'C' | 'D'>('A');
   const [singleOptions, setSingleOptions] = useState<{ A: string; B: string; C: string; D: string }>({ A: '', B: '', C: '', D: '' });
   const [singleExplanation, setSingleExplanation] = useState('');
+  const [singleRegionalQuestionText, setSingleRegionalQuestionText] = useState('');
+  const [singleRegionalOptions, setSingleRegionalOptions] = useState<{ A: string; B: string; C: string; D: string }>({ A: '', B: '', C: '', D: '' });
+  const [singleRegionalExplanation, setSingleRegionalExplanation] = useState('');
+  const [singleEntryLangTab, setSingleEntryLangTab] = useState<'both' | 'en' | 'regional'>('both');
+  const [mcqListPreviewLang, setMcqListPreviewLang] = useState<string>('en');
 
-  // Editing existing MCQ state
+  // Editing existing MCQ state (Bilingual Edit Modal)
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
+  const [editingLangTab, setEditingLangTab] = useState<string>('en');
 
   const [deleteConfirm, setDeleteConfirm] = useState<{
     type: 'subject' | 'unit' | 'topic' | 'subtopic' | 'all' | 'question' | 'batch' | 'batch-subject' | 'coupon' | 'subscription' | 'poster' | 'notification' | 'ca' | 'topic-questions';
@@ -564,6 +577,8 @@ export default function AdminPanel({
   };
 
   const downloadSampleJSON = () => {
+    const appLangs = getSupportedLanguagesForApp(selectedAdminApp);
+    const regLang = appLangs.find((l) => l.code !== 'en') || appLangs[1] || { code: 'te', name: 'Telugu', nativeName: 'తెలుగు' };
     const sampleJson = [
       {
         "questionText": "Who was the Chairman of the Drafting Committee of the Indian Constitution?",
@@ -574,25 +589,36 @@ export default function AdminPanel({
           "D": "Sardar Vallabhbhai Patel"
         },
         "correctOption": "B",
-        "explanation": "Dr. B.R. Ambedkar served as the Chairman of the Drafting Committee appointed on August 29, 1947."
-      },
-      {
-        "questionText": "Under which Article of the Constitution can Financial Emergency be proclaimed?",
-        "options": {
-          "A": "Article 352",
-          "B": "Article 356",
-          "C": "Article 360",
-          "D": "Article 368"
-        },
-        "correctOption": "C",
-        "explanation": "Article 360 empowers the President to proclaim a Financial Emergency."
+        "explanation": "Dr. B.R. Ambedkar served as the Chairman of the Drafting Committee appointed on August 29, 1947.",
+        "translations": {
+          "en": {
+            "questionText": "Who was the Chairman of the Drafting Committee of the Indian Constitution?",
+            "options": {
+              "A": "Dr. Rajendra Prasad",
+              "B": "Dr. B.R. Ambedkar",
+              "C": "Jawaharlal Nehru",
+              "D": "Sardar Vallabhbhai Patel"
+            },
+            "explanation": "Dr. B.R. Ambedkar served as the Chairman of the Drafting Committee appointed on August 29, 1947."
+          },
+          [regLang.code]: {
+            "questionText": `[${regLang.name} translation] Who was the Chairman of the Drafting Committee of the Indian Constitution?`,
+            "options": {
+              "A": "Dr. Rajendra Prasad",
+              "B": "Dr. B.R. Ambedkar",
+              "C": "Jawaharlal Nehru",
+              "D": "Sardar Vallabhbhai Patel"
+            },
+            "explanation": `[${regLang.name} explanation] Dr. B.R. Ambedkar served as the Chairman of the Drafting Committee.`
+          }
+        }
       }
     ];
     const blob = new Blob([JSON.stringify(sampleJson, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `${selectedAdminApp.id}_MCQ_Upload_Template.json`);
+    link.setAttribute('download', `${selectedAdminApp.id}_Bilingual_MCQ_Template.json`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -681,7 +707,7 @@ export default function AdminPanel({
     }
   };
 
-  // Single Question Direct Add Handler (Strict 3-Level Hierarchy: Subject -> Unit -> Topic)
+  // Single Question Direct Add Handler (Strict 3-Level Hierarchy + Synchronized Bilingual Translations)
   const handleAddSingleQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSubId || !newUnitId || !newTopicId) {
@@ -704,26 +730,73 @@ export default function AdminPanel({
       return;
     }
 
-    const qText = (singleQuestionText || newQText).trim();
-    if (!qText) {
-      alert('Please enter the question text.');
+    const appLangs = getSupportedLanguagesForApp(selectedAdminApp);
+    const regionalLang = appLangs.find((l) => l.code !== 'en') || appLangs[1];
+    const regionalCode = regionalLang?.code || 'hi';
+
+    const enQText = (singleQuestionText || newQText).trim();
+    const regQText = singleRegionalQuestionText.trim();
+
+    if (!enQText && !regQText) {
+      alert(`Please enter the question text in English and/or ${regionalLang?.name || 'Regional language'}.`);
       return;
     }
 
-    const optionA = (singleOptions.A || optA).trim();
-    const optionB = (singleOptions.B || optB).trim();
-    const optionC = (singleOptions.C || optC).trim() || 'None of the above';
-    const optionD = (singleOptions.D || optD).trim() || 'All of the above';
+    const enOptions = {
+      A: (singleOptions.A || optA).trim(),
+      B: (singleOptions.B || optB).trim(),
+      C: (singleOptions.C || optC).trim(),
+      D: (singleOptions.D || optD).trim(),
+    };
+    const regOptions = {
+      A: singleRegionalOptions.A.trim(),
+      B: singleRegionalOptions.B.trim(),
+      C: singleRegionalOptions.C.trim(),
+      D: singleRegionalOptions.D.trim(),
+    };
 
-    if (!optionA || !optionB) {
-      alert('Please provide at least Option A and Option B.');
+    const hasValidEn = Boolean(enQText && enOptions.A && enOptions.B);
+    const hasValidReg = Boolean(regQText && regOptions.A && regOptions.B);
+
+    if (!hasValidEn && !hasValidReg) {
+      alert('Please provide at least Option A and Option B for the entered language.');
       return;
     }
 
     const chosenCorrect = singleCorrectOption || correctOpt || 'A';
-    const expVal = (singleExplanation || explanation).trim();
+    const enExpVal = (singleExplanation || explanation).trim();
+    const regExpVal = singleRegionalExplanation.trim();
 
-    const singleQ: Question = {
+    const translations: NonNullable<Question['translations']> = {};
+    if (enQText) {
+      translations.en = {
+        questionText: enQText,
+        options: {
+          A: enOptions.A || regOptions.A,
+          B: enOptions.B || regOptions.B,
+          C: enOptions.C || regOptions.C || 'None of the above',
+          D: enOptions.D || regOptions.D || 'All of the above',
+        },
+        explanation: enExpVal,
+      };
+    }
+    if (regQText) {
+      translations[regionalCode] = {
+        questionText: regQText,
+        options: {
+          A: regOptions.A || enOptions.A,
+          B: regOptions.B || enOptions.B,
+          C: regOptions.C || enOptions.C || 'None of the above',
+          D: regOptions.D || enOptions.D || 'All of the above',
+        },
+        explanation: regExpVal || enExpVal,
+      };
+    }
+
+    const primaryEntry = translations.en || translations[regionalCode];
+    const primaryLang = translations.en ? 'en' : regionalCode;
+
+    const singleQ: Question = normalizeBilingualQuestion({
       id: `q-manual-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       appId: selectedAdminApp.id,
       subjectId: targetSub.id,
@@ -731,25 +804,22 @@ export default function AdminPanel({
       topicId: targetTopic.id,
       subtopic: '',
       subtopicId: '',
-      setName: undefined, // Never automatically assign Set 1
+      setName: undefined,
       category: targetSub.category || 'prelims',
-      questionText: qText,
-      options: {
-        A: optionA,
-        B: optionB,
-        C: optionC,
-        D: optionD,
-      },
+      questionText: primaryEntry.questionText,
+      options: primaryEntry.options,
       correctOption: chosenCorrect,
-      explanation: expVal,
-      language: newQLanguage
-    };
+      explanation: primaryEntry.explanation,
+      language: primaryLang,
+      translations,
+    });
 
     const updatedQuestions = [singleQ, ...state.questions];
     await onSaveState({ ...state, questions: updatedQuestions });
     
+    const langCount = Object.keys(singleQ.translations || {}).length;
     const pathLabel = `${targetSub.name} → ${targetUnit.name} → ${targetTopic.name}`;
-    setSuccessMsg(`MCQ added successfully under ${pathLabel}!`);
+    setSuccessMsg(`MCQ saved in ${langCount > 1 ? `both languages (EN + ${regionalLang?.nativeName})` : primaryLang.toUpperCase()} under ${pathLabel}!`);
     setNewQText('');
     setSingleQuestionText('');
     setOptA('');
@@ -759,25 +829,48 @@ export default function AdminPanel({
     setSingleOptions({ A: '', B: '', C: '', D: '' });
     setExplanation('');
     setSingleExplanation('');
+    setSingleRegionalQuestionText('');
+    setSingleRegionalOptions({ A: '', B: '', C: '', D: '' });
+    setSingleRegionalExplanation('');
     setTimeout(() => setSuccessMsg(null), 4000);
   };
 
-  // MCQ Quick Edit Handlers
+  // MCQ Quick Edit Handlers (Bilingual-aware)
   const handleStartEditQuestion = (q: Question) => {
-    setEditingQuestion({ ...q });
+    const normalized = normalizeBilingualQuestion(q);
+    const appLangs = getSupportedLanguagesForApp(selectedAdminApp);
+    const regCode = appLangs.find((l) => l.code !== 'en')?.code || 'hi';
+    const nextTranslations = {
+      en: normalized.translations?.en || {
+        questionText: normalized.language === 'en' ? normalized.questionText : '',
+        options: normalized.language === 'en' ? { ...normalized.options } : { A: '', B: '', C: '', D: '' },
+        explanation: normalized.language === 'en' ? (normalized.explanation || '') : '',
+      },
+      [regCode]: normalized.translations?.[regCode] || {
+        questionText: normalized.language === regCode ? normalized.questionText : '',
+        options: normalized.language === regCode ? { ...normalized.options } : { A: '', B: '', C: '', D: '' },
+        explanation: normalized.language === regCode ? (normalized.explanation || '') : '',
+      },
+    };
+    setEditingLangTab('en');
+    setEditingQuestion({
+      ...normalized,
+      translations: nextTranslations,
+    });
   };
 
   const handleSaveEditedQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingQuestion) return;
-    if (!editingQuestion.questionText.trim()) {
-      alert('Question text cannot be empty.');
+    const cleaned = normalizeBilingualQuestion(editingQuestion);
+    if (!cleaned.questionText.trim()) {
+      alert('Question text cannot be empty in both languages.');
       return;
     }
-    const updatedQuestions = state.questions.map(q => q.id === editingQuestion.id ? editingQuestion : q);
+    const updatedQuestions = state.questions.map(q => q.id === cleaned.id ? cleaned : q);
     await onSaveState({ ...state, questions: updatedQuestions });
     setEditingQuestion(null);
-    setSuccessMsg('MCQ updated successfully!');
+    setSuccessMsg('Bilingual MCQ updated successfully!');
     setTimeout(() => setSuccessMsg(null), 3500);
   };
 
@@ -892,7 +985,7 @@ export default function AdminPanel({
   const [editingCa, setEditingCa] = useState<CurrentAffairsItem | null>(null);
 
   // Multi-app targeting helper (Defaults to current admin app)
-  const [selectedTargetAppIds, setSelectedTargetAppIds] = useState<string[]>([selectedAdminApp?.id || 'andhra-pradesh-appsc-group-2-en']);
+  const [selectedTargetAppIds, setSelectedTargetAppIds] = useState<string[]>([selectedAdminApp?.id || DEFAULT_CONSOLIDATED_APP_ID]);
   const toggleAppSelection = (appId: string) => {
     setSelectedTargetAppIds(prev => 
       prev.includes(appId) ? prev.filter(id => id !== appId) : [...prev, appId]
@@ -1691,24 +1784,40 @@ export default function AdminPanel({
         }
 
         const qId = `q-json-${Date.now()}-${i}-${Math.random().toString(36).substring(2, 7)}`;
-        validQuestions.push({
-          id: qId,
-          appId: selectedAdminApp.id,
-          subjectId: targetSub.id,
-          unitId: targetUnit.id,
-          topicId: targetTopic.id,
-          subtopic: '',
-          subtopicId: '',
-          setName: finalSetName,
-          category: targetSub.category || 'prelims',
-          questionText: qText,
-          options: optionsObj,
-          correctOption: correct,
-          explanation: q.explanation || q.exp || q.solution || q.desc || '',
-          language: q.language || q.lang || newQLanguage || 'en',
-          importBatchId: batchId,
-          importFileName: fileName
-        });
+        const parsedBilingual = normalizeSingleQuestion(
+          {
+            ...q,
+            id: qId,
+            appId: selectedAdminApp.id,
+            subjectId: targetSub.id,
+            unitId: targetUnit.id,
+            topicId: targetTopic.id,
+            category: targetSub.category || 'prelims',
+            questionText: qText,
+            options: optionsObj,
+            correctOption: correct,
+            explanation: q.explanation || q.exp || q.solution || q.desc || '',
+            language: q.language || q.lang || newQLanguage || 'en',
+          },
+          i
+        );
+        validQuestions.push(
+          normalizeBilingualQuestion({
+            ...parsedBilingual,
+            id: qId,
+            appId: selectedAdminApp.id,
+            subjectId: targetSub.id,
+            unitId: targetUnit.id,
+            topicId: targetTopic.id,
+            subtopic: '',
+            subtopicId: '',
+            setName: finalSetName,
+            category: targetSub.category || 'prelims',
+            correctOption: correct,
+            importBatchId: batchId,
+            importFileName: fileName,
+          })
+        );
 
         successfulRecords.push({
           rowNumber: rowNum,
@@ -4301,7 +4410,47 @@ export default function AdminPanel({
                     </div>
                   </div>
 
+                  {(() => {
+                    const appLangs = getSupportedLanguagesForApp(selectedAdminApp);
+                    const regLang = appLangs.find((l) => l.code !== 'en') || appLangs[1] || { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी', shortLabel: 'हिं' };
+                    return (
                   <form onSubmit={handleAddSingleQuestion} className="space-y-5">
+                    {/* Bilingual Exam Language Mapping Banner */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-gradient-to-r from-[#FFF3D8] via-[#EEF2FF] to-[#E6F7F1] p-3.5 rounded-2xl border border-indigo-200/90">
+                      <div className="space-y-0.5">
+                        <div className="text-[11px] font-black text-indigo-950 uppercase tracking-wider flex items-center gap-1.5">
+                          <Globe className="h-3.5 w-3.5 text-indigo-600" />
+                          <span>Bilingual MCQ Studio · {selectedAdminApp.name}</span>
+                        </div>
+                        <p className="text-[11px] text-indigo-900/80 font-semibold">
+                          Supported Languages: <strong className="text-indigo-950">{formatSupportedLanguagesLabel(selectedAdminApp)}</strong> — options A–D & correct answer stay synchronized automatically.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 bg-white/80 p-1 rounded-xl border border-indigo-200 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setSingleEntryLangTab('both')}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-all ${singleEntryLangTab === 'both' ? 'bg-indigo-600 text-white shadow-2xs' : 'text-indigo-900 hover:bg-indigo-50'}`}
+                        >
+                          Side-by-Side
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSingleEntryLangTab('en')}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-all ${singleEntryLangTab === 'en' ? 'bg-indigo-600 text-white shadow-2xs' : 'text-indigo-900 hover:bg-indigo-50'}`}
+                        >
+                          English
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSingleEntryLangTab('regional')}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-all ${singleEntryLangTab === 'regional' ? 'bg-indigo-600 text-white shadow-2xs' : 'text-indigo-900 hover:bg-indigo-50'}`}
+                        >
+                          {regLang.nativeName}
+                        </button>
+                      </div>
+                    </div>
+
                     {/* Target Hierarchy: Subject -> Unit -> Topic (Mandatory) */}
                     <div className="space-y-3 bg-[#EEF2FF]/85 p-4 rounded-2xl border border-indigo-200/80">
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -4382,21 +4531,27 @@ export default function AdminPanel({
                           </select>
                         </div>
 
-                        {/* 4. Language */}
+                        {/* 4. Synchronized Correct Option */}
                         <div>
                           <label className="block text-[11px] font-bold text-indigo-950 mb-1">
-                            4. Language <span className="text-amber-600">*</span>
+                            4. Synchronized Correct Key <span className="text-amber-600">*</span>
                           </label>
-                          <select
-                            value={newQLanguage}
-                            onChange={(e) => setNewQLanguage(e.target.value)}
-                            required
-                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 font-bold cursor-pointer focus:border-indigo-500 focus:outline-none"
-                          >
-                            {LANGUAGES.map((lang) => (
-                              <option key={lang.code} value={lang.code}>{lang.flag} {lang.label}</option>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {(['A', 'B', 'C', 'D'] as const).map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => setSingleCorrectOption(opt)}
+                                className={`py-2 rounded-xl text-xs font-black border transition-all cursor-pointer ${
+                                  singleCorrectOption === opt
+                                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                                    : 'bg-[#F4F6FF] text-indigo-950 border-indigo-200 hover:bg-emerald-50'
+                                }`}
+                              >
+                                {opt}
+                              </button>
                             ))}
-                          </select>
+                          </div>
                         </div>
                       </div>
 
@@ -4417,78 +4572,119 @@ export default function AdminPanel({
                       </div>
                     </div>
 
-                    {/* Question Text with Live Preview */}
-                    <div className="space-y-2">
-                      <label className="block text-xs font-bold text-indigo-950">
-                        Question Text <span className="text-amber-600">*</span>
-                      </label>
-                      <textarea
-                        rows={3}
-                        value={singleQuestionText}
-                        onChange={(e) => setSingleQuestionText(e.target.value)}
-                        placeholder="Type question text here... (Math formulas like x^2 or equations supported)"
-                        className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl p-3.5 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
-                        required
-                      />
-                      {singleQuestionText && (
-                        <div style={scaledTextStyle} className="p-3 bg-[#EEF2FF] rounded-xl border border-indigo-200/80 text-xs text-indigo-950">
-                          <span className="text-[10px] font-black text-indigo-700 uppercase tracking-wider block mb-1">Preview:</span>
-                          <MathText text={singleQuestionText} />
+                    {/* Bilingual Question, Options & Explanation Grid */}
+                    <div className={`grid gap-4 ${singleEntryLangTab === 'both' ? 'grid-cols-1 xl:grid-cols-2' : 'grid-cols-1'}`}>
+                      {/* English Column */}
+                      {(singleEntryLangTab === 'both' || singleEntryLangTab === 'en') && (
+                        <div className="space-y-4 bg-[#EEF2FF]/70 p-4 rounded-2xl border border-indigo-200/90">
+                          <div className="flex items-center justify-between border-b border-indigo-200/70 pb-2">
+                            <span className="text-xs font-black text-indigo-950 uppercase tracking-wider">English (EN)</span>
+                            <span className="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-md border border-indigo-200">Primary Language</span>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="block text-xs font-bold text-indigo-950">Question Text (English)</label>
+                            <textarea
+                              rows={3}
+                              value={singleQuestionText}
+                              onChange={(e) => setSingleQuestionText(e.target.value)}
+                              placeholder="Type English question text here... (Math formulas supported)"
+                              className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl p-3 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
+                            />
+                            {singleQuestionText && (
+                              <div style={scaledTextStyle} className="p-2.5 bg-white/80 rounded-xl border border-indigo-200/80 text-xs text-indigo-950">
+                                <span className="text-[10px] font-black text-indigo-700 uppercase block mb-0.5">Preview:</span>
+                                <MathText text={singleQuestionText} />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {(['A', 'B', 'C', 'D'] as const).map((opt) => (
+                              <div key={`en-${opt}`} className={`space-y-1 p-2.5 rounded-xl border ${singleCorrectOption === opt ? 'bg-emerald-50/90 border-emerald-400' : 'bg-white/75 border-indigo-200/80'}`}>
+                                <div className="flex items-center justify-between">
+                                  <label className="text-[11px] font-black text-indigo-950">Option {opt} (EN)</label>
+                                  {singleCorrectOption === opt && <span className="text-[10px] font-black text-emerald-700">✓ Key</span>}
+                                </div>
+                                <input
+                                  type="text"
+                                  value={singleOptions[opt]}
+                                  onChange={(e) => setSingleOptions(prev => ({ ...prev, [opt]: e.target.value }))}
+                                  placeholder={`English Option ${opt}...`}
+                                  className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
+                                />
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="block text-xs font-bold text-indigo-950">Explanation (English)</label>
+                            <textarea
+                              rows={2}
+                              value={singleExplanation}
+                              onChange={(e) => setSingleExplanation(e.target.value)}
+                              placeholder="Detailed English explanation..."
+                              className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl p-2.5 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
+                            />
+                          </div>
                         </div>
                       )}
-                    </div>
 
-                    {/* 4 Options */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                      {(['A', 'B', 'C', 'D'] as const).map((opt) => (
-                        <div key={opt} className="space-y-1.5 bg-[#EEF2FF]/85 p-3 rounded-2xl border border-indigo-200/80">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-black text-indigo-950">Option {opt} *</label>
-                            <label className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer">
-                              <input
-                                type="radio"
-                                name="correctOption"
-                                value={opt}
-                                checked={singleCorrectOption === opt}
-                                onChange={() => setSingleCorrectOption(opt)}
-                                className="accent-emerald-600 cursor-pointer"
-                              />
-                              <span>Correct Answer</span>
-                            </label>
+                      {/* Regional Mother Language Column */}
+                      {(singleEntryLangTab === 'both' || singleEntryLangTab === 'regional') && (
+                        <div className="space-y-4 bg-[#FFF6EA]/80 p-4 rounded-2xl border border-amber-300/90">
+                          <div className="flex items-center justify-between border-b border-amber-200/80 pb-2">
+                            <span className="text-xs font-black text-amber-950 uppercase tracking-wider">
+                              {regLang.name} ({regLang.nativeName})
+                            </span>
+                            <span className="text-[10px] font-bold text-amber-900 bg-white px-2 py-0.5 rounded-md border border-amber-300">Exam Regional Language</span>
                           </div>
-                          <input
-                            type="text"
-                            value={singleOptions[opt]}
-                            onChange={(e) => setSingleOptions(prev => ({ ...prev, [opt]: e.target.value }))}
-                            placeholder={`Enter Option ${opt}...`}
-                            className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
-                            required
-                          />
-                          {singleOptions[opt] && (
-                            <div style={scaledTextStyle} className="text-[11px] text-indigo-900/75 px-1 truncate">
-                              <MathText text={singleOptions[opt]} />
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
 
-                    {/* Explanation */}
-                    <div className="space-y-2">
-                      <label className="block text-xs font-bold text-indigo-950">
-                        Explanation (Optional)
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={singleExplanation}
-                        onChange={(e) => setSingleExplanation(e.target.value)}
-                        placeholder="Detailed explanation or references for this question..."
-                        className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl p-3 text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:outline-none"
-                      />
-                      {singleExplanation && (
-                        <div style={scaledTextStyle} className="p-2.5 bg-[#EEF2FF] rounded-xl border border-indigo-200/80 text-xs text-indigo-950">
-                          <span className="text-[10px] font-black text-indigo-700 uppercase tracking-wider block mb-0.5">Explanation Preview:</span>
-                          <MathText text={singleExplanation} />
+                          <div className="space-y-1.5">
+                            <label className="block text-xs font-bold text-amber-950">Question Text ({regLang.nativeName})</label>
+                            <textarea
+                              rows={3}
+                              value={singleRegionalQuestionText}
+                              onChange={(e) => setSingleRegionalQuestionText(e.target.value)}
+                              placeholder={`Enter ${regLang.name} (${regLang.nativeName}) question text...`}
+                              className="w-full text-xs bg-white/90 border border-amber-300/90 rounded-2xl p-3 text-indigo-950 placeholder:text-amber-700/50 focus:border-amber-500 focus:outline-none"
+                            />
+                            {singleRegionalQuestionText && (
+                              <div style={scaledTextStyle} className="p-2.5 bg-white/90 rounded-xl border border-amber-200 text-xs text-indigo-950">
+                                <span className="text-[10px] font-black text-amber-800 uppercase block mb-0.5">Preview ({regLang.nativeName}):</span>
+                                <MathText text={singleRegionalQuestionText} />
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {(['A', 'B', 'C', 'D'] as const).map((opt) => (
+                              <div key={`reg-${opt}`} className={`space-y-1 p-2.5 rounded-xl border ${singleCorrectOption === opt ? 'bg-emerald-50/90 border-emerald-400' : 'bg-white/80 border-amber-200/90'}`}>
+                                <div className="flex items-center justify-between">
+                                  <label className="text-[11px] font-black text-amber-950">Option {opt} ({regLang.shortLabel})</label>
+                                  {singleCorrectOption === opt && <span className="text-[10px] font-black text-emerald-700">✓ Key</span>}
+                                </div>
+                                <input
+                                  type="text"
+                                  value={singleRegionalOptions[opt]}
+                                  onChange={(e) => setSingleRegionalOptions(prev => ({ ...prev, [opt]: e.target.value }))}
+                                  placeholder={`${regLang.nativeName} Option ${opt}...`}
+                                  className="w-full text-xs bg-white border border-amber-200 rounded-xl p-2 text-indigo-950 placeholder:text-amber-700/45 focus:border-amber-500 focus:outline-none"
+                                />
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="block text-xs font-bold text-amber-950">Explanation ({regLang.nativeName})</label>
+                            <textarea
+                              rows={2}
+                              value={singleRegionalExplanation}
+                              onChange={(e) => setSingleRegionalExplanation(e.target.value)}
+                              placeholder={`Detailed explanation in ${regLang.name} (${regLang.nativeName})...`}
+                              className="w-full text-xs bg-white/90 border border-amber-300/90 rounded-2xl p-2.5 text-indigo-950 placeholder:text-amber-700/50 focus:border-amber-500 focus:outline-none"
+                            />
+                          </div>
                         </div>
                       )}
                     </div>
@@ -4498,10 +4694,12 @@ export default function AdminPanel({
                         type="submit"
                         className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white border border-amber-500 rounded-xl text-xs font-black shadow-sm transition-all flex items-center gap-2 cursor-pointer"
                       >
-                        <Save className="h-4 w-4" /> Save MCQ to Database
+                        <Save className="h-4 w-4" /> Save Bilingual MCQ to Database
                       </button>
                     </div>
                   </form>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -4651,52 +4849,96 @@ export default function AdminPanel({
                           Found {deleteFilteredQuestions.length} MCQs strictly scoped to this topic.
                         </p>
                       </div>
-                      {deleteFilteredQuestions.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const topicObj = deleteTopicsList.find(t => t.id === deleteFilterTopicId);
-                            if (topicObj) {
-                              handleDeleteTopicQuestions(deleteFilterSubjectId, deleteFilterTopicId, topicObj.name);
-                            }
-                          }}
-                          className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm min-h-[42px]"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Delete All {deleteFilteredQuestions.length} MCQs in Topic
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {/* Inline Bilingual Preview Toggle */}
+                        <div className="flex items-center gap-1 bg-white/85 p-1 rounded-xl border border-indigo-200">
+                          <span className="text-[10px] font-black text-indigo-900/70 px-1.5">View:</span>
+                          {getSupportedLanguagesForApp(selectedAdminApp).map((lang) => (
+                            <button
+                              key={lang.code}
+                              type="button"
+                              onClick={() => setMcqListPreviewLang(lang.code)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-all ${
+                                mcqListPreviewLang === lang.code
+                                  ? 'bg-indigo-600 text-white shadow-2xs'
+                                  : 'text-indigo-950 hover:bg-indigo-50'
+                              }`}
+                            >
+                              {lang.code === 'en' ? 'EN' : lang.nativeName}
+                            </button>
+                          ))}
+                        </div>
+                        {deleteFilteredQuestions.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const topicObj = deleteTopicsList.find(t => t.id === deleteFilterTopicId);
+                              if (topicObj) {
+                                handleDeleteTopicQuestions(deleteFilterSubjectId, deleteFilterTopicId, topicObj.name);
+                              }
+                            }}
+                            className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white border border-rose-500 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm min-h-[38px]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Delete All {deleteFilteredQuestions.length} MCQs
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
-                      {deleteFilteredQuestions.map((q, idx) => (
+                      {deleteFilteredQuestions.map((q, idx) => {
+                        const supportedLangs = getSupportedLanguagesForApp(selectedAdminApp);
+                        const availableLangs = getAvailableMcqLanguages(q);
+                        const previewLang = supportedLangs.some((l) => l.code === mcqListPreviewLang) ? mcqListPreviewLang : 'en';
+                        const loc = getLocalizedMcq(q, previewLang);
+                        return (
                         <div key={q.id} className="p-4 sm:p-5 bg-[#F5F4FF]/95 text-indigo-950 rounded-2xl border border-amber-200/85 shadow-2xs flex flex-col sm:flex-row items-start justify-between gap-4 hover:border-indigo-300 transition-all">
                           <div className="space-y-1.5 flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="px-2 py-0.5 rounded bg-[#E5EAFF] text-[10px] font-black text-indigo-900">Q#{idx + 1}</span>
+                              {supportedLangs.map((lang) => {
+                                const hasLang = availableLangs.includes(lang.code);
+                                return (
+                                  <span
+                                    key={lang.code}
+                                    className={`px-2 py-0.5 rounded text-[10px] font-black border ${
+                                      hasLang
+                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                                    }`}
+                                  >
+                                    {lang.code === 'en' ? 'EN' : lang.shortLabel} {hasLang ? '✓' : 'Pending'}
+                                  </span>
+                                );
+                              })}
                               {q.subtopic ? (
                                 <span className="px-2 py-0.5 rounded bg-[#FFF3D8] text-[10px] font-bold text-amber-900 border border-amber-200">Subtopic: {q.subtopic}</span>
                               ) : null}
                             </div>
                             <div style={scaledTextStyle} className="text-xs sm:text-sm font-bold text-indigo-950 leading-relaxed break-words">
-                              <MathText text={q.questionText} />
+                              <MathText text={loc.questionText} />
                             </div>
-                            {q.options && (
+                            {loc.options && (
                               <div style={scaledTextStyle} className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-2 text-[11px] text-indigo-950 font-medium">
-                                {Object.entries(q.options).map(([key, val]) => (
-                                  <div key={key} className={q.correctOption === key ? "text-emerald-800 font-extrabold bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200" : "px-2 py-1 bg-[#EEF2FF]/70 rounded-lg"}>
-                                    <span className="uppercase font-bold">{key}.</span> <MathText text={val} />
-                                  </div>
-                                ))}
+                                {(['A', 'B', 'C', 'D'] as const).map((key) => {
+                                  const val = loc.options[key];
+                                  if (!val) return null;
+                                  return (
+                                    <div key={key} className={q.correctOption === key ? "text-emerald-800 font-extrabold bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200" : "px-2 py-1 bg-[#EEF2FF]/70 rounded-lg"}>
+                                      <span className="uppercase font-bold">{key}.</span> <MathText text={val} />
+                                    </div>
+                                  );
+                                })}
                               </div>
                             )}
                             <div className="text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg font-bold inline-block mt-2">
                               Correct Answer: {q.correctOption}
                             </div>
-                            {q.explanation && (
+                            {loc.explanation && (
                               <div style={scaledTextStyle} className="text-[11px] text-indigo-900/80 bg-[#EEF2FF]/85 p-2.5 rounded-xl border border-indigo-200/80 mt-2">
                                 <span className="font-bold text-indigo-950 block mb-0.5">Explanation:</span>
-                                <MathText text={q.explanation} />
+                                <MathText text={loc.explanation} />
                               </div>
                             )}
                           </div>
@@ -4705,10 +4947,10 @@ export default function AdminPanel({
                               type="button"
                               onClick={() => handleStartEditQuestion(q)}
                               className="px-3 py-2 bg-[#ECEBFF] hover:bg-[#E1DFFF] text-indigo-950 border border-indigo-200/80 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer min-h-[40px]"
-                              title="Edit this Question"
+                              title="Edit Bilingual Question"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
-                              <span>Edit</span>
+                              <span>Edit Bilingual</span>
                             </button>
                             <button
                               type="button"
@@ -4721,7 +4963,8 @@ export default function AdminPanel({
                             </button>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                       {deleteFilteredQuestions.length === 0 && (
                         <div className="text-center py-10 bg-[#F5F4FF]/70 border border-dashed border-amber-300/80 rounded-2xl text-indigo-900/75 text-xs font-medium">
                           No questions exist for the selected topic yet. You can upload questions using the form above.
@@ -6799,7 +7042,7 @@ export default function AdminPanel({
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {Object.entries(
                     (state.purchases || []).reduce((acc: Record<string, { appName: string; count: number; revByCurr: Record<string, number> }>, p) => {
-                      const aId = p.appId || 'andhra-pradesh-appsc-group-2-en';
+                      const aId = p.appId || DEFAULT_CONSOLIDATED_APP_ID;
                       if (!acc[aId]) {
                         acc[aId] = { appName: p.appName || aId, count: 0, revByCurr: {} };
                       }
@@ -7613,6 +7856,192 @@ export default function AdminPanel({
         onSave={handleSaveTopicTheory}
       />
     )}
+
+    {/* Bilingual MCQ Edit Modal */}
+    {editingQuestion && (() => {
+      const appLangs = getSupportedLanguagesForApp(selectedAdminApp);
+      const activeEditLang = appLangs.some((l) => l.code === editingLangTab) ? editingLangTab : (appLangs[0]?.code || 'en');
+      const activeLangInfo = appLangs.find((l) => l.code === activeEditLang) || appLangs[0];
+      const currentTr = editingQuestion.translations?.[activeEditLang] || {
+        questionText: activeEditLang === (editingQuestion.language || 'en') ? editingQuestion.questionText : '',
+        options: activeEditLang === (editingQuestion.language || 'en') ? { ...editingQuestion.options } : { A: '', B: '', C: '', D: '' },
+        explanation: activeEditLang === (editingQuestion.language || 'en') ? (editingQuestion.explanation || '') : '',
+      };
+
+      const updateActiveTranslation = (patch: Partial<{ questionText: string; options: { A: string; B: string; C: string; D: string }; explanation: string }>) => {
+        setEditingQuestion((prev) => {
+          if (!prev) return prev;
+          const prevTr = prev.translations?.[activeEditLang] || currentTr;
+          const updatedTr = {
+            questionText: patch.questionText !== undefined ? patch.questionText : prevTr.questionText,
+            options: patch.options !== undefined ? patch.options : prevTr.options,
+            explanation: patch.explanation !== undefined ? patch.explanation : prevTr.explanation,
+          };
+          const nextTranslations = {
+            ...(prev.translations || {}),
+            [activeEditLang]: updatedTr,
+          };
+          const primaryTr = nextTranslations.en?.questionText?.trim()
+            ? nextTranslations.en
+            : updatedTr;
+          return {
+            ...prev,
+            questionText: primaryTr.questionText,
+            options: { ...primaryTr.options },
+            explanation: primaryTr.explanation,
+            translations: nextTranslations,
+          };
+        });
+      };
+
+      return (
+        <div className="fixed inset-0 z-[80] bg-indigo-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+          <div className="bg-gradient-to-br from-[#F4F6FF] via-[#F7F2FF] to-[#FFF6EA] rounded-3xl border border-amber-300/90 shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 bg-gradient-to-r from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] border-b border-amber-300/80 flex items-center justify-between gap-3 shrink-0">
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-indigo-950">Edit Bilingual MCQ</h3>
+                <p className="text-[11px] text-indigo-900/75 font-semibold">
+                  {selectedAdminApp.name} · {formatSupportedLanguagesLabel(selectedAdminApp)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingQuestion(null)}
+                className="p-2 rounded-xl bg-white/80 hover:bg-white text-indigo-950 border border-indigo-200 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditedQuestion} className="flex-1 overflow-y-auto p-5 space-y-4">
+              {/* Language Switch Tabs + Synchronized Correct Key */}
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white/80 p-3 rounded-2xl border border-indigo-200/80">
+                <div className="flex items-center gap-1.5">
+                  {appLangs.map((lang) => {
+                    const isAct = activeEditLang === lang.code;
+                    const hasContent = Boolean(editingQuestion.translations?.[lang.code]?.questionText?.trim());
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        onClick={() => setEditingLangTab(lang.code)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 border ${
+                          isAct
+                            ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
+                            : 'bg-[#F4F6FF] text-indigo-950 border-indigo-200 hover:bg-indigo-50'
+                        }`}
+                      >
+                        <span>{lang.name} ({lang.nativeName})</span>
+                        <span className={`text-[10px] px-1.5 py-0.2 rounded ${hasContent ? (isAct ? 'bg-emerald-400/30 text-white' : 'bg-emerald-100 text-emerald-800') : (isAct ? 'bg-amber-400/30 text-white' : 'bg-amber-100 text-amber-800')}`}>
+                          {hasContent ? '✓' : 'Empty'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-black text-indigo-950">Correct Key:</span>
+                  {(['A', 'B', 'C', 'D'] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setEditingQuestion((prev) => (prev ? { ...prev, correctOption: opt } : prev))}
+                      className={`w-8 h-8 rounded-lg text-xs font-black border cursor-pointer transition-all ${
+                        editingQuestion.correctOption === opt
+                          ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                          : 'bg-[#F4F6FF] text-indigo-950 border-indigo-200 hover:bg-emerald-50'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Question Text */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-indigo-950">
+                  Question Text — {activeLangInfo?.name} ({activeLangInfo?.nativeName})
+                </label>
+                <textarea
+                  rows={3}
+                  value={currentTr.questionText}
+                  onChange={(e) => updateActiveTranslation({ questionText: e.target.value })}
+                  placeholder={`Enter question in ${activeLangInfo?.name}...`}
+                  className="w-full text-xs bg-white border border-indigo-200 rounded-2xl p-3 text-indigo-950 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              {/* Options A-D */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(['A', 'B', 'C', 'D'] as const).map((opt) => (
+                  <div
+                    key={opt}
+                    className={`p-3 rounded-2xl border space-y-1.5 ${
+                      editingQuestion.correctOption === opt
+                        ? 'bg-emerald-50/90 border-emerald-400'
+                        : 'bg-white/85 border-indigo-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-black text-indigo-950">
+                        Option {opt} ({activeLangInfo?.shortLabel})
+                      </label>
+                      {editingQuestion.correctOption === opt && (
+                        <span className="text-[10px] font-black text-emerald-700">✓ Correct Answer</span>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={currentTr.options[opt] || ''}
+                      onChange={(e) =>
+                        updateActiveTranslation({
+                          options: { ...currentTr.options, [opt]: e.target.value },
+                        })
+                      }
+                      placeholder={`Option ${opt} in ${activeLangInfo?.name}...`}
+                      className="w-full text-xs bg-[#F4F6FF] border border-indigo-200 rounded-xl p-2.5 text-indigo-950 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Explanation */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-indigo-950">
+                  Explanation — {activeLangInfo?.name} ({activeLangInfo?.nativeName})
+                </label>
+                <textarea
+                  rows={3}
+                  value={currentTr.explanation || ''}
+                  onChange={(e) => updateActiveTranslation({ explanation: e.target.value })}
+                  placeholder={`Enter explanation in ${activeLangInfo?.name}...`}
+                  className="w-full text-xs bg-white border border-indigo-200 rounded-2xl p-3 text-indigo-950 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-amber-200/80">
+                <button
+                  type="button"
+                  onClick={() => setEditingQuestion(null)}
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-indigo-200 text-indigo-950 text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>Save Bilingual Changes</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    })()}
 
     <div className="px-4 sm:px-6 py-3 bg-gradient-to-r from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF] border-t border-amber-300/80 flex items-center justify-between text-xs text-indigo-900/80 shrink-0">
         <div className="flex items-center gap-2">

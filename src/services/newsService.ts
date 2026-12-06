@@ -186,7 +186,7 @@ export function generateSeedNews(appStateId: string = 'andhra-pradesh'): Current
     // Breaking State Item
     {
       id: 'news-ap-1',
-      appIds: ['andhra-pradesh-appsc-group-2-en', 'all'],
+      appIds: ['andhra-pradesh-appsc-group-2', 'all'],
       language: 'en',
       category: 'state',
       stateId: 'andhra-pradesh',
@@ -213,7 +213,7 @@ export function generateSeedNews(appStateId: string = 'andhra-pradesh'): Current
     },
     {
       id: 'news-ap-2',
-      appIds: ['andhra-pradesh-appsc-group-2-en', 'all'],
+      appIds: ['andhra-pradesh-appsc-group-2', 'all'],
       language: 'en',
       category: 'state',
       stateId: 'andhra-pradesh',
