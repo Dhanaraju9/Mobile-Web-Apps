@@ -10,10 +10,11 @@ import {
   CreditCard, BarChart2, Newspaper, Info, Trophy, Lock, HelpCircle, 
   MessageSquare, Shield, FileText, Type, Sliders, Mail, AlertTriangle, 
   Sun, Moon, BookmarkCheck, LogOut, Sparkles, ChevronRight, Compass, Crown, Copy, Check,
-  Palette, ZoomIn, ZoomOut, RotateCcw
+  Palette, ZoomIn, ZoomOut, RotateCcw, Languages
 } from 'lucide-react';
 
 import { LanguageCode, getTranslation } from '../lib/i18n';
+import { getSupportedLanguagesForApp } from '../lib/examLanguages';
 import AppNetworkSelectorModal from './AppNetworkSelectorModal';
 import AboutAppScreen from './AboutAppScreen';
 import { getStoredSupportConfig, SupportConfig } from './SupportCenterModal';
@@ -35,6 +36,8 @@ interface HeaderProps {
   currentView: 'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks';
   onSelectView: (view: 'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks') => void;
   selectedLanguage: LanguageCode;
+  practiceLanguage?: string;
+  onPracticeLanguageChange?: (langCode: string) => void;
   onOpenSupport?: () => void;
   showFullHeader?: boolean;
   isPracticeMode?: boolean;
@@ -56,10 +59,14 @@ function Header({
   currentView,
   onSelectView,
   selectedLanguage,
+  practiceLanguage,
+  onPracticeLanguageChange,
   onOpenSupport,
   showFullHeader = true,
   isPracticeMode = false,
 }: HeaderProps) {
+  const supportedPracticeLanguages = getSupportedLanguagesForApp(activeApp);
+  const activePracticeLang = (practiceLanguage || selectedLanguage || 'en').toLowerCase();
   const {
     percentage: mcqFontPct,
     isModified: isMcqFontModified,
@@ -333,51 +340,55 @@ function Header({
           </div>
         </div>
       ) : (
-        /* Common Main Side Navigation Trigger Only (plus Practice Appearance & Font Zoom on Practice Screen) */
+        /* Common Main Side Navigation Trigger Only (plus Practice Appearance, Font Zoom & Language Switcher on Practice Screen) */
         <div
           ref={menuRef}
-          className="sticky top-0 z-40 w-full pointer-events-none px-2.5 sm:px-4 pt-2.5 pb-0.5 flex items-center gap-2"
+          className="sticky top-0 z-40 w-full pointer-events-none px-2 sm:px-4 pt-2.5 pb-0.5 flex items-center justify-between gap-1.5 sm:gap-2"
         >
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="pointer-events-auto h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-slate-100/95 hover:bg-slate-200 active:scale-95 text-slate-800 border border-slate-200/80 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation shrink-0"
-            title="Toggle Menu"
-            aria-label="Toggle navigation menu"
-          >
-            <Menu className="h-4.5 w-4.5" />
-          </button>
+          <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="h-8.5 w-8.5 sm:h-10 sm:w-10 rounded-xl bg-slate-100/95 hover:bg-slate-200 active:scale-95 text-slate-800 border border-slate-200/80 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation shrink-0"
+              title="Toggle Menu"
+              aria-label="Toggle navigation menu"
+            >
+              <Menu className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+            </button>
 
-          {isPracticeMode && (
-            <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-              {/* Practice Appearance Settings Icon */}
+            {isPracticeMode && (
+              /* Practice Appearance Settings Icon */
               <button
                 type="button"
                 onClick={onOpenPracticeAppearance || onOpenSettings}
-                className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-br from-indigo-50 via-white to-purple-50 hover:from-indigo-100 hover:to-purple-100 active:scale-95 text-indigo-700 border border-indigo-200/90 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation shrink-0"
+                className="h-8.5 w-8.5 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-br from-indigo-50 via-white to-purple-50 hover:from-indigo-100 hover:to-purple-100 active:scale-95 text-indigo-700 border border-indigo-200/90 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation shrink-0"
                 title="Practice Appearance Settings (Colors & Themes)"
                 aria-label="Practice Appearance Settings"
               >
-                <Palette className="h-4.5 w-4.5 stroke-[2.2]" />
+                <Palette className="h-4 w-4 sm:h-4.5 sm:w-4.5 stroke-[2.2]" />
               </button>
+            )}
+          </div>
 
+          {isPracticeMode && (
+            <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 ml-auto shrink-0">
               {/* Font Zoom Out / Zoom In for Questions, Options & Explanations */}
               <div
-                className="inline-flex items-center gap-1 h-9 sm:h-10 px-1.5 rounded-xl bg-[#F3F6FF]/95 border border-indigo-200/90 shadow-sm backdrop-blur-md select-none"
+                className="inline-flex items-center gap-0.5 sm:gap-1 h-8.5 sm:h-10 px-1 sm:px-1.5 rounded-xl bg-[#F3F6FF]/95 border border-indigo-200/90 shadow-sm backdrop-blur-md select-none"
                 aria-label="Question, Options & Explanation Font Size Controls"
               >
                 <button
                   type="button"
                   onClick={decreaseMcqFont}
                   disabled={isMcqFontMin}
-                  className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-slate-100 hover:bg-indigo-50 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed text-slate-800 hover:text-indigo-700 flex items-center justify-center transition-all cursor-pointer touch-manipulation"
+                  className="h-6.5 w-6.5 sm:h-8 sm:w-8 rounded-lg bg-slate-100 hover:bg-indigo-50 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed text-slate-800 hover:text-indigo-700 flex items-center justify-center transition-all cursor-pointer touch-manipulation"
                   title="Zoom Out Text (Questions, Options & Explanations)"
                   aria-label="Zoom out MCQ font size"
                 >
-                  <ZoomOut className="h-4 w-4 stroke-[2.3]" />
+                  <ZoomOut className="h-3.5 w-3.5 sm:h-4 sm:w-4 stroke-[2.3]" />
                 </button>
 
-                <span className="text-[11px] sm:text-xs font-black text-indigo-700 min-w-[36px] text-center tabular-nums px-0.5">
+                <span className="text-[10px] sm:text-xs font-black text-indigo-700 min-w-[28px] sm:min-w-[34px] text-center tabular-nums px-0.5">
                   {mcqFontPct}
                 </span>
 
@@ -385,25 +396,54 @@ function Header({
                   type="button"
                   onClick={increaseMcqFont}
                   disabled={isMcqFontMax}
-                  className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-slate-100 hover:bg-indigo-50 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed text-slate-800 hover:text-indigo-700 flex items-center justify-center transition-all cursor-pointer touch-manipulation"
+                  className="h-6.5 w-6.5 sm:h-8 sm:w-8 rounded-lg bg-slate-100 hover:bg-indigo-50 active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed text-slate-800 hover:text-indigo-700 flex items-center justify-center transition-all cursor-pointer touch-manipulation"
                   title="Zoom In Text (Questions, Options & Explanations)"
                   aria-label="Zoom in MCQ font size"
                 >
-                  <ZoomIn className="h-4 w-4 stroke-[2.3]" />
+                  <ZoomIn className="h-3.5 w-3.5 sm:h-4 sm:w-4 stroke-[2.3]" />
                 </button>
 
                 {isMcqFontModified && (
                   <button
                     type="button"
                     onClick={resetMcqFont}
-                    className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer shadow-2xs touch-manipulation"
+                    className="h-6.5 w-6.5 sm:h-8 sm:w-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white flex items-center justify-center transition-all cursor-pointer shadow-2xs touch-manipulation"
                     title="Reset Font Size to 100%"
                     aria-label="Reset MCQ font size"
                   >
-                    <RotateCcw className="h-3.5 w-3.5 stroke-[2.5]" />
+                    <RotateCcw className="h-3 w-3 sm:h-3.5 sm:w-3.5 stroke-[2.5]" />
                   </button>
                 )}
               </div>
+
+              {/* Instant Language Switcher beside Zoom In / Zoom Out at Top-Right (Full Language Names) */}
+              {supportedPracticeLanguages.length > 1 && onPracticeLanguageChange && (
+                <div
+                  className="inline-flex items-center gap-0.5 h-8.5 sm:h-10 p-0.5 sm:p-1 rounded-xl bg-[#F3F6FF]/95 border border-indigo-200/90 shadow-sm backdrop-blur-md select-none shrink-0"
+                  role="group"
+                  aria-label="Switch MCQ practice language"
+                >
+                  <Languages className="h-3.5 w-3.5 text-indigo-600 ml-1 mr-0.5 hidden sm:block shrink-0" />
+                  {supportedPracticeLanguages.map((lang) => {
+                    const isActive = activePracticeLang === lang.code;
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        onClick={() => onPracticeLanguageChange(lang.code)}
+                        className={`h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-black transition-all cursor-pointer touch-manipulation leading-none whitespace-nowrap flex items-center justify-center active:scale-95 ${
+                          isActive
+                            ? 'bg-indigo-600 text-white shadow-xs'
+                            : 'text-slate-700 hover:bg-indigo-50 hover:text-indigo-700'
+                        }`}
+                        title={`Switch to ${lang.name} (${lang.nativeName})`}
+                      >
+                        {lang.nativeName}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

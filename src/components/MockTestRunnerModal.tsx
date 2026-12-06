@@ -334,14 +334,13 @@ export default function MockTestRunnerModal({
                     key={lang.code}
                     type="button"
                     onClick={() => handleSwitchLanguage(lang.code)}
-                    className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
+                    className={`px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
                       isActive
                         ? 'bg-indigo-600 text-white shadow-2xs'
                         : 'text-[#1E1B4B] hover:bg-[#FFF8E7]'
                     }`}
                   >
-                    <span className="sm:hidden">{lang.code === 'en' ? 'EN' : lang.shortLabel}</span>
-                    <span className="hidden sm:inline">{lang.code === 'en' ? 'EN' : lang.nativeName}</span>
+                    {lang.nativeName}
                   </button>
                 );
               })}

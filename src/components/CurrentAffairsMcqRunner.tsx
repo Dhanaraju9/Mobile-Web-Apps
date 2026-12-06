@@ -167,14 +167,13 @@ export default function CurrentAffairsMcqRunner({
                       key={lang.code}
                       type="button"
                       onClick={() => handleSwitchLanguage(lang.code)}
-                      className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
+                      className={`px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
                         isActive
                           ? 'bg-[#E6C575] text-[#073B31] shadow-2xs'
                           : 'text-white/85 hover:text-white hover:bg-white/10'
                       }`}
                     >
-                      <span className="sm:hidden">{lang.code === 'en' ? 'EN' : lang.shortLabel}</span>
-                      <span className="hidden sm:inline">{lang.code === 'en' ? 'EN' : lang.nativeName}</span>
+                      {lang.nativeName}
                     </button>
                   );
                 })}

@@ -1519,44 +1519,8 @@ export default function PracticeArena({
           )}
         </div>
 
-        {/* Right: Instant Language Switcher, Optional Timer, Palette, Display Settings & Submit */}
+        {/* Right: Optional Timer, Palette, Display Settings & Submit */}
         <div className="flex items-center gap-1 shrink-0">
-          {supportedLanguages.length > 1 && (
-            <div
-              className="flex items-center p-0.5 rounded-lg border shrink-0 shadow-2xs"
-              style={{
-                background: 'var(--bg-secondary)',
-                borderColor: colorWithAlpha(appearance.borderColor, 0.75),
-              }}
-              role="group"
-              aria-label="Switch question language"
-            >
-              <Languages className="h-3 w-3 ml-1 mr-0.5 hidden sm:block shrink-0 opacity-75" style={{ color: appearance.accentColor }} />
-              {supportedLanguages.map((lang) => {
-                const isActive = practiceLanguage === lang.code;
-                return (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    onClick={() => handleSwitchPracticeLanguage(lang.code)}
-                    className={`px-1.5 sm:px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-black transition-all cursor-pointer leading-tight ${
-                      isActive ? 'text-white shadow-2xs' : 'hover:opacity-90'
-                    }`}
-                    style={
-                      isActive
-                        ? { background: appearance.accentColor, color: '#ffffff' }
-                        : { color: 'var(--text-primary)' }
-                    }
-                    title={`Switch to ${lang.name} (${lang.nativeName})`}
-                  >
-                    <span className="sm:hidden">{lang.code === 'en' ? 'EN' : lang.shortLabel}</span>
-                    <span className="hidden sm:inline">{lang.code === 'en' ? 'EN' : lang.nativeName}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           {appearance.timerPlacement === 'right' && (
             <PracticeTimerDisplay
               isSubmitted={isTestSubmitted}
@@ -2495,13 +2459,13 @@ export default function PracticeArena({
                           key={lang.code}
                           type="button"
                           onClick={() => handleSwitchPracticeLanguage(lang.code)}
-                          className={`px-2 py-1 rounded-lg text-[10px] sm:text-xs font-black transition-all cursor-pointer ${
+                          className={`px-2 py-1 rounded-lg text-[10px] sm:text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
                             isActive
                               ? 'bg-amber-500 text-slate-950 shadow-xs'
                               : 'text-white/75 hover:text-white hover:bg-white/10'
                           }`}
                         >
-                          {lang.code === 'en' ? 'EN' : lang.nativeName}
+                          {lang.nativeName}
                         </button>
                       );
                     })}

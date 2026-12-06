@@ -938,6 +938,8 @@ export default function App() {
             currentView={currentStudentView}
             onSelectView={(view) => handleNavigateView(view)}
             selectedLanguage={(selectedLanguage === 'te' || selectedLanguage === 'hi' ? selectedLanguage : 'en')}
+            practiceLanguage={selectedLanguage}
+            onPracticeLanguageChange={handleSelectLanguage}
             onOpenSupport={() => setIsSupportModalOpen(true)}
             showFullHeader={!activePracticeSession && currentStudentView === 'home'}
             isPracticeMode={!!activePracticeSession}
