@@ -574,11 +574,14 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [currentStudentView, activePracticeSession, selectedSyllabusSubjectId]);
 
-  // Fetch the full database state from the Express backend
+  // Fetch the full database state from the Express backend or static public /db.json for Cloudflare deployments
   const fetchState = async (silent = false) => {
     if (!silent) setIsLoading(false); // keep rendering immediate cached data
     try {
-      const response = await fetch('/api/data');
+      let response = await fetch('/api/data');
+      if (!response.ok) {
+        response = await fetch('/db.json');
+      }
       if (!response.ok) {
         throw new Error(`Server status ${response.status}`);
       }
