@@ -322,12 +322,12 @@ function Header({
           </div>
         </header>
       ) : isCurrentAffairsScreen ? (
-        /* Common Main Side Navigation Trigger aligned seamlessly into Current Affairs top-left slot */
+        /* Common Main Side Navigation Trigger aligned seamlessly into Current Affairs top-left reserved slot */
         <div
           ref={menuRef}
-          className="sticky top-0 z-40 h-0 overflow-visible pointer-events-none w-full px-3.5 sm:px-6"
+          className="sticky top-0 z-40 h-0 overflow-visible pointer-events-none w-full px-3 sm:px-5"
         >
-          <div className="max-w-2xl mx-auto pt-[22px]">
+          <div className="max-w-3xl mx-auto pt-3">
             <button
               type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -343,17 +343,25 @@ function Header({
         /* Common Main Side Navigation Trigger Only (plus Practice Appearance, Font Zoom & Language Switcher on Practice Screen) */
         <div
           ref={menuRef}
-          className="sticky top-0 z-40 w-full pointer-events-none px-2 sm:px-4 pt-2.5 pb-0.5 flex items-center justify-between gap-1.5 sm:gap-2"
+          className={`sticky top-0 z-40 w-full pointer-events-none flex items-center justify-between gap-1.5 sm:gap-2 ${
+            isPracticeMode
+              ? 'px-2 sm:px-4 pt-2.5 pb-0.5'
+              : 'px-3 sm:px-4 pt-3 pb-2.5'
+          }`}
         >
           <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="h-8.5 w-8.5 sm:h-10 sm:w-10 rounded-xl bg-slate-100/95 hover:bg-slate-200 active:scale-95 text-slate-800 border border-slate-200/80 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation shrink-0"
+              className={`${
+                isPracticeMode
+                  ? 'h-8.5 w-8.5 sm:h-10 sm:w-10'
+                  : 'h-10 w-10'
+              } rounded-xl bg-slate-100/95 hover:bg-slate-200 active:scale-95 text-slate-800 border border-slate-200/80 shadow-sm backdrop-blur-md transition-all flex items-center justify-center cursor-pointer touch-manipulation shrink-0`}
               title="Toggle Menu"
               aria-label="Toggle navigation menu"
             >
-              <Menu className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+              <Menu className={isPracticeMode ? 'h-4 w-4 sm:h-4.5 sm:w-4.5' : 'h-5 w-5'} />
             </button>
 
             {isPracticeMode && (

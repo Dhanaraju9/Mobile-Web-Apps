@@ -198,8 +198,8 @@ export default function CurrentAffairsMcqRunner({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 sm:py-6">
-        <div className="max-w-3xl mx-auto space-y-4">
+      <main className="flex-1 overflow-y-auto px-3 sm:px-5 py-3 sm:py-4">
+        <div className="max-w-3xl mx-auto space-y-3">
           {questions.length === 0 ? (
             <div className="bg-white rounded-2xl border border-[#E6DAC2] p-8 text-center space-y-3">
               <p className="text-sm font-bold text-[#073B31]">No MCQs in this pack yet.</p>
@@ -361,14 +361,14 @@ export default function CurrentAffairsMcqRunner({
 
               {/* Question Card */}
               {currentQ && (
-                <div className="bg-white rounded-2xl border border-[#E6DAC2] p-5 sm:p-6 shadow-xs space-y-5">
-                  <div className="space-y-2">
+                <div className="bg-white rounded-2xl border border-[#E6DAC2] p-3.5 sm:p-5 shadow-xs space-y-3.5">
+                  <div className="space-y-1.5">
                     {currentQ.category && (
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-800">
                         {currentQ.category}
                       </span>
                     )}
-                    <h3 className="text-sm sm:text-base font-bold text-[#1A2A22] leading-relaxed">
+                    <h3 className="text-[13.5px] sm:text-[15px] font-bold text-[#1A2A22] leading-snug">
                       <MathText text={localizedCurrentQ.questionText} />
                     </h3>
                     {localizedCurrentQ.isFallback && (
@@ -379,7 +379,7 @@ export default function CurrentAffairsMcqRunner({
                   </div>
 
                   {/* Options */}
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {(['A', 'B', 'C', 'D'] as const).map((optKey) => {
                       const chosen = selectedAnswers[currentQ.id];
                       const isSelected = chosen === optKey;
