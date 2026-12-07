@@ -6,12 +6,12 @@ import Razorpay from "razorpay";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
-import { authenticateBearerRequest } from "./src/server/firebaseTokenVerifier";
+import { authenticateBearerRequest } from "./src/server/firebaseTokenVerifier.ts";
 import {
   DEFAULT_CONSOLIDATED_APP_ID,
   migrateAppStateToConsolidatedApps,
   resolveConsolidatedAppId,
-} from "./src/lib/allIndiaExamRegistry";
+} from "./src/lib/allIndiaExamRegistry.ts";
 import {
   addFriendByCode,
   createStudyGroup,
@@ -25,7 +25,7 @@ import {
   recordValidatedActivity,
   removeFriend,
   updateUserLeaderboardPreferences,
-} from "./src/server/leaderboardEngine";
+} from "./src/server/leaderboardEngine.ts";
 
 dotenv.config();
 
