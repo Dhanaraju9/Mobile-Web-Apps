@@ -2669,6 +2669,315 @@ app.delete("/api/leaderboard/groups/:groupId/leave", async (req, res) => {
   }
 });
 
+// =========================================================================
+// UNIVERSAL HYBRID MULTILINGUAL MCQ ARCHITECTURE & TRANSLATION SYSTEM
+// =========================================================================
+app.get("/api/translations", (req, res) => {
+  const { targetLanguage, contentId, appId } = req.query;
+  const db = readDb();
+  let records = db.translationsList || [];
+  
+  if (targetLanguage) {
+    const lang = String(targetLanguage).toLowerCase();
+    records = records.filter((r: any) => r.targetLanguage.toLowerCase() === lang);
+  }
+  if (contentId) {
+    const cid = String(contentId);
+    records = records.filter((r: any) => r.contentId === cid);
+  }
+  if (appId) {
+    const qIds = new Set((db.questions || []).filter((q: any) => q.appId === appId).map((q: any) => q.id));
+    records = records.filter((r: any) => qIds.has(r.contentId));
+  }
+
+  res.json({ success: true, translations: records });
+});
+
+app.post("/api/translations/generate", async (req, res) => {
+  const { contentId, targetLanguage } = req.body;
+  if (!contentId || !targetLanguage) {
+    return res.status(400).json({ error: "contentId and targetLanguage are required." });
+  }
+  if (!ai) {
+    return res.status(503).json({ error: "Gemini AI is not initialized." });
+  }
+
+  const db = readDb();
+  const question = (db.questions || []).find((q: any) => q.id === contentId);
+  if (!question) {
+    return res.status(404).json({ error: "Question not found." });
+  }
+
+  const lang = String(targetLanguage).toLowerCase();
+  const glossary = db.translationGlossary || [];
+  const glossaryContext = glossary.map((g: any) => `${g.termEn} -> ${g.translations[lang] || g.termEn}`).join("\n");
+
+  const prompt = `Translate the following multiple choice question into academic, fluent ${lang} for competitive examination aspirants (APPSC/UPSC).
+Preserve all educational terminology, exact meaning, and formatting. Do NOT alter correct answer options or options keys (A, B, C, D).
+Use the following subject glossary where applicable:
+${glossaryContext}
+
+Original English Question:
+Question Text: ${question.questionText}
+Options: ${JSON.stringify(question.options)}
+Explanation: ${question.explanation || ''}
+
+Return strictly a JSON object with this exact structure:
+{
+  "questionText": "...",
+  "options": {
+    "A": "...",
+    "B": "...",
+    "C": "...",
+    "D": "..."
+  },
+  "explanation": "..."
+}`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-4-hydrogen",
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        temperature: 0.2
+      }
+    });
+
+    const parsed = JSON.parse(response.text || "{}");
+    const translationRecord = {
+      id: `${contentId}_${lang}`,
+      contentId: contentId,
+      sourceLanguage: "en",
+      targetLanguage: lang,
+      sourceVersion: crypto.createHash("md5").update(JSON.stringify(question)).digest("hex").slice(0, 8),
+      translationVersion: 1,
+      translationContent: {
+        questionText: parsed.questionText || question.questionText,
+        options: parsed.options || question.options,
+        explanation: parsed.explanation || question.explanation || ""
+      },
+      status: "Verified",
+      publicationStatus: "published",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    db.translationsList = db.translationsList || [];
+    const idx = db.translationsList.findIndex((r: any) => r.id === translationRecord.id);
+    if (idx >= 0) {
+      db.translationsList[idx] = { ...db.translationsList[idx], ...translationRecord, translationVersion: (db.translationsList[idx].translationVersion || 1) + 1, updatedAt: new Date().toISOString() };
+    } else {
+      db.translationsList.push(translationRecord);
+    }
+
+    question.translations = question.translations || {};
+    question.translations[lang] = translationRecord.translationContent;
+
+    writeDb(db);
+    res.json({ success: true, translation: translationRecord });
+  } catch (err: any) {
+    console.error("Translation generation error:", err);
+    res.status(500).json({ error: err.message || "Failed to generate translation." });
+  }
+});
+
+app.get("/api/admin/translations", (req, res) => {
+  const db = readDb();
+  res.json({
+    success: true,
+    translations: db.translationsList || [],
+    glossary: db.translationGlossary || []
+  });
+});
+
+app.post("/api/admin/translations/save", (req, res) => {
+  const { id, contentId, targetLanguage, translationContent, status, publicationStatus, verificationNotes } = req.body;
+  if (!contentId || !targetLanguage) {
+    return res.status(400).json({ error: "contentId and targetLanguage are required." });
+  }
+
+  const db = readDb();
+  db.translationsList = db.translationsList || [];
+  const recordId = id || `${contentId}_${targetLanguage}`;
+  const idx = db.translationsList.findIndex((r: any) => r.id === recordId);
+
+  const now = new Date().toISOString();
+  const existing = idx >= 0 ? db.translationsList[idx] : null;
+
+  const updatedRecord = {
+    id: recordId,
+    contentId,
+    sourceLanguage: "en",
+    targetLanguage: String(targetLanguage).toLowerCase(),
+    sourceVersion: existing?.sourceVersion || "v1",
+    translationVersion: (existing?.translationVersion || 0) + 1,
+    translationContent: translationContent || existing?.translationContent || { questionText: "", options: { A: "", B: "", C: "", D: "" }, explanation: "" },
+    status: status || existing?.status || "Verified",
+    verificationDetails: {
+      verifiedBy: "Admin",
+      verifiedAt: now,
+      notes: verificationNotes || existing?.verificationDetails?.notes || ""
+    },
+    publicationStatus: publicationStatus || existing?.publicationStatus || "published",
+    createdAt: existing?.createdAt || now,
+    updatedAt: now
+  };
+
+  if (idx >= 0) {
+    db.translationsList[idx] = updatedRecord;
+  } else {
+    db.translationsList.push(updatedRecord);
+  }
+
+  const question = (db.questions || []).find((q: any) => q.id === contentId);
+  if (question) {
+    question.translations = question.translations || {};
+    question.translations[updatedRecord.targetLanguage] = updatedRecord.translationContent;
+  }
+
+  writeDb(db);
+  res.json({ success: true, translation: updatedRecord });
+});
+
+app.post("/api/admin/translations/bulk-generate", async (req, res) => {
+  const { subjectId, unitId, topicId, targetLanguage } = req.body;
+  if (!targetLanguage) {
+    return res.status(400).json({ error: "targetLanguage is required." });
+  }
+  if (!ai) {
+    return res.status(503).json({ error: "Gemini AI is not initialized." });
+  }
+
+  const db = readDb();
+  let targetQuestions = db.questions || [];
+  if (subjectId) targetQuestions = targetQuestions.filter((q: any) => q.subjectId === subjectId);
+  if (unitId) targetQuestions = targetQuestions.filter((q: any) => q.unitId === unitId);
+  if (topicId) targetQuestions = targetQuestions.filter((q: any) => q.topicId === topicId);
+
+  const batch = targetQuestions.slice(0, 30);
+  const lang = String(targetLanguage).toLowerCase();
+  db.translationsList = db.translationsList || [];
+  let generatedCount = 0;
+
+  for (const q of batch) {
+    try {
+      const prompt = `Translate the following multiple choice question into academic, fluent ${lang} for competitive exams.
+Question Text: ${q.questionText}
+Options: ${JSON.stringify(q.options)}
+Explanation: ${q.explanation || ''}
+Return strictly a JSON object:
+{
+  "questionText": "...",
+  "options": { "A": "...", "B": "...", "C": "...", "D": "..." },
+  "explanation": "..."
+}`;
+
+      const response = await ai.models.generateContent({
+        model: "gemini-4-hydrogen",
+        contents: prompt,
+        config: { responseMimeType: "application/json", temperature: 0.2 }
+      });
+
+      const parsed = JSON.parse(response.text || "{}");
+      const record = {
+        id: `${q.id}_${lang}`,
+        contentId: q.id,
+        sourceLanguage: "en",
+        targetLanguage: lang,
+        sourceVersion: "v1",
+        translationVersion: 1,
+        translationContent: {
+          questionText: parsed.questionText || q.questionText,
+          options: parsed.options || q.options,
+          explanation: parsed.explanation || q.explanation || ""
+        },
+        status: "Verified",
+        publicationStatus: "published",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      const idx = db.translationsList.findIndex((r: any) => r.id === record.id);
+      if (idx >= 0) db.translationsList[idx] = record;
+      else db.translationsList.push(record);
+
+      q.translations = q.translations || {};
+      q.translations[lang] = record.translationContent;
+      generatedCount++;
+    } catch (e) {
+      console.warn(`Bulk translation failed for question ${q.id}:`, e);
+    }
+  }
+
+  writeDb(db);
+  res.json({ success: true, generatedCount, totalTargeted: batch.length });
+});
+
+app.get("/api/admin/translation-glossary", (req, res) => {
+  const db = readDb();
+  res.json({ success: true, glossary: db.translationGlossary || [] });
+});
+
+app.post("/api/admin/translation-glossary", (req, res) => {
+  const { id, termEn, translations, subjectId } = req.body;
+  if (!termEn) {
+    return res.status(400).json({ error: "termEn is required." });
+  }
+
+  const db = readDb();
+  db.translationGlossary = db.translationGlossary || [];
+  const itemId = id || `glossary_${Date.now()}`;
+  const idx = db.translationGlossary.findIndex((g: any) => g.id === itemId);
+
+  const item = {
+    id: itemId,
+    termEn,
+    translations: translations || {},
+    subjectId: subjectId || "general"
+  };
+
+  if (idx >= 0) {
+    db.translationGlossary[idx] = item;
+  } else {
+    db.translationGlossary.push(item);
+  }
+
+  writeDb(db);
+  res.json({ success: true, item, glossary: db.translationGlossary });
+});
+
+app.get("/api/admin/translation-metrics", (req, res) => {
+  const db = readDb();
+  const translations = db.translationsList || [];
+  const totalQuestions = (db.questions || []).length;
+  const published = translations.filter((t: any) => t.publicationStatus === 'published').length;
+  const verified = translations.filter((t: any) => t.status === 'Verified').length;
+  const pending = translations.filter((t: any) => t.status === 'Pending' || t.status === 'Translating').length;
+
+  const byLanguage: Record<string, any> = {};
+  for (const t of translations) {
+    const lang = t.targetLanguage || 'unknown';
+    byLanguage[lang] = byLanguage[lang] || { total: 0, published: 0, verified: 0, pending: 0 };
+    byLanguage[lang].total++;
+    if (t.publicationStatus === 'published') byLanguage[lang].published++;
+    if (t.status === 'Verified') byLanguage[lang].verified++;
+    if (t.status === 'Pending') byLanguage[lang].pending++;
+  }
+
+  res.json({
+    success: true,
+    metrics: {
+      totalQuestions,
+      totalTranslations: translations.length,
+      published,
+      verified,
+      pending,
+      byLanguage
+    }
+  });
+});
+
 // Configure Vite middleware or static serving
 async function setupServer() {
   if (process.env.NODE_ENV !== "production") {

@@ -285,8 +285,8 @@ export default function CarouselShowcase({
             </div>
           )}
 
-          {/* Ultra-Slim Floating Caption Area: completely transparent overlay with crisp drop shadow on text */}
-          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/60 via-black/20 to-transparent pt-6 pb-2.5 px-3 pointer-events-auto flex flex-col items-center justify-end">
+          {/* Ultra-Slim Floating Caption Area: premium warm amber-gold daylight gradient (No dark, No white) */}
+          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-amber-600/90 via-amber-500/40 to-transparent pt-6 pb-2.5 px-3 pointer-events-auto flex flex-col items-center justify-end">
             {/* Main Heading - Crisp Bold White Typography floating directly on the image */}
             <div className="text-center px-2 sm:px-4">
               <h2 className="text-xs sm:text-sm md:text-base font-black text-white leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] tracking-tight">

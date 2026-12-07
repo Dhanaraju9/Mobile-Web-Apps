@@ -653,6 +653,35 @@ export interface PaymentGatewayConfig {
   updatedAt?: string;
 }
 
+export type TranslationStatus = 'Pending' | 'Translating' | 'Draft' | 'Under Review' | 'Verified' | 'Published';
+
+export interface TranslationRecord {
+  id: string; // `${contentId}_${targetLanguage}`
+  contentId: string; // MCQ ID
+  sourceLanguage: string; // 'en'
+  targetLanguage: string; // 'te', 'hi', 'ta', 'kn', 'ml', etc.
+  sourceVersion: string; // Hash or version of original question
+  translationVersion: number;
+  translationContent: LocalizedMcqContent;
+  status: TranslationStatus;
+  verificationDetails?: {
+    verifiedBy?: string;
+    verifiedAt?: string;
+    notes?: string;
+  };
+  publicationStatus: 'published' | 'unpublished';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TranslationGlossaryItem {
+  id: string;
+  termEn: string;
+  translations: Record<string, string>; // languageCode -> translated term
+  subjectId?: string;
+  category?: string;
+}
+
 export interface AppState {
   apps: AppConfig[];
   questions: Question[];
@@ -680,6 +709,8 @@ export interface AppState {
   mockTestAttempts?: MockTestAttempt[];
   bookmarks?: BookmarkItem[];
   carouselScenes?: CarouselSceneItem[];
+  translationsList?: TranslationRecord[];
+  translationGlossary?: TranslationGlossaryItem[];
 }
 
 export interface AuditLog {

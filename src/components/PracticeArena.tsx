@@ -518,6 +518,8 @@ export default function PracticeArena({
     [onLanguageChange]
   );
 
+  const [isBilingualView, setIsBilingualView] = useState<boolean>(false);
+
   // Session random seed to regenerate shuffled options on new sessions/retries
   const [sessionSeed, setSessionSeed] = useState<number>(() => Date.now());
 
@@ -867,6 +869,10 @@ export default function PracticeArena({
   const localizedCurrentQ = useMemo(
     () => getLocalizedMcq(currentQ, practiceLanguage),
     [currentQ, practiceLanguage]
+  );
+  const englishLocalizedQ = useMemo(
+    () => getLocalizedMcq(currentQ, 'en'),
+    [currentQ]
   );
 
   // Ensure each question displays only its unique answer options without duplicates
@@ -2470,6 +2476,21 @@ export default function PracticeArena({
                       );
                     })}
                   </div>
+                )}
+
+                {practiceLanguage !== 'en' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsBilingualView(!isBilingualView)}
+                    className={`px-2 py-1.5 rounded-xl text-[10px] sm:text-xs font-bold transition-all cursor-pointer border ${
+                      isBilingualView
+                        ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-sm'
+                        : 'bg-black/40 text-white/80 border-white/20 hover:text-white hover:bg-black/60'
+                    }`}
+                    title="Toggle Advanced Bilingual View (English + Regional Language)"
+                  >
+                    {isBilingualView ? 'Bilingual ON' : 'Bilingual'}
+                  </button>
                 )}
 
                 {/* Background Theme Selector Swatches */}
