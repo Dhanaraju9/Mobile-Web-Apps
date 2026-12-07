@@ -35,7 +35,9 @@ import {
   deleteMockTestFromFirestore
 } from './services/mockTestService';
 import {
-  syncAppToFirestore
+  syncAppToFirestore,
+  fetchAllQuestionsPubliclyFromFirestore,
+  bulkUploadQuestionsToFirestore
 } from './services/firestoreService';
 import { fetchBookmarks, recordBookmarkAttempt, BOOKMARKS_CHANGED_EVENT } from './services/bookmarkService';
 import { BookmarksDashboard } from './components/BookmarksDashboard';
@@ -602,6 +604,15 @@ export default function App() {
       }
       if (!data.notifications) data.notifications = [];
       
+      try {
+        const cloudQuestions = await fetchAllQuestionsPubliclyFromFirestore();
+        if (Array.isArray(cloudQuestions) && cloudQuestions.length > 0) {
+          const qMap = new Map(data.questions.map((q: any) => [q.id, q]));
+          cloudQuestions.forEach((cq: any) => qMap.set(cq.id, cq));
+          data.questions = Array.from(qMap.values());
+        }
+      } catch (e) {}
+
       setState(data);
       try {
         localStorage.setItem('aspirant_db_state', JSON.stringify(data));
@@ -666,13 +677,20 @@ export default function App() {
         console.warn('Server save non-200 status, cached locally');
       }
 
-      // If syllabus was modified, also sync with Firestore apps
-      if (isAdminLoggedIn && newState.apps) {
-        const currentApp = newState.apps.find(a => a.id === activeAppId);
-        if (currentApp && currentApp.syllabus) {
-          syncAppToFirestore(currentApp).catch(e => {
-            console.warn('Firestore app syllabus sync note:', e);
+      // If syllabus or questions were modified, also sync with Firestore
+      if (isAdminLoggedIn) {
+        if (newState.questions) {
+          bulkUploadQuestionsToFirestore(newState.questions).catch(e => {
+            console.warn('Firestore questions sync note:', e);
           });
+        }
+        if (newState.apps) {
+          const currentApp = newState.apps.find(a => a.id === activeAppId);
+          if (currentApp && currentApp.syllabus) {
+            syncAppToFirestore(currentApp).catch(e => {
+              console.warn('Firestore app syllabus sync note:', e);
+            });
+          }
         }
       }
     } catch (error) {

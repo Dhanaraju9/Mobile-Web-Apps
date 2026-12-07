@@ -138,6 +138,20 @@ export async function fetchQuestionsFromFirestore(filter?: {
   }
 }
 
+
+export async function fetchAllQuestionsPubliclyFromFirestore() {
+  const path = 'questions';
+  try {
+    const snap = await getDocs(collection(db, path));
+    if (!snap.empty) {
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    }
+  } catch (error) {
+    // silent fallback
+  }
+  return [];
+}
+
 export async function bulkUploadQuestionsToFirestore(questions: any[]) {
   if (!auth.currentUser || !isCurrentUserVerifiedAdmin() || !questions.length) return true;
   const path = 'questions';
