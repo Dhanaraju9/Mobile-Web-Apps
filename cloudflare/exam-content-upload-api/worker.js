@@ -101,7 +101,7 @@ function buildCorsHeaders(request, env, isPublicRead = false) {
   }
 
   headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+  headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Entitlement-Token');
   headers.set('Access-Control-Max-Age', '86400');
   return headers;
 }
@@ -259,6 +259,51 @@ async function requireAuthenticatedUser(request, env) {
   const token = authHeader.slice(7).trim();
   const projectId = (env.FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID).trim();
   return verifyFirebaseIdToken(token, projectId);
+}
+
+async function verifyEntitlementToken(token, env, expectedUid, expectedAppId) {
+  const secret = String(env.ENTITLEMENT_SECRET || '').trim();
+  if (!secret) {
+    // Backward compatible when ENTITLEMENT_SECRET is not configured yet
+    return { skipped: true };
+  }
+  if (!token || typeof token !== 'string') {
+    throw new Error('Subscription entitlement token required for protected exam content');
+  }
+  const parts = token.trim().split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') {
+    throw new Error('Malformed entitlement token');
+  }
+  const [, payloadB64, sigB64] = parts;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
+  const sigBytes = base64UrlToUint8Array(sigB64);
+  const valid = await crypto.subtle.verify(
+    'HMAC',
+    key,
+    sigBytes,
+    new TextEncoder().encode(`v1.${payloadB64}`)
+  );
+  if (!valid) {
+    throw new Error('Invalid entitlement signature');
+  }
+  const payload = decodeJwtPart(payloadB64);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) {
+    throw new Error('Entitlement token expired');
+  }
+  if (expectedUid && payload.sub !== expectedUid) {
+    throw new Error('Entitlement token user mismatch');
+  }
+  if (expectedAppId && payload.appId !== expectedAppId && payload.appId !== '*') {
+    throw new Error('Subscription is not valid for this examination app');
+  }
+  return payload;
 }
 
 async function requireAdmin(request, env) {
@@ -478,11 +523,33 @@ async function handleDelete(request, env) {
 }
 
 async function handleReadObject(request, env, bucketName, rawKey, requireAuth) {
-  if (requireAuth) {
+  const url = new URL(request.url);
+  const requestedAppId = (url.searchParams.get('appId') || '').trim();
+  const requireEntitlement = Boolean(env.ENTITLEMENT_SECRET) && (requireAuth || url.searchParams.get('protected') === '1');
+
+  if (requireAuth || requireEntitlement) {
+    let authUser;
     try {
-      await requireAuthenticatedUser(request, env);
+      authUser = await requireAuthenticatedUser(request, env);
     } catch (err) {
       return jsonResponse({ error: err.message || 'Unauthorized' }, 401, request, env);
+    }
+
+    if (requireEntitlement) {
+      const entToken = request.headers.get('X-Entitlement-Token') || url.searchParams.get('et') || '';
+      const adminEmail = (env.ADMIN_EMAIL || '').trim().toLowerCase();
+      const isAdminCaller = Boolean(
+        adminEmail &&
+          authUser.email_verified &&
+          String(authUser.email || '').trim().toLowerCase() === adminEmail
+      );
+      if (!isAdminCaller) {
+        try {
+          await verifyEntitlementToken(entToken, env, authUser.sub, requestedAppId || undefined);
+        } catch (err) {
+          return jsonResponse({ error: err.message || 'Subscription required' }, 403, request, env);
+        }
+      }
     }
   }
 

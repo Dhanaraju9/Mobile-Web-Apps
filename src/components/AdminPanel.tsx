@@ -84,7 +84,6 @@ import {
 } from '../lib/examLanguages';
 import { McqFontControls } from './McqFontControls';
 import { LANGUAGES } from '../lib/i18n';
-import { AdminMockTestManager } from './AdminMockTestManager';
 import FileUploadStatusModal from './FileUploadStatusModal';
 import FileDeleteConfirmModal from './FileDeleteConfirmModal';
 import ContentUploadReportModal, { DetailedUploadReport, UploadRecordIssue, SuccessfulRecordSummary } from './ContentUploadReportModal';
@@ -239,7 +238,7 @@ export default function AdminPanel({
   const [selectedAppId, setSelectedAppId] = useState<string>(activeApp.id);
   const selectedAdminApp = state.apps.find(a => a.id === selectedAppId) || activeApp;
 
-  const [activeTab, setActiveTab] = useState<'content' | 'syllabus' | 'coupons' | 'subscriptions' | 'payment-gateways' | 'posters' | 'notifications' | 'current-affairs' | 'revenue' | 'reports' | 'dashboard' | 'app-settings' | 'mock-tests' | 'app-network' | 'support-settings' | 'carousel-transitions' | 'translations'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'content' | 'syllabus' | 'coupons' | 'subscriptions' | 'payment-gateways' | 'posters' | 'notifications' | 'current-affairs' | 'revenue' | 'reports' | 'dashboard' | 'app-settings' | 'app-network' | 'support-settings' | 'carousel-transitions' | 'translations'>('dashboard');
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   // Support & Contact Details Admin State
@@ -333,7 +332,6 @@ export default function AdminPanel({
         { id: 'syllabus', label: 'Syllabus Hierarchy', icon: Layers },
         { id: 'content', label: 'MCQ Question Bank', icon: BookOpen, count: state.questions.length },
         { id: 'translations', label: 'Multilingual Translations', icon: Languages, count: state.translationsList?.length || 0 },
-        { id: 'mock-tests', label: 'Official Mock Tests', icon: Sparkles },
         { id: 'current-affairs', label: 'Current Affairs Studio', icon: Globe, count: state.currentAffairs.length },
       ]
     },
@@ -6465,18 +6463,6 @@ export default function AdminPanel({
           {activeTab === 'current-affairs' && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
               <AdminCurrentAffairsStudio state={state} onSaveState={onSaveState} />
-            </div>
-          )}
-
-          {/* TAB: MOCK TESTS MANAGER */}
-          {activeTab === 'mock-tests' && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-              <AdminMockTestManager
-                apps={state.apps}
-                questions={state.questions}
-                currentAffairs={state.currentAffairs}
-                adminEmail={adminEmail}
-              />
             </div>
           )}
 

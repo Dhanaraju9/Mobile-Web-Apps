@@ -3,6 +3,10 @@
  */
 import {
   User,
+  AuthCredential,
+  GoogleAuthProvider,
+  fetchSignInMethodsForEmail,
+  linkWithCredential,
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -19,6 +23,10 @@ export const isSupabaseConfigured = false;
 export const supabase: any = null;
 
 export const AUTHORIZED_ADMIN_EMAIL = 'sobhadhanaraju1@gmail.com';
+
+// Holds a pending OAuth credential when user hits auth/account-exists-with-different-credential
+// so signing in with Email/Password once automatically links Google to the exact same UID.
+let pendingOAuthLinkCredential: { email: string; credential: AuthCredential } | null = null;
 
 export interface SupabaseAuthUser {
   uid: string;
@@ -90,6 +98,33 @@ export function toAuthUser(user: User | any): SupabaseAuthUser | null {
   };
 }
 
+export async function getFreshFirebaseIdToken(forceRefresh = false): Promise<string | null> {
+  const user = firebaseAuth.currentUser;
+  if (!user) return null;
+  try {
+    return await user.getIdToken(forceRefresh);
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchWithFirebaseAuth(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const token = await getFreshFirebaseIdToken(false);
+  const headers = new Headers(init.headers || {});
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  const response = await fetch(input, { ...init, headers });
+  if (response.status === 401 && firebaseAuth.currentUser) {
+    const refreshed = await getFreshFirebaseIdToken(true);
+    if (refreshed) {
+      headers.set('Authorization', `Bearer ${refreshed}`);
+      return fetch(input, { ...init, headers });
+    }
+  }
+  return response;
+}
+
 export const supabaseAuthWrapper = {
   get currentUser(): SupabaseAuthUser | null {
     return toAuthUser(firebaseAuth.currentUser);
@@ -98,24 +133,82 @@ export const supabaseAuthWrapper = {
   async signInWithEmail(email: string, password: string): Promise<SupabaseAuthCredential> {
     const cleanEmail = email.trim();
     const cred = await signInWithEmailAndPassword(firebaseAuth, cleanEmail, password);
+
+    if (
+      pendingOAuthLinkCredential &&
+      pendingOAuthLinkCredential.email.toLowerCase() === cleanEmail.toLowerCase()
+    ) {
+      try {
+        await linkWithCredential(cred.user, pendingOAuthLinkCredential.credential);
+        pendingOAuthLinkCredential = null;
+      } catch (linkErr) {
+        console.warn('Could not auto-link pending Google credential:', linkErr);
+      }
+    }
+
     const wrapped = toAuthUser(cred.user)!;
     return { user: wrapped };
   },
 
   async signUpWithEmail(email: string, password: string, displayName?: string): Promise<SupabaseAuthCredential> {
     const cleanEmail = email.trim();
-    const cred = await createUserWithEmailAndPassword(firebaseAuth, cleanEmail, password);
-    if (displayName && displayName.trim()) {
-      await updateProfile(cred.user, { displayName: displayName.trim() });
+    try {
+      const cred = await createUserWithEmailAndPassword(firebaseAuth, cleanEmail, password);
+      if (displayName && displayName.trim()) {
+        await updateProfile(cred.user, { displayName: displayName.trim() });
+      }
+      const wrapped = toAuthUser(cred.user)!;
+      return { user: wrapped };
+    } catch (err: any) {
+      if (err?.code === 'auth/email-already-in-use') {
+        try {
+          const methods = await fetchSignInMethodsForEmail(firebaseAuth, cleanEmail);
+          if (methods.includes('google.com')) {
+            const enhanced = new Error(
+              'This email is already registered with Google Sign-In. Please click "Continue with Google" to access your unified account.'
+            ) as any;
+            enhanced.code = err.code;
+            throw enhanced;
+          }
+        } catch (lookupErr: any) {
+          if (lookupErr?.code === 'auth/email-already-in-use') throw lookupErr;
+        }
+      }
+      throw err;
     }
-    const wrapped = toAuthUser(cred.user)!;
-    return { user: wrapped };
   },
 
   async signInWithGoogle(): Promise<{ user?: SupabaseAuthUser; error?: string }> {
-    const cred = await signInWithPopup(firebaseAuth, googleProvider);
-    const wrapped = toAuthUser(cred.user)!;
-    return { user: wrapped };
+    try {
+      const cred = await signInWithPopup(firebaseAuth, googleProvider);
+      const wrapped = toAuthUser(cred.user)!;
+      return { user: wrapped };
+    } catch (err: any) {
+      if (err?.code === 'auth/account-exists-with-different-credential') {
+        const conflictEmail = String(err?.customData?.email || '').trim();
+        const pendingCred = GoogleAuthProvider.credentialFromError(err);
+        if (conflictEmail && pendingCred) {
+          pendingOAuthLinkCredential = { email: conflictEmail, credential: pendingCred };
+        }
+        let methods: string[] = [];
+        if (conflictEmail) {
+          try {
+            methods = await fetchSignInMethodsForEmail(firebaseAuth, conflictEmail);
+          } catch {
+            // ignore
+          }
+        }
+        const providerHint = methods.includes('password')
+          ? 'Email & Password'
+          : 'your existing sign-in method';
+        const linkError = new Error(
+          `An account for ${conflictEmail || 'this email'} already exists via ${providerHint}. Sign in with your password once to automatically link Google and keep your single account.`
+        ) as any;
+        linkError.code = err.code;
+        throw linkError;
+      }
+      throw err;
+    }
   },
 
   async resetPassword(email: string): Promise<void> {
@@ -123,6 +216,7 @@ export const supabaseAuthWrapper = {
   },
 
   async signOut(): Promise<void> {
+    pendingOAuthLinkCredential = null;
     await firebaseSignOut(firebaseAuth);
     localStorage.removeItem('aspirant_user_email');
     localStorage.removeItem('aspirant_user_uid');

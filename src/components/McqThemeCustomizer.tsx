@@ -66,6 +66,7 @@ type StudioTab = 'themes' | 'colors' | 'layout' | 'typography' | 'interactions' 
 
 interface McqThemeCustomizerProps {
   isCompact?: boolean;
+  isDesktopMode?: boolean;
 }
 
 interface ColorTokenConfig {
@@ -525,7 +526,7 @@ const ColorTokenEditor: React.FC<{
   );
 };
 
-export const McqThemeCustomizer: React.FC<McqThemeCustomizerProps> = ({ isCompact = false }) => {
+export const McqThemeCustomizer: React.FC<McqThemeCustomizerProps> = ({ isCompact = false, isDesktopMode = false }) => {
   const {
     settings,
     updateSetting,
@@ -863,7 +864,7 @@ export const McqThemeCustomizer: React.FC<McqThemeCustomizerProps> = ({ isCompac
       {/* Studio Main Split Workspace: Controls (Left) + Persistent Live Preview (Right on Desktop) */}
       <div className="p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
         {/* LEFT CONTROLS PANE */}
-        <div className={`${studioTab === 'preview' ? 'lg:col-span-12' : 'lg:col-span-7'} space-y-5`}>
+        <div className={`${studioTab === 'preview' ? 'lg:col-span-12' : isDesktopMode ? 'lg:col-span-7 xl:col-span-7' : 'lg:col-span-7'} space-y-5`}>
           {/* ===================================================== */}
           {/* TAB 1: THEMES & PERSONALIZATION PROFILES              */}
           {/* ===================================================== */}
@@ -2039,7 +2040,7 @@ export const McqThemeCustomizer: React.FC<McqThemeCustomizerProps> = ({ isCompac
           {/* TAB 7: DEDICATED FULL-WIDTH PREVIEW (Mobile & Desktop)*/}
           {/* ===================================================== */}
           {studioTab === 'preview' && (
-            <div data-practice-appearance-zone="true" className="max-w-2xl mx-auto">
+            <div data-practice-appearance-zone="true" className={isDesktopMode ? 'w-full max-w-4xl mx-auto' : 'max-w-2xl mx-auto'}>
               <PracticeAppearancePreview settings={settings} />
             </div>
           )}

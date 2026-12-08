@@ -75,156 +75,156 @@ interface LeaderboardOptionTheme {
 
 const LEADERBOARD_OPTION_THEMES: Record<LeaderboardCategory | 'achievements', LeaderboardOptionTheme> = {
   weekly_champions: {
-    canvasBg: 'bg-gradient-to-br from-[#E6EEFF] via-[#EDF4FF] to-[#DFF0FF]',
-    canvasBorder: 'border-indigo-200/90',
-    heroBg: 'from-[#D4E2FF] via-[#DCE8FF] to-[#CFE9FF]',
-    heroBorder: 'border-indigo-300/80',
-    heroTitle: 'text-indigo-950',
-    heroSubtext: 'text-indigo-900/80',
-    heroActionBtn: 'bg-[#EEF4FF] hover:bg-[#E0ECFF] border-indigo-300/80 text-indigo-900',
-    heroStripBg: 'bg-[#E9F1FF]/85 border-indigo-300/70',
-    heroStatTile: 'bg-[#DCE8FF]/75 sm:bg-transparent',
-    orbTop: 'bg-sky-300/45',
-    orbBottom: 'bg-indigo-300/40',
-    activeChip: 'bg-gradient-to-r from-indigo-600 to-blue-600 border-indigo-600 text-white shadow-sm shadow-indigo-500/25',
-    kickerText: 'text-indigo-700',
-    panelBg: 'bg-[#EFF5FF]/95',
-    panelBorder: 'border-indigo-200/85',
-    optionIdleBg: 'bg-[#E5EEFF] hover:bg-[#DAE7FF] border-indigo-200/80 text-indigo-950',
-    listCardBg: 'bg-[#F1F6FF]',
+    canvasBg: 'bg-gradient-to-br from-[#FCEEC8] via-[#EFE3FF] via-[#DFF2FF] to-[#D9F4EE]',
+    canvasBorder: 'border-[#D9B8FF]',
+    heroBg: 'from-[#4C1D95] via-[#2563EB] to-[#0D9488]',
+    heroBorder: 'border-amber-300/70',
+    heroTitle: 'text-white',
+    heroSubtext: 'text-indigo-100',
+    heroActionBtn: 'bg-white/15 hover:bg-white/25 border-white/25 text-white',
+    heroStripBg: 'bg-white/15 border-white/25 backdrop-blur-md',
+    heroStatTile: 'bg-white/12 sm:bg-transparent',
+    orbTop: 'bg-amber-300/35',
+    orbBottom: 'bg-teal-300/35',
+    activeChip: 'bg-gradient-to-r from-[#6D28D9] via-[#4F46E5] to-[#2563EB] border-indigo-600 text-white shadow-sm shadow-purple-500/25',
+    kickerText: 'text-amber-300',
+    panelBg: 'bg-gradient-to-r from-[#FFF6DC]/95 via-[#F4ECFF]/95 to-[#E5F2FF]/95',
+    panelBorder: 'border-[#D3C1F8]',
+    optionIdleBg: 'bg-[#EFE8FF] hover:bg-[#E4D9FF] border-[#C9B6F5] text-indigo-950',
+    listCardBg: 'bg-gradient-to-b from-[#FAF5FF] via-[#F2F6FF] to-[#FFF7E6]',
   },
   monthly_legends: {
-    canvasBg: 'bg-gradient-to-br from-[#EFE7FF] via-[#F4ECFF] to-[#FCE8F8]',
-    canvasBorder: 'border-violet-200/90',
-    heroBg: 'from-[#E5D7FF] via-[#ECDFFF] to-[#FAD8F5]',
-    heroBorder: 'border-violet-300/80',
-    heroTitle: 'text-violet-950',
-    heroSubtext: 'text-violet-900/80',
-    heroActionBtn: 'bg-[#F5EEFF] hover:bg-[#EBE0FF] border-violet-300/80 text-violet-900',
-    heroStripBg: 'bg-[#F2E9FF]/85 border-violet-300/70',
-    heroStatTile: 'bg-[#E7DAFF]/75 sm:bg-transparent',
-    orbTop: 'bg-fuchsia-300/40',
-    orbBottom: 'bg-violet-300/40',
-    activeChip: 'bg-gradient-to-r from-violet-600 to-fuchsia-600 border-violet-600 text-white shadow-sm shadow-violet-500/25',
-    kickerText: 'text-violet-700',
-    panelBg: 'bg-[#F5EEFF]/95',
-    panelBorder: 'border-violet-200/85',
-    optionIdleBg: 'bg-[#ECE1FF] hover:bg-[#E2D3FF] border-violet-200/80 text-violet-950',
-    listCardBg: 'bg-[#F6F0FF]',
+    canvasBg: 'bg-gradient-to-br from-[#F4E6FF] via-[#FFF1D6] to-[#E2EEFF]',
+    canvasBorder: 'border-purple-300/90',
+    heroBg: 'from-[#6D28D9] via-[#7E22CE] to-[#D97706]',
+    heroBorder: 'border-amber-300/70',
+    heroTitle: 'text-white',
+    heroSubtext: 'text-purple-100',
+    heroActionBtn: 'bg-white/15 hover:bg-white/25 border-white/25 text-white',
+    heroStripBg: 'bg-white/15 border-white/25 backdrop-blur-md',
+    heroStatTile: 'bg-white/12 sm:bg-transparent',
+    orbTop: 'bg-amber-300/40',
+    orbBottom: 'bg-fuchsia-300/35',
+    activeChip: 'bg-gradient-to-r from-purple-700 to-fuchsia-600 border-purple-700 text-white shadow-sm shadow-purple-500/25',
+    kickerText: 'text-amber-300',
+    panelBg: 'bg-gradient-to-r from-[#F6EEFF]/95 to-[#FFF5DF]/95',
+    panelBorder: 'border-purple-300/85',
+    optionIdleBg: 'bg-[#EFE3FF] hover:bg-[#E4D1FF] border-purple-200/90 text-purple-950',
+    listCardBg: 'bg-gradient-to-b from-[#F8F1FF] to-[#FFF7E8]',
   },
   all_time_leaders: {
-    canvasBg: 'bg-gradient-to-br from-[#FFF3D1] via-[#FFF6DE] to-[#FFE9CC]',
-    canvasBorder: 'border-amber-300/80',
-    heroBg: 'from-[#FFE8AE] via-[#FFF0C2] to-[#FFE0B5]',
-    heroBorder: 'border-amber-300/90',
-    heroTitle: 'text-amber-950',
-    heroSubtext: 'text-amber-900/80',
-    heroActionBtn: 'bg-[#FFF7DF] hover:bg-[#FFEEC2] border-amber-300/85 text-amber-950',
-    heroStripBg: 'bg-[#FFF5D6]/85 border-amber-300/75',
-    heroStatTile: 'bg-[#FFEAB6]/70 sm:bg-transparent',
-    orbTop: 'bg-amber-300/45',
-    orbBottom: 'bg-orange-300/35',
-    activeChip: 'bg-gradient-to-r from-amber-500 to-orange-600 border-amber-500 text-white shadow-sm shadow-amber-500/25',
-    kickerText: 'text-amber-800',
-    panelBg: 'bg-[#FFF8E4]/95',
-    panelBorder: 'border-amber-200/90',
-    optionIdleBg: 'bg-[#FEF1CE] hover:bg-[#FCE6B1] border-amber-200/90 text-amber-950',
-    listCardBg: 'bg-[#FFF9E8]',
+    canvasBg: 'bg-gradient-to-br from-[#FCEBC2] via-[#FFF4DC] to-[#EFE6FF]',
+    canvasBorder: 'border-amber-300/90',
+    heroBg: 'from-[#92400E] via-[#D97706] to-[#6D28D9]',
+    heroBorder: 'border-amber-300/80',
+    heroTitle: 'text-white',
+    heroSubtext: 'text-amber-100',
+    heroActionBtn: 'bg-white/15 hover:bg-white/25 border-white/25 text-white',
+    heroStripBg: 'bg-white/15 border-white/25 backdrop-blur-md',
+    heroStatTile: 'bg-white/12 sm:bg-transparent',
+    orbTop: 'bg-yellow-300/40',
+    orbBottom: 'bg-purple-400/30',
+    activeChip: 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 border-amber-600 text-white shadow-sm shadow-amber-500/25',
+    kickerText: 'text-amber-200',
+    panelBg: 'bg-gradient-to-r from-[#FFF7DF]/95 to-[#F4ECFF]/95',
+    panelBorder: 'border-amber-300/85',
+    optionIdleBg: 'bg-[#FEF0CA] hover:bg-[#FCE4A6] border-amber-300/85 text-amber-950',
+    listCardBg: 'bg-gradient-to-b from-[#FFF9E8] to-[#F5EEFF]',
   },
   accuracy_masters: {
-    canvasBg: 'bg-gradient-to-br from-[#DCFCEB] via-[#E6FDF3] to-[#D6F7F0]',
-    canvasBorder: 'border-emerald-200/90',
-    heroBg: 'from-[#C4F6DF] via-[#D4FAE8] to-[#C6F3EE]',
-    heroBorder: 'border-emerald-300/85',
-    heroTitle: 'text-emerald-950',
-    heroSubtext: 'text-emerald-900/80',
-    heroActionBtn: 'bg-[#EAFDF4] hover:bg-[#D8FAEA] border-emerald-300/80 text-emerald-950',
-    heroStripBg: 'bg-[#E3FBF0]/85 border-emerald-300/75',
-    heroStatTile: 'bg-[#CCF6E3]/75 sm:bg-transparent',
-    orbTop: 'bg-emerald-300/45',
-    orbBottom: 'bg-teal-300/40',
-    activeChip: 'bg-gradient-to-r from-emerald-600 to-teal-600 border-emerald-600 text-white shadow-sm shadow-emerald-500/25',
-    kickerText: 'text-emerald-800',
-    panelBg: 'bg-[#EBFEF5]/95',
-    panelBorder: 'border-emerald-200/85',
-    optionIdleBg: 'bg-[#DCF9EC] hover:bg-[#CCF4E2] border-emerald-200/85 text-emerald-950',
-    listCardBg: 'bg-[#EEFEF7]',
+    canvasBg: 'bg-gradient-to-br from-[#D6F7F0] via-[#E5FBF6] to-[#DCEBFF]',
+    canvasBorder: 'border-teal-300/90',
+    heroBg: 'from-[#0F766E] via-[#0D9488] to-[#2563EB]',
+    heroBorder: 'border-teal-300/75',
+    heroTitle: 'text-white',
+    heroSubtext: 'text-teal-100',
+    heroActionBtn: 'bg-white/15 hover:bg-white/25 border-white/25 text-white',
+    heroStripBg: 'bg-white/15 border-white/25 backdrop-blur-md',
+    heroStatTile: 'bg-white/12 sm:bg-transparent',
+    orbTop: 'bg-emerald-300/35',
+    orbBottom: 'bg-sky-300/35',
+    activeChip: 'bg-gradient-to-r from-teal-600 to-emerald-600 border-teal-600 text-white shadow-sm shadow-teal-500/25',
+    kickerText: 'text-amber-200',
+    panelBg: 'bg-gradient-to-r from-[#E6FCF6]/95 to-[#E6F1FF]/95',
+    panelBorder: 'border-teal-300/85',
+    optionIdleBg: 'bg-[#D8F8EE] hover:bg-[#C6F2E4] border-teal-200/90 text-teal-950',
+    listCardBg: 'bg-gradient-to-b from-[#ECFCF7] to-[#EDF4FF]',
   },
   consistency_champions: {
-    canvasBg: 'bg-gradient-to-br from-[#FFE9D9] via-[#FFF0E6] to-[#FFE3EA]',
-    canvasBorder: 'border-orange-200/90',
-    heroBg: 'from-[#FFD9BE] via-[#FFE5D1] to-[#FFD5E0]',
-    heroBorder: 'border-orange-300/85',
-    heroTitle: 'text-orange-950',
-    heroSubtext: 'text-orange-900/80',
-    heroActionBtn: 'bg-[#FFF2E8] hover:bg-[#FFE5D4] border-orange-300/80 text-orange-950',
-    heroStripBg: 'bg-[#FFEDE0]/85 border-orange-300/75',
-    heroStatTile: 'bg-[#FFDEC7]/75 sm:bg-transparent',
-    orbTop: 'bg-orange-300/45',
-    orbBottom: 'bg-rose-300/40',
-    activeChip: 'bg-gradient-to-r from-orange-500 to-rose-600 border-orange-500 text-white shadow-sm shadow-orange-500/25',
-    kickerText: 'text-orange-800',
-    panelBg: 'bg-[#FFF3EA]/95',
-    panelBorder: 'border-orange-200/85',
-    optionIdleBg: 'bg-[#FFE8D8] hover:bg-[#FFDBC2] border-orange-200/85 text-orange-950',
-    listCardBg: 'bg-[#FFF4EC]',
+    canvasBg: 'bg-gradient-to-br from-[#FFE3DC] via-[#FFF0E6] to-[#FCECC8]',
+    canvasBorder: 'border-rose-300/85',
+    heroBg: 'from-[#BE123C] via-[#F43F5E] to-[#EA580C]',
+    heroBorder: 'border-rose-300/75',
+    heroTitle: 'text-white',
+    heroSubtext: 'text-rose-100',
+    heroActionBtn: 'bg-white/15 hover:bg-white/25 border-white/25 text-white',
+    heroStripBg: 'bg-white/15 border-white/25 backdrop-blur-md',
+    heroStatTile: 'bg-white/12 sm:bg-transparent',
+    orbTop: 'bg-amber-300/35',
+    orbBottom: 'bg-rose-300/35',
+    activeChip: 'bg-gradient-to-r from-rose-600 to-orange-500 border-rose-600 text-white shadow-sm shadow-rose-500/25',
+    kickerText: 'text-amber-200',
+    panelBg: 'bg-gradient-to-r from-[#FFF0EC]/95 to-[#FFF6DF]/95',
+    panelBorder: 'border-rose-300/80',
+    optionIdleBg: 'bg-[#FFE4DC] hover:bg-[#FFD3C7] border-rose-200/90 text-rose-950',
+    listCardBg: 'bg-gradient-to-b from-[#FFF3F0] to-[#FFF8E8]',
   },
   xp_earners: {
-    canvasBg: 'bg-gradient-to-br from-[#DCF6FF] via-[#E8F8FF] to-[#DFECFF]',
-    canvasBorder: 'border-sky-200/90',
-    heroBg: 'from-[#C4EEFF] via-[#D4F3FF] to-[#CCE3FF]',
-    heroBorder: 'border-sky-300/85',
-    heroTitle: 'text-sky-950',
-    heroSubtext: 'text-sky-900/80',
-    heroActionBtn: 'bg-[#EBF9FF] hover:bg-[#D9F3FF] border-sky-300/80 text-sky-950',
-    heroStripBg: 'bg-[#E4F7FF]/85 border-sky-300/75',
-    heroStatTile: 'bg-[#CDEEFF]/75 sm:bg-transparent',
-    orbTop: 'bg-cyan-300/45',
-    orbBottom: 'bg-blue-300/40',
-    activeChip: 'bg-gradient-to-r from-sky-600 to-cyan-600 border-sky-600 text-white shadow-sm shadow-sky-500/25',
-    kickerText: 'text-sky-800',
-    panelBg: 'bg-[#EDF9FF]/95',
-    panelBorder: 'border-sky-200/85',
-    optionIdleBg: 'bg-[#DFF4FF] hover:bg-[#CEEEFF] border-sky-200/85 text-sky-950',
-    listCardBg: 'bg-[#EFFAFF]',
+    canvasBg: 'bg-gradient-to-br from-[#D8EDFF] via-[#E8F4FF] to-[#EDE5FF]',
+    canvasBorder: 'border-blue-300/90',
+    heroBg: 'from-[#1E40AF] via-[#2563EB] to-[#6D28D9]',
+    heroBorder: 'border-sky-300/75',
+    heroTitle: 'text-white',
+    heroSubtext: 'text-sky-100',
+    heroActionBtn: 'bg-white/15 hover:bg-white/25 border-white/25 text-white',
+    heroStripBg: 'bg-white/15 border-white/25 backdrop-blur-md',
+    heroStatTile: 'bg-white/12 sm:bg-transparent',
+    orbTop: 'bg-cyan-300/35',
+    orbBottom: 'bg-purple-300/35',
+    activeChip: 'bg-gradient-to-r from-blue-600 to-indigo-600 border-blue-600 text-white shadow-sm shadow-blue-500/25',
+    kickerText: 'text-amber-300',
+    panelBg: 'bg-gradient-to-r from-[#E6F2FF]/95 to-[#F1ECFF]/95',
+    panelBorder: 'border-blue-300/85',
+    optionIdleBg: 'bg-[#DCEBFF] hover:bg-[#CCE0FF] border-blue-200/90 text-blue-950',
+    listCardBg: 'bg-gradient-to-b from-[#EDF5FF] to-[#F4F0FF]',
   },
   mock_test_champions: {
-    canvasBg: 'bg-gradient-to-br from-[#FFE5F1] via-[#FFEBF4] to-[#EAE7FF]',
-    canvasBorder: 'border-pink-200/90',
-    heroBg: 'from-[#FFD1E6] via-[#FFDFEE] to-[#DED8FF]',
-    heroBorder: 'border-pink-300/85',
-    heroTitle: 'text-rose-950',
-    heroSubtext: 'text-rose-900/80',
-    heroActionBtn: 'bg-[#FFF0F7] hover:bg-[#FFE0EE] border-pink-300/80 text-rose-950',
-    heroStripBg: 'bg-[#FFEAF4]/85 border-pink-300/75',
-    heroStatTile: 'bg-[#FFD7EA]/75 sm:bg-transparent',
-    orbTop: 'bg-pink-300/45',
-    orbBottom: 'bg-indigo-300/35',
-    activeChip: 'bg-gradient-to-r from-rose-600 to-pink-600 border-rose-600 text-white shadow-sm shadow-rose-500/25',
-    kickerText: 'text-rose-800',
-    panelBg: 'bg-[#FFF0F7]/95',
-    panelBorder: 'border-pink-200/85',
-    optionIdleBg: 'bg-[#FFE4F0] hover:bg-[#FFD4E8] border-pink-200/85 text-rose-950',
-    listCardBg: 'bg-[#FFF2F8]',
+    canvasBg: 'bg-gradient-to-br from-[#FFE0ED] via-[#F2E6FF] to-[#FFF2D4]',
+    canvasBorder: 'border-pink-300/85',
+    heroBg: 'from-[#9D174D] via-[#7E22CE] to-[#2563EB]',
+    heroBorder: 'border-pink-300/75',
+    heroTitle: 'text-white',
+    heroSubtext: 'text-pink-100',
+    heroActionBtn: 'bg-white/15 hover:bg-white/25 border-white/25 text-white',
+    heroStripBg: 'bg-white/15 border-white/25 backdrop-blur-md',
+    heroStatTile: 'bg-white/12 sm:bg-transparent',
+    orbTop: 'bg-amber-300/35',
+    orbBottom: 'bg-pink-300/35',
+    activeChip: 'bg-gradient-to-r from-rose-600 to-purple-600 border-rose-600 text-white shadow-sm shadow-rose-500/25',
+    kickerText: 'text-amber-200',
+    panelBg: 'bg-gradient-to-r from-[#FFEDF5]/95 to-[#F3EAFF]/95',
+    panelBorder: 'border-pink-300/80',
+    optionIdleBg: 'bg-[#FFE2EE] hover:bg-[#FFD0E4] border-pink-200/90 text-rose-950',
+    listCardBg: 'bg-gradient-to-b from-[#FFF1F7] to-[#F6EEFF]',
   },
   achievements: {
-    canvasBg: 'bg-gradient-to-br from-[#FFF3D8] via-[#EEF1FF] to-[#F1E8FF]',
-    canvasBorder: 'border-amber-200/90',
-    heroBg: 'from-[#FFEAB8] via-[#E2E8FF] to-[#E8DBFF]',
+    canvasBg: 'bg-gradient-to-br from-[#FCEEC8] via-[#F2E7FF] to-[#DCEEFF]',
+    canvasBorder: 'border-amber-300/90',
+    heroBg: 'from-[#5B21B6] via-[#2563EB] to-[#D97706]',
     heroBorder: 'border-amber-300/80',
-    heroTitle: 'text-indigo-950',
-    heroSubtext: 'text-indigo-900/80',
-    heroActionBtn: 'bg-[#F4F6FF] hover:bg-[#E7ECFF] border-indigo-300/80 text-indigo-950',
-    heroStripBg: 'bg-[#F1F3FF]/85 border-indigo-300/70',
-    heroStatTile: 'bg-[#E5EAFF]/75 sm:bg-transparent',
-    orbTop: 'bg-amber-300/45',
-    orbBottom: 'bg-violet-300/40',
-    activeChip: 'bg-gradient-to-r from-amber-500 to-indigo-600 border-amber-500 text-white shadow-sm',
-    kickerText: 'text-amber-800',
-    panelBg: 'bg-[#F5F4FF]/95',
-    panelBorder: 'border-amber-200/85',
-    optionIdleBg: 'bg-[#ECEBFF] hover:bg-[#E1DFFF] border-indigo-200/80 text-indigo-950',
-    listCardBg: 'bg-[#F5F4FF]',
+    heroTitle: 'text-white',
+    heroSubtext: 'text-indigo-100',
+    heroActionBtn: 'bg-white/15 hover:bg-white/25 border-white/25 text-white',
+    heroStripBg: 'bg-white/15 border-white/25 backdrop-blur-md',
+    heroStatTile: 'bg-white/12 sm:bg-transparent',
+    orbTop: 'bg-amber-300/40',
+    orbBottom: 'bg-teal-300/35',
+    activeChip: 'bg-gradient-to-r from-amber-500 via-purple-600 to-indigo-600 border-amber-500 text-white shadow-sm',
+    kickerText: 'text-amber-200',
+    panelBg: 'bg-gradient-to-r from-[#FFF5DB]/95 via-[#F4ECFF]/95 to-[#E5F2FF]/95',
+    panelBorder: 'border-amber-300/85',
+    optionIdleBg: 'bg-[#F0E9FF] hover:bg-[#E4D9FF] border-purple-200/85 text-indigo-950',
+    listCardBg: 'bg-gradient-to-b from-[#FAF5FF] to-[#FFF7E6]',
   },
 };
 
@@ -677,10 +677,10 @@ export default function LeaderboardView({
 
             {/* Personal Level, League & Momentum Summary Strip */}
             {myProfile && (
-              <div className={`rounded-xl backdrop-blur-md border p-2 sm:p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4 ${activeOptionTheme.heroStripBg}`}>
+              <div className={`rounded-xl border p-2.5 sm:p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4 ${activeOptionTheme.heroStripBg}`}>
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                   <div
-                    className={`h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-gradient-to-br ${leagueStyle.gradient} text-white flex flex-col items-center justify-center shadow-sm shrink-0`}
+                    className={`h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-gradient-to-br ${leagueStyle.gradient} text-white flex flex-col items-center justify-center shadow-sm ring-2 ring-white/30 shrink-0`}
                   >
                     <span className="text-[8px] font-bold opacity-90 leading-none">LV</span>
                     <span className="text-sm sm:text-base font-extrabold tabular-nums leading-tight">
@@ -689,21 +689,20 @@ export default function LeaderboardView({
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs">
-                      <span className={`font-bold truncate ${activeOptionTheme.heroTitle}`}>{myProfile.displayName}</span>
-                      <span className="text-amber-700 font-bold">{myProfile.leagueInfo.current.name}</span>
-                      <span aria-hidden="true" className="text-slate-400">·</span>
-                      <span className={`tabular-nums font-bold ${activeOptionTheme.heroTitle}`}>
+                      <span className="font-extrabold truncate text-white">{myProfile.displayName}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/50 text-amber-200 text-[10px] font-bold">{myProfile.leagueInfo.current.name}</span>
+                      <span className="tabular-nums font-extrabold text-amber-200">
                         {myProfile.totalXp.toLocaleString()} XP
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 max-w-xs h-1.5 rounded-full bg-indigo-200/70 overflow-hidden">
+                      <div className="flex-1 max-w-xs h-1.5 rounded-full bg-white/25 overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 transition-all duration-500"
+                          className="h-full rounded-full bg-gradient-to-r from-amber-300 via-yellow-300 to-teal-300 transition-all duration-500"
                           style={{ width: `${myProfile.levelInfo.progressPct}%` }}
                         />
                       </div>
-                      <span className={`text-[10px] sm:text-[11px] font-semibold tabular-nums whitespace-nowrap ${activeOptionTheme.heroSubtext}`}>
+                      <span className="text-[10px] sm:text-[11px] font-semibold tabular-nums whitespace-nowrap text-white/85">
                         {myProfile.levelInfo.xpNeededForNext} XP to Lv {myProfile.levelInfo.level + 1}
                       </span>
                     </div>
@@ -711,27 +710,27 @@ export default function LeaderboardView({
                 </div>
 
                 {/* Compact 4-Column Row on All Viewports */}
-                <div className="grid grid-cols-4 gap-1 sm:gap-4 text-xs tabular-nums shrink-0 border-t lg:border-t-0 border-indigo-200/70 pt-2 lg:pt-0">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-4 text-xs tabular-nums shrink-0 border-t lg:border-t-0 border-white/20 pt-2 lg:pt-0">
                   <div className={`${activeOptionTheme.heroStatTile} rounded-lg p-1.5 sm:p-0 text-center sm:text-left`}>
-                    <p className="text-slate-600 text-[9px] sm:text-[11px] font-medium truncate">Rank</p>
-                    <p className={`text-xs sm:text-base font-extrabold ${activeOptionTheme.heroTitle}`}>
+                    <p className="text-white/75 text-[9px] sm:text-[11px] font-medium truncate">Rank</p>
+                    <p className="text-xs sm:text-base font-black text-amber-200">
                       {boardData?.currentUserEntry ? `#${boardData.currentUserEntry.rank}` : '—'}
                     </p>
                   </div>
                   <div className={`${activeOptionTheme.heroStatTile} rounded-lg p-1.5 sm:p-0 text-center sm:text-left`}>
-                    <p className="text-slate-600 text-[9px] sm:text-[11px] font-medium truncate">Accuracy</p>
-                    <p className="text-xs sm:text-base font-extrabold text-emerald-700">{myProfile.accuracy}%</p>
+                    <p className="text-white/75 text-[9px] sm:text-[11px] font-medium truncate">Accuracy</p>
+                    <p className="text-xs sm:text-base font-black text-emerald-200">{myProfile.accuracy}%</p>
                   </div>
                   <div className={`${activeOptionTheme.heroStatTile} rounded-lg p-1.5 sm:p-0 text-center sm:text-left`}>
-                    <p className="text-slate-600 text-[9px] sm:text-[11px] font-medium truncate">Streak</p>
-                    <p className="text-xs sm:text-base font-extrabold text-orange-600 inline-flex items-center justify-center sm:justify-start gap-0.5">
-                      <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                    <p className="text-white/75 text-[9px] sm:text-[11px] font-medium truncate">Streak</p>
+                    <p className="text-xs sm:text-base font-black text-orange-200 inline-flex items-center justify-center sm:justify-start gap-0.5">
+                      <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-300" />
                       {myProfile.currentStreak}d
                     </p>
                   </div>
                   <div className={`${activeOptionTheme.heroStatTile} rounded-lg p-1.5 sm:p-0 text-center sm:text-left`}>
-                    <p className="text-slate-600 text-[9px] sm:text-[11px] font-medium truncate">Badges</p>
-                    <p className="text-xs sm:text-base font-extrabold text-indigo-700">
+                    <p className="text-white/75 text-[9px] sm:text-[11px] font-medium truncate">Badges</p>
+                    <p className="text-xs sm:text-base font-black text-sky-200">
                       {unlockedBadgesCount}/{myProfile.achievements.length}
                     </p>
                   </div>
@@ -1050,8 +1049,8 @@ export default function LeaderboardView({
 
               {/* Ranked Aspirants Table / List */}
               {listEntries.length > 0 && (
-                <div className={`rounded-xl sm:rounded-2xl border overflow-hidden shadow-2xs ${activeOptionTheme.listCardBg} ${activeOptionTheme.panelBorder}`}>
-                  <div className="px-2.5 sm:px-4 py-2 border-b border-indigo-200/60 flex items-center justify-between text-[10px] sm:text-[11px] font-semibold text-slate-600">
+                <div className={`rounded-xl sm:rounded-2xl border overflow-hidden shadow-sm ${activeOptionTheme.listCardBg} ${activeOptionTheme.panelBorder}`}>
+                  <div className="px-2.5 sm:px-4 py-2.5 bg-gradient-to-r from-[#EDE5FF]/75 via-[#E4EEFF]/75 to-[#FFF3D8]/75 border-b border-purple-200/70 flex items-center justify-between text-[10px] sm:text-[11px] font-bold text-slate-700">
                     <span>Aspirant & League</span>
                     <div className="flex items-center gap-4 sm:gap-8">
                       <span className="hidden sm:inline">Movement</span>
@@ -1059,7 +1058,7 @@ export default function LeaderboardView({
                     </div>
                   </div>
 
-                  <div className="divide-y divide-indigo-100/80">
+                  <div className="divide-y divide-purple-200/55">
                     {listEntries.map((entry, idx) => {
                       const lStyle = LEAGUE_STYLE_MAP[entry.leagueId] || LEAGUE_STYLE_MAP.novice;
                       return (
@@ -1068,23 +1067,25 @@ export default function LeaderboardView({
                           initial={{ opacity: 0, y: 6 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.18, delay: Math.min(idx * 0.02, 0.2) }}
-                          className={`px-2.5 sm:px-4 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3 transition-colors ${
+                          className={`px-2.5 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3 transition-colors ${
                             entry.isCurrentUser
-                              ? 'bg-indigo-100/75 ring-1 ring-inset ring-indigo-300/80'
-                              : 'hover:bg-indigo-100/35'
+                              ? 'bg-gradient-to-r from-[#EAE1FF] via-[#E1EEFF] to-[#FFF2D4] ring-1 ring-inset ring-purple-400/75'
+                              : idx % 2 === 0
+                              ? 'hover:bg-purple-100/35'
+                              : 'bg-white/25 hover:bg-purple-100/35'
                           }`}
                         >
                           {/* Left: Rank + Avatar + Details */}
                           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                             <span
-                              className={`h-7 w-7 sm:h-8 sm:w-8 rounded-lg flex items-center justify-center text-[11px] sm:text-xs font-extrabold tabular-nums shrink-0 ${
+                              className={`h-7 w-7 sm:h-8 sm:w-8 rounded-lg flex items-center justify-center text-[11px] sm:text-xs font-black tabular-nums shrink-0 shadow-2xs ${
                                 entry.rank === 1
-                                  ? 'bg-amber-400 text-amber-950'
+                                  ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white'
                                   : entry.rank === 2
-                                  ? 'bg-sky-200 text-sky-900'
+                                  ? 'bg-gradient-to-br from-blue-500 to-sky-500 text-white'
                                   : entry.rank === 3
-                                  ? 'bg-orange-200 text-orange-900'
-                                  : 'bg-indigo-100/90 text-indigo-900'
+                                  ? 'bg-gradient-to-br from-rose-500 to-orange-500 text-white'
+                                  : 'bg-gradient-to-br from-purple-100 to-indigo-100 text-purple-900 border border-purple-200/80'
                               }`}
                             >
                               #{entry.rank}

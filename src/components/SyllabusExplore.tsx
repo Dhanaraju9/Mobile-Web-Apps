@@ -521,18 +521,36 @@ export default function SyllabusExplore({
 
   return (
     <div className="space-y-4 pb-6 md:pb-8 font-sans w-full max-w-full">
-      {/* 1. Compact Subject / Unit Dashboard Banner (~50% reduced footprint) */}
-      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-[#1E1B4B] shadow-md bg-[#FFF8E7] border border-sky-200/90">
+      {/* 1. Compact Subject / Unit Dashboard Banner — Unique Colour Per Level */}
+      <div
+        className={`relative overflow-hidden rounded-xl sm:rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-[#1E1B4B] shadow-md border-2 ${
+          selectedUnit
+            ? 'bg-gradient-to-r from-[#D5FAE8] via-[#D8F6F8] to-[#FFF0CB] border-teal-300/90'
+            : 'bg-gradient-to-r from-[#FBE3F2] via-[#F1E2FF] to-[#FFE2D6] border-fuchsia-300/90'
+        }`}
+      >
         {/* Related Subject / Unit Background Image with Bright Daylight Blend */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <SmartCardImage
             src={currentHeroImage}
             alt={currentSubject.name}
             fallbackLabel={currentSubject.name}
-            className="w-full h-full object-cover object-center opacity-40 sm:opacity-50 scale-100 transition-transform duration-1000"
+            className="w-full h-full object-cover object-center opacity-35 sm:opacity-45 scale-100 transition-transform duration-1000"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#FFF8E7]/95 via-[#FFF8E7]/85 to-[#DCEBFF]/65"></div>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#FFF8E7]/95 via-[#FFF8E7]/50 to-transparent"></div>
+          <div
+            className={`absolute inset-0 ${
+              selectedUnit
+                ? 'bg-gradient-to-r from-[#D5FAE8]/92 via-[#D8F6F8]/84 to-[#FFF0CB]/72'
+                : 'bg-gradient-to-r from-[#FBE3F2]/92 via-[#F1E2FF]/84 to-[#FFE2D6]/72'
+            }`}
+          />
+          <div
+            className={`absolute inset-0 ${
+              selectedUnit
+                ? 'bg-gradient-to-t from-[#D5FAE8]/90 via-[#D8F6F8]/45 to-transparent'
+                : 'bg-gradient-to-t from-[#FBE3F2]/90 via-[#F1E2FF]/45 to-transparent'
+            }`}
+          />
         </div>
 
         <div className="relative z-10 space-y-1.5 sm:space-y-2">
@@ -619,7 +637,7 @@ export default function SyllabusExplore({
           </motion.div>
         ) : selectedUnit ? (
           /* =========================================================================
-             LEVEL 2: SELECTED UNIT'S TOPICS VIEW (TOPIC DASHBOARD)
+             LEVEL 2: SELECTED UNIT'S TOPICS VIEW (TROPICAL EMERALD-TEAL TOPICS DASHBOARD)
              ========================================================================= */
           <motion.div
             key={`unit-${selectedUnit.id}`}
@@ -627,13 +645,16 @@ export default function SyllabusExplore({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -12, scale: 0.985 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-3 sm:space-y-4 screen-open-combo"
+            className="rounded-3xl bg-gradient-to-br from-[#D5FAE8] via-[#D8F6F8] to-[#FFF0CB] border-2 border-teal-300/90 p-3.5 sm:p-5 lg:p-6 space-y-3 sm:space-y-4 shadow-md screen-open-combo"
           >
-            <div className="flex items-center">
-              <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-                <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-orange-600 shrink-0" />
-                <span>Select Topics</span>
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#059669] via-[#0D9488] to-[#0284C7] px-3.5 py-2.5 sm:px-4 sm:py-3 text-white shadow-sm">
+              <h3 className="text-sm sm:text-base font-black text-white leading-tight flex items-center gap-2">
+                <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-100 shrink-0" />
+                <span>Topics Dashboard · Select Topics</span>
               </h3>
+              <span className="px-2.5 py-0.5 rounded-lg bg-white/20 text-white text-[11px] font-black tabular-nums">
+                {selectedUnit.topics?.length || 0} Topics
+              </span>
             </div>
 
             {/* LevelSetsView for Direct Unit MCQs */}
@@ -760,7 +781,7 @@ export default function SyllabusExplore({
           </motion.div>
         ) : (
           /* =========================================================================
-             LEVEL 1: PRIMARY SUBJECT UNITS OVERVIEW (UNIT DASHBOARD)
+             LEVEL 1: PRIMARY SUBJECT UNITS OVERVIEW (ROYAL PLUM-CORAL UNITS DASHBOARD)
              ========================================================================= */
           <motion.div
             key={`units-overview-${currentSubject.id}`}
@@ -768,13 +789,16 @@ export default function SyllabusExplore({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -12, scale: 0.985 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-3 sm:space-y-4 screen-open-combo"
+            className="rounded-3xl bg-gradient-to-br from-[#FBE3F2] via-[#F1E2FF] to-[#FFE2D6] border-2 border-fuchsia-300/90 p-3.5 sm:p-5 lg:p-6 space-y-3 sm:space-y-4 shadow-md screen-open-combo"
           >
-            <div className="flex items-center">
-              <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
-                <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-orange-600 shrink-0" />
-                <span>{viewMode === 'units' ? 'Select Units' : 'Select Topics'}</span>
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#C026D3] via-[#9333EA] to-[#E11D48] px-3.5 py-2.5 sm:px-4 sm:py-3 text-white shadow-sm">
+              <h3 className="text-sm sm:text-base font-black text-white leading-tight flex items-center gap-2">
+                <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-pink-100 shrink-0" />
+                <span>{viewMode === 'units' ? 'Units Dashboard · Select Units' : 'Topics Dashboard · Select Topics'}</span>
               </h3>
+              <span className="px-2.5 py-0.5 rounded-lg bg-white/20 text-white text-[11px] font-black tabular-nums">
+                {viewMode === 'units' ? `${subjectUnits.length} Units` : `${allTopicsInSubject.length} Topics`}
+              </span>
             </div>
 
             {/* LevelSetsView for Direct Subject MCQs - shown at top of subject overview regardless of view mode */}

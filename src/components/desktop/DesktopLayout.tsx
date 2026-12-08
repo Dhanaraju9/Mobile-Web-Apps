@@ -70,6 +70,7 @@ interface DesktopLayoutProps {
   isLoggedIn: boolean;
   isAdminLoggedIn: boolean;
   onLogout: () => void;
+  activeOverlay?: 'appearance' | 'settings' | 'support' | 'generator' | 'plans' | 'checkout' | null;
 }
 
 export default function DesktopLayout({
@@ -114,37 +115,40 @@ export default function DesktopLayout({
   isLoggedIn,
   isAdminLoggedIn,
   onLogout,
+  activeOverlay = null,
 }: DesktopLayoutProps) {
   const screenCanvasClass = activePracticeSession
     ? 'bg-gradient-to-br from-[#DFE8FF] via-[#ECE7FF] to-[#E0F5FF]'
     : currentView === 'home'
-      ? 'bg-gradient-to-br from-[#DCE8FF] via-[#E9EEFF] to-[#F1E8FF]'
+      ? 'bg-gradient-to-br from-[#FFD6B3] via-[#FFE5CC] to-[#FFD2C4]'
       : currentView === 'syllabus'
-        ? 'bg-gradient-to-br from-[#D8F7EE] via-[#E5FBF6] to-[#DFEEFF]'
+        ? 'bg-gradient-to-br from-[#F2DCFF] via-[#FFE2EF] to-[#FFE5CE]'
         : currentView === 'mock-tests'
           ? 'bg-gradient-to-br from-[#FFEEC9] via-[#FFF4DC] to-[#FFE8DB]'
           : currentView === 'current-affairs'
-            ? 'bg-gradient-to-br from-[#F6EED5] via-[#F2F0DC] to-[#E3F3EA]'
+            ? 'bg-gradient-to-br from-[#D5F4EE] via-[#EEF8E9] to-[#DCEBFF]'
             : currentView === 'bookmarks'
               ? 'bg-gradient-to-br from-[#FCE3F0] via-[#F3E8FF] to-[#E5EEFF]'
               : currentView === 'performance'
-                ? 'bg-gradient-to-br from-[#D4E4FF] via-[#DCEEFF] to-[#E0D9FF]'
+                ? 'bg-gradient-to-br from-[#D0E7FF] via-[#E5F2FF] to-[#E8DFFF]'
                 : currentView === 'leaderboard'
-                  ? 'bg-gradient-to-br from-[#FFF0CA] via-[#F6EBFF] to-[#E2ECFF]'
+                  ? 'bg-gradient-to-br from-[#FCECC7] via-[#EFE3FF] to-[#D9EEFF]'
                   : 'bg-gradient-to-br from-[#FFE6DD] via-[#F6EAFF] to-[#E3F0FF]';
 
   return (
-    <div className="min-h-screen w-full flex bg-gradient-to-br from-[#F4F6FD] via-[#FAF8FF] to-[#F1FAF6] font-sans text-slate-900 antialiased overflow-x-hidden selection:bg-purple-200 selection:text-purple-900">
+    <div className="min-h-screen w-full flex bg-gradient-to-br from-[#FFEAD6] via-[#FAF2FF] to-[#E8F8FF] font-sans text-slate-900 antialiased overflow-x-hidden selection:bg-orange-200 selection:text-orange-950">
       {/* 1. DESKTOP SIDEBAR */}
       <DesktopSidebar
         activeApp={activeApp}
         currentView={currentView}
+        activeOverlay={activeOverlay}
         onSelectView={onSelectView}
         onOpenSettings={onOpenSettings}
         onOpenPracticeAppearance={onOpenPracticeAppearance}
         onOpenSupport={onOpenSupport}
         onOpenAdmin={onOpenAdmin}
         onOpenSubscriptions={onOpenSubscriptions}
+        onOpenGenerator={onOpenGenerator}
         onSwitchExperience={onSwitchExperience}
         isAdminLoggedIn={isAdminLoggedIn}
         onLogout={onLogout}

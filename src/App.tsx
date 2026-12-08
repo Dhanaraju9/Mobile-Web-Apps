@@ -548,7 +548,18 @@ export default function App() {
     };
   }, [isSettingsModalOpen, isSubscriptionPlansModalOpen, selectedPackage, isAdminOpen, legalView, activePracticeSession, currentStudentView]);
 
+  const closeAllDesktopOverlays = () => {
+    setIsSettingsModalOpen(false);
+    setIsSupportModalOpen(false);
+    setIsMockGeneratorOpen(false);
+    setIsSubscriptionPlansModalOpen(false);
+    setSelectedPackage(null);
+    setLegalView(null);
+    setIsAdminOpen(false);
+  };
+
   const handleNavigateView = (view: 'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks') => {
+    closeAllDesktopOverlays();
     window.history.pushState({ view }, '');
     setCurrentStudentView(view);
     setActivePracticeSession(null);
@@ -582,6 +593,7 @@ export default function App() {
 
   const handleOpenAdmin = (open: boolean) => {
     if (open) {
+      closeAllDesktopOverlays();
       window.history.pushState({ admin: true }, '');
     }
     setIsAdminOpen(open);
@@ -598,6 +610,12 @@ export default function App() {
 
   const handleOpenCheckout = (pkg: SubscriptionPackage | null) => {
     if (pkg) {
+      setIsSettingsModalOpen(false);
+      setIsSupportModalOpen(false);
+      setIsMockGeneratorOpen(false);
+      setIsSubscriptionPlansModalOpen(false);
+      setLegalView(null);
+      setIsAdminOpen(false);
       window.history.pushState({ checkout: true }, '');
     }
     setSelectedPackage(pkg);
@@ -947,14 +965,22 @@ export default function App() {
         : currentStudentView === 'mock-tests'
           ? 'bg-gradient-to-br from-[#FFEEC9] via-[#FFF4DC] to-[#FFE8DB]'
           : currentStudentView === 'current-affairs'
-            ? 'bg-gradient-to-br from-[#F6EED5] via-[#F2F0DC] to-[#E3F3EA]'
+            ? 'bg-gradient-to-br from-[#D5F4EE] via-[#EEF8E9] to-[#DCEBFF]'
             : currentStudentView === 'bookmarks'
               ? 'bg-gradient-to-br from-[#FCE3F0] via-[#F3E8FF] to-[#E5EEFF]'
               : currentStudentView === 'performance'
-                ? 'bg-gradient-to-br from-[#D4E4FF] via-[#DCEEFF] to-[#E0D9FF]'
+                ? 'bg-gradient-to-br from-[#D0E7FF] via-[#E5F2FF] to-[#E8DFFF]'
                 : currentStudentView === 'leaderboard'
-                  ? 'bg-gradient-to-br from-[#FFF0CA] via-[#F6EBFF] to-[#E2ECFF]'
+                  ? 'bg-gradient-to-br from-[#FCECC7] via-[#EFE3FF] to-[#D9EEFF]'
                   : 'bg-gradient-to-br from-[#FFE6DD] via-[#F6EAFF] to-[#E3F0FF]';
+
+  const activeDesktopOverlay: 'appearance' | 'settings' | 'support' | 'generator' | 'plans' | 'checkout' | null =
+    selectedPackage ? 'checkout' :
+    isMockGeneratorOpen ? 'generator' :
+    isSupportModalOpen ? 'support' :
+    isSubscriptionPlansModalOpen ? 'plans' :
+    isSettingsModalOpen ? (settingsInitialTab === 'theme' ? 'appearance' : 'settings') :
+    null;
 
   return (
     <>
@@ -975,12 +1001,14 @@ export default function App() {
           state={state}
           activeApp={activeApp}
           setActiveAppId={(id) => {
+            closeAllDesktopOverlays();
             setActiveAppId(id);
             setActivePracticeSession(null);
             setCurrentStudentView('home');
           }}
           currentView={currentStudentView}
           onSelectView={(view) => handleNavigateView(view)}
+          activeOverlay={activeDesktopOverlay}
           activePracticeSession={activePracticeSession}
           onBackFromPractice={() => {
             try {
@@ -1064,22 +1092,31 @@ export default function App() {
           onLanguageChange={handleSelectLanguage}
           onSwitchExperience={() => setIsExperienceSelectorOpen(true)}
           onOpenSettings={() => {
+            closeAllDesktopOverlays();
             window.history.pushState({ settings: true }, '');
             setSettingsInitialTab('font');
             setIsSettingsModalOpen(true);
           }}
           onOpenPracticeAppearance={() => {
+            closeAllDesktopOverlays();
             window.history.pushState({ settings: true }, '');
             setSettingsInitialTab('theme');
             setIsSettingsModalOpen(true);
           }}
-          onOpenSupport={() => setIsSupportModalOpen(true)}
+          onOpenSupport={() => {
+            closeAllDesktopOverlays();
+            setIsSupportModalOpen(true);
+          }}
           onOpenAdmin={handleOpenAdminTrigger}
           onOpenSubscriptions={() => {
+            closeAllDesktopOverlays();
             window.history.pushState({ plans: true }, '');
             setIsSubscriptionPlansModalOpen(true);
           }}
-          onOpenGenerator={() => setIsMockGeneratorOpen(true)}
+          onOpenGenerator={() => {
+            closeAllDesktopOverlays();
+            setIsMockGeneratorOpen(true);
+          }}
           onStartMockTest={(test) => setActiveMockTest(test)}
           onDeleteMockTest={async (testId) => {
             await deleteMockTestFromFirestore(testId);
@@ -1087,6 +1124,7 @@ export default function App() {
           }}
           onOpenCheckout={(pack) => handleOpenCheckout(pack)}
           onOpenSubscriptionPlans={() => {
+            closeAllDesktopOverlays();
             window.history.pushState({ plans: true }, '');
             setIsSubscriptionPlansModalOpen(true);
           }}
@@ -1514,6 +1552,7 @@ export default function App() {
           userId={currentUserUid || 'user-guest'}
           userEmail={currentUserEmail}
           userName={currentUserName}
+          isDesktopMode={experienceMode === 'desktop'}
           onTestCreated={(newTest, startImmediately) => {
             setFirestoreMockTests(prev => [newTest, ...prev]);
             if (startImmediately) {
@@ -1658,6 +1697,7 @@ export default function App() {
         activeApp={activeApp}
         subjects={activeApp?.syllabus}
         initialTab={settingsInitialTab}
+        isDesktopMode={experienceMode === 'desktop'}
       />
 
       {/* Subscription Plans Modal with Google Play Billing */}
@@ -1667,6 +1707,7 @@ export default function App() {
             activeApp={activeApp}
             subscriptions={state.subscriptions}
             coupons={state.coupons}
+            isDesktopMode={experienceMode === 'desktop'}
             onClose={() => setIsSubscriptionPlansModalOpen(false)}
             onSelectPackage={(pack) => {
               setIsSubscriptionPlansModalOpen(false);
@@ -1685,6 +1726,7 @@ export default function App() {
             coupons={state.coupons}
             state={state}
             onSaveState={saveState}
+            isDesktopMode={experienceMode === 'desktop'}
             onClose={() => handleOpenCheckout(null)}
             onPaymentSuccess={() => {
               addNotification(
@@ -1701,6 +1743,7 @@ export default function App() {
         isOpen={isSupportModalOpen}
         onClose={() => setIsSupportModalOpen(false)}
         appName={activeApp.name}
+        isDesktopMode={experienceMode === 'desktop'}
       />
 
       <PrivacyTermsModal

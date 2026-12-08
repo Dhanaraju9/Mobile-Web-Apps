@@ -153,13 +153,15 @@ interface SupportCenterModalProps {
   onClose: () => void;
   appName?: string;
   initialTab?: 'contact' | 'faq' | 'inquiry';
+  isDesktopMode?: boolean;
 }
 
 export default function SupportCenterModal({
   isOpen,
   onClose,
   appName = 'Exam Preparation Portal',
-  initialTab = 'contact'
+  initialTab = 'contact',
+  isDesktopMode = false,
 }: SupportCenterModalProps) {
   const [config, setConfig] = useState<SupportConfig>(getStoredSupportConfig);
   const [activeTab, setActiveTab] = useState<'contact' | 'faq' | 'inquiry'>(initialTab);
@@ -232,11 +234,13 @@ export default function SupportCenterModal({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-50 w-screen h-[100dvh] bg-gradient-to-br from-[#DBF4ED] via-[#E4F0FF] to-[#EFE7FF] flex flex-col overflow-hidden font-sans"
+      className={`fixed inset-y-0 right-0 h-[100dvh] bg-gradient-to-br from-[#DBF4ED] via-[#E4F0FF] to-[#EFE7FF] flex flex-col overflow-hidden font-sans ${
+        isDesktopMode ? 'left-0 lg:left-64 xl:left-[264px] z-40' : 'left-0 z-50 w-screen'
+      }`}
     >
       {/* COMPACT FULL-SCREEN TOP BAR */}
-      <header className="shrink-0 bg-[#E6F6F2]/95 backdrop-blur-md border-b border-teal-200/80 px-4 sm:px-8 py-2.5 sm:py-3">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <header className="shrink-0 bg-[#E6F6F2]/95 backdrop-blur-md border-b border-teal-200/80 px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+        <div className={`${isDesktopMode ? 'w-full max-w-full' : 'max-w-5xl mx-auto'} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5`}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -251,7 +255,7 @@ export default function SupportCenterModal({
 
               <div className="min-w-0">
                 <h2 className="text-base sm:text-lg font-black tracking-tight text-[#2C2013] leading-tight truncate">
-                  Help & Support
+                  Help & Support Center
                 </h2>
                 <p className="text-[11px] text-[#7A6650] font-medium truncate">
                   {appName} · {config.supportAnnouncement || 'Priority Aspirant Support'}
@@ -260,8 +264,8 @@ export default function SupportCenterModal({
             </div>
           </div>
 
-          {/* Segmented View Switcher */}
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F3EBDC] border border-[#E4D3B2] w-full sm:w-auto shrink-0">
+          {/* Segmented View Switcher (Mobile/Tablet; Desktop uses side nav too) */}
+          <div className={`inline-flex items-center gap-1 p-1 rounded-xl bg-[#F3EBDC] border border-[#E4D3B2] w-full sm:w-auto shrink-0 ${isDesktopMode ? 'lg:hidden' : ''}`}>
             {[
               { id: 'contact' as const, label: 'Contact' },
               { id: 'faq' as const, label: 'Help & FAQs' },
@@ -285,9 +289,99 @@ export default function SupportCenterModal({
       </header>
 
       {/* FULL-SCREEN SCROLLABLE WORKSPACE */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-4 sm:py-6 custom-scrollbar">
-        <div className="max-w-5xl mx-auto space-y-5">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 custom-scrollbar">
+        <div className={`${isDesktopMode ? 'w-full max-w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : 'max-w-5xl mx-auto space-y-5'}`}>
+          {isDesktopMode && (
+            <aside className="hidden lg:flex flex-col lg:col-span-3 lg:sticky lg:top-0 rounded-2xl bg-gradient-to-b from-[#FFF3E0] via-[#F7ECFF] to-[#E3F8F1] border-2 border-teal-200/90 p-4 shadow-md space-y-4">
+              <div className="rounded-xl bg-gradient-to-r from-[#0D9488] via-[#0284C7] to-[#4F46E5] p-3.5 text-white shadow-xs">
+                <div className="flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-amber-200 shrink-0" />
+                  <span className="text-xs font-black tracking-tight">Support Side Menu</span>
+                </div>
+                <p className="text-[10px] text-teal-50 mt-0.5">Direct channels, FAQs & inquiries</p>
+              </div>
 
+              <nav className="space-y-1.5">
+                {[
+                  {
+                    id: 'contact' as const,
+                    label: 'Contact Channels',
+                    sub: 'WhatsApp, Email & Telegram',
+                    icon: MessageSquare,
+                    activeGradient: 'from-[#059669] to-[#0D9488] text-white border-transparent shadow-sm',
+                    idleBox: 'from-[#DDF9EE] to-[#E3FBF8] text-teal-950 border-teal-200',
+                  },
+                  {
+                    id: 'faq' as const,
+                    label: 'Help & FAQs',
+                    sub: `${HELP_CENTER_FAQS.length} quick answers`,
+                    icon: BookOpen,
+                    activeGradient: 'from-[#D97706] to-[#EA580C] text-white border-transparent shadow-sm',
+                    idleBox: 'from-[#FEF3C7] to-[#FFEDD5] text-amber-950 border-amber-200',
+                  },
+                  {
+                    id: 'inquiry' as const,
+                    label: 'Write to Us',
+                    sub: 'Custom support request',
+                    icon: Send,
+                    activeGradient: 'from-[#4F46E5] to-[#7C3AED] text-white border-transparent shadow-sm',
+                    idleBox: 'from-[#E8ECFF] to-[#F1E8FF] text-indigo-950 border-indigo-200',
+                  },
+                ].map((nav) => {
+                  const Icon = nav.icon;
+                  const isActive = activeTab === nav.id;
+                  return (
+                    <button
+                      key={nav.id}
+                      type="button"
+                      onClick={() => setActiveTab(nav.id)}
+                      className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer bg-gradient-to-r ${
+                        isActive ? nav.activeGradient : `${nav.idleBox} hover:brightness-97`
+                      }`}
+                    >
+                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${isActive ? 'bg-white/20 text-white' : 'bg-white/80 text-slate-800'}`}>
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-extrabold truncate">{nav.label}</div>
+                        <div className={`text-[10px] font-medium truncate ${isActive ? 'text-white/85' : 'text-slate-600'}`}>
+                          {nav.sub}
+                        </div>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-75" />
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="pt-3 border-t border-teal-200/80 space-y-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-teal-900/75 block px-1">
+                  Quick Topic Select
+                </span>
+                <div className="space-y-1">
+                  {SUPPORT_CATEGORIES.slice(0, 6).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(cat);
+                        if (activeTab === 'faq') setActiveTab('inquiry');
+                      }}
+                      className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-left transition-colors border cursor-pointer truncate ${
+                        selectedCategory === cat
+                          ? 'bg-amber-600 text-white border-amber-600'
+                          : 'bg-white/85 text-[#4F3F2E] border-[#E6DAC2] hover:bg-white'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </aside>
+          )}
+
+          <div className={isDesktopMode ? 'lg:col-span-9 space-y-5 min-w-0' : 'space-y-5'}>
           {activeTab === 'contact' && (
             <div className="space-y-5 animate-in fade-in duration-150">
               {/* Direct Official Channels */}
@@ -680,12 +774,13 @@ export default function SupportCenterModal({
             </div>
           )}
 
+          </div>
         </div>
       </div>
 
       {/* COMPACT FOOTER */}
-      <footer className="shrink-0 bg-white border-t border-[#E6DAC2] px-4 sm:px-8 py-2.5">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <footer className="shrink-0 bg-white border-t border-[#E6DAC2] px-4 sm:px-6 lg:px-8 py-2.5">
+        <div className={`${isDesktopMode ? 'w-full max-w-full' : 'max-w-5xl mx-auto'} flex items-center justify-between gap-2`}>
           <span className="text-xs text-[#6E5A48] font-medium truncate">
             {config.supportEmail}
           </span>

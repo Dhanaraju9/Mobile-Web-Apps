@@ -490,287 +490,324 @@ function Header({
 
                   {/* Left Slide-in Drawer Container */}
                   <aside
-                    className={`fixed top-0 left-0 bottom-0 z-[10000] w-[88vw] max-w-[320px] bg-[#F4F7FF] border-r border-indigo-200/80 shadow-2xl flex flex-col h-full overflow-hidden text-slate-800 transform transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
+                    className={`fixed top-0 left-0 bottom-0 z-[10000] w-[88vw] max-w-[320px] bg-gradient-to-b from-[#FFEAD6] via-[#F7E5FF] to-[#DCF3FF] border-r-2 border-orange-200/80 shadow-2xl flex flex-col h-full overflow-hidden text-slate-800 transform transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${
                       isMenuOpen ? 'translate-x-0' : '-translate-x-full'
                     }`}
                   >
                         {/* Drawer Header Banner */}
-                        <div className="p-2.5 sm:p-3 border-b border-indigo-300/40 bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-600 text-white flex items-center justify-between shrink-0 shadow-xs">
+                        <div className="p-2.5 sm:p-3 border-b border-white/25 bg-gradient-to-r from-[#FF5E2B] via-[#E11D48] to-[#6D28D9] text-white flex items-center justify-between shrink-0 shadow-xs">
                           <div className="flex items-center gap-2 min-w-0">
                             <div 
-                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center font-black text-xs text-white shadow-md border border-white/25 shrink-0"
-                              style={{ backgroundColor: activeApp.accentColor || '#4f46e5' }}
+                              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center font-black text-xs text-white shadow-md border border-white/30 shrink-0"
+                              style={{ backgroundColor: activeApp.accentColor || '#EA580C' }}
                             >
                               {activeApp.name.substring(0, 2).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <span className="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-widest text-indigo-100 block truncate">Exam Prep Portal</span>
+                              <span className="text-[8px] sm:text-[9px] font-extrabold uppercase tracking-widest text-amber-100 block truncate">Exam Prep Portal</span>
                               <h2 className="text-xs sm:text-sm font-black text-white truncate leading-tight">{activeApp.name}</h2>
                             </div>
                           </div>
 
                           <button
                             onClick={() => setIsMenuOpen(false)}
-                            className="p-1 sm:p-1.5 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-slate-200 hover:text-white transition-all cursor-pointer shrink-0"
+                            className="p-1 sm:p-1.5 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 text-white transition-all cursor-pointer shrink-0"
                             aria-label="Close navigation drawer"
                           >
                             <X className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
                           </button>
                         </div>
 
-                        {/* Navigation Items List - Compact Mobile Size, Zero Lag */}
-                        <div className="flex-1 overflow-y-auto overscroll-contain py-1.5 px-2 sm:px-2.5 space-y-2 sm:space-y-3 custom-scrollbar">
-                          {/* SECTION 1: CORE NAVIGATION */}
+                        {/* Navigation Items List - Category-Ordered Colourful Jewel Cards */}
+                        <div className="flex-1 overflow-y-auto overscroll-contain py-2 px-2 sm:px-2.5 space-y-2.5 sm:space-y-3 custom-scrollbar">
+                          {/* SECTION 1: STUDY & PRACTICE */}
                           <div>
-                            <div className="px-1 pb-0.5 text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                            <div className="px-1 pb-1 text-[10px] font-black uppercase tracking-wider text-rose-900/75 flex items-center justify-between">
                               <span className="flex items-center gap-1.5">
-                                <Compass className="w-3 h-3 text-indigo-500" />
-                                Core Learning Arena
+                                <Compass className="w-3 h-3 text-orange-600" />
+                                Study &amp; Practice
                               </span>
-                              <span className="text-[8px] bg-indigo-50 text-indigo-700 px-1 py-0.2 rounded font-extrabold">5 Units</span>
+                              <span className="text-[8px] bg-white/80 text-orange-900 px-1.5 py-0.5 rounded font-extrabold border border-orange-200/70">4 Hubs</span>
                             </div>
 
                             <div className="space-y-1 sm:space-y-1.5 mt-0.5">
-                              {/* Home Card */}
+                              {/* Home Card — Sunset Orange */}
                               <button
                                 onClick={() => { setIsMenuOpen(false); onSelectView('home'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'home'
-                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
-                                    : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
+                                    ? 'bg-gradient-to-r from-[#FF5E2B] to-[#F59E0B] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#FFE5D0] to-[#FFF1DF] border-orange-200 text-orange-950 hover:brightness-97'
                                 }`}
                               >
                                 <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
                                   <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    currentView === 'home' ? 'bg-purple-600 text-white shadow-xs shadow-purple-200' : 'bg-purple-100/70 text-purple-700 group-hover:bg-purple-600 group-hover:text-white'
+                                    currentView === 'home' ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#FF6B2B] to-[#F59E0B] text-white'
                                   }`}>
                                     <Home className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'home' ? 'text-purple-950' : 'text-slate-800'}`}>
+                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'home' ? 'text-white' : 'text-orange-950'}`}>
                                       {t.home}
                                     </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Main dashboard & practice arena</p>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${currentView === 'home' ? 'text-white/85' : 'text-orange-800/80'}`}>Main dashboard &amp; practice arena</p>
                                   </div>
                                 </div>
-                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'home' ? 'text-purple-600 translate-x-0.5' : 'text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5'}`} />
+                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'home' ? 'text-white translate-x-0.5' : 'text-orange-600 group-hover:translate-x-0.5'}`} />
                               </button>
 
-                              {/* Profile Card */}
+                              {/* Syllabus & Units Card — Mint Emerald */}
                               <button
-                                onClick={() => { setIsMenuOpen(false); onSelectView('profile'); }}
+                                onClick={() => { setIsMenuOpen(false); onSelectView('syllabus'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
-                                  currentView === 'profile'
-                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
-                                    : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
+                                  currentView === 'syllabus'
+                                    ? 'bg-gradient-to-r from-[#059669] to-[#0891B2] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#D5FAEA] to-[#DCF8F6] border-teal-200 text-teal-950 hover:brightness-97'
                                 }`}
                               >
                                 <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
                                   <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    currentView === 'profile' ? 'bg-purple-600 text-white shadow-xs shadow-purple-200' : 'bg-blue-100/70 text-blue-700 group-hover:bg-purple-600 group-hover:text-white'
+                                    currentView === 'syllabus' ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#059669] to-[#0891B2] text-white'
                                   }`}>
-                                    <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                    <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'profile' ? 'text-purple-950' : 'text-slate-800'}`}>
-                                      {t.profile}
+                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'syllabus' ? 'text-white' : 'text-teal-950'}`}>
+                                      Syllabus &amp; Units
                                     </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Account, exam & goal setup</p>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${currentView === 'syllabus' ? 'text-white/85' : 'text-teal-800/80'}`}>Subjects, units, topics &amp; sets</p>
                                   </div>
                                 </div>
-                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'profile' ? 'text-purple-600 translate-x-0.5' : 'text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5'}`} />
+                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'syllabus' ? 'text-white translate-x-0.5' : 'text-teal-600 group-hover:translate-x-0.5'}`} />
                               </button>
 
-                              {/* Mock Test Center Card */}
-                              <button
-                                onClick={() => { setIsMenuOpen(false); onSelectView('mock-tests'); }}
-                                className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
-                                  currentView === 'mock-tests'
-                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
-                                    : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                                  <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    currentView === 'mock-tests' ? 'bg-purple-600 text-white shadow-xs shadow-purple-200' : 'bg-purple-100/70 text-purple-700 group-hover:bg-purple-600 group-hover:text-white'
-                                  }`}>
-                                    <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-1">
-                                      <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'mock-tests' ? 'text-purple-950' : 'text-slate-800'}`}>
-                                        Mock Test Center
-                                      </h3>
-                                      <span className="text-[7px] sm:text-[8px] bg-purple-100 text-purple-800 px-1 py-0.2 rounded font-black shrink-0">HOT</span>
-                                    </div>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Timed full-length exam simulator</p>
-                                  </div>
-                                </div>
-                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'mock-tests' ? 'text-purple-600 translate-x-0.5' : 'text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5'}`} />
-                              </button>
-
-                              {/* My Saved Bookmarks Card */}
-                              <button
-                                onClick={() => { setIsMenuOpen(false); onSelectView('bookmarks'); }}
-                                className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
-                                  currentView === 'bookmarks'
-                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
-                                    : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                                  <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    currentView === 'bookmarks' ? 'bg-purple-600 text-white shadow-xs shadow-purple-200' : 'bg-amber-100/70 text-amber-700 group-hover:bg-purple-600 group-hover:text-white'
-                                  }`}>
-                                    <BookmarkCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'bookmarks' ? 'text-purple-950' : 'text-slate-800'}`}>
-                                      My Saved Bookmarks
-                                    </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Saved questions & custom revision</p>
-                                  </div>
-                                </div>
-                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'bookmarks' ? 'text-purple-600 translate-x-0.5' : 'text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5'}`} />
-                              </button>
-
-                              {/* Current Affairs Card */}
+                              {/* Current Affairs Card — Sky Blue */}
                               <button
                                 onClick={() => { setIsMenuOpen(false); onSelectView('current-affairs'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
                                   currentView === 'current-affairs'
-                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
-                                    : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
+                                    ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#D9F1FF] to-[#E1EBFF] border-sky-200 text-sky-950 hover:brightness-97'
                                 }`}
                               >
                                 <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
                                   <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    currentView === 'current-affairs' ? 'bg-purple-600 text-white shadow-xs shadow-purple-200' : 'bg-rose-100/70 text-rose-700 group-hover:bg-purple-600 group-hover:text-white'
+                                    currentView === 'current-affairs' ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#0284C7] to-[#2563EB] text-white'
                                   }`}>
                                     <Newspaper className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-1">
-                                      <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'current-affairs' ? 'text-purple-950' : 'text-slate-800'}`}>
+                                      <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'current-affairs' ? 'text-white' : 'text-sky-950'}`}>
                                         {t.currentAffairs}
                                       </h3>
-                                      <span className="text-[7px] sm:text-[8px] bg-rose-100 text-rose-800 px-1 py-0.2 rounded font-black shrink-0">LIVE</span>
+                                      <span className={`text-[7px] sm:text-[8px] px-1 py-0.2 rounded font-black shrink-0 ${currentView === 'current-affairs' ? 'bg-white/25 text-white' : 'bg-sky-200 text-sky-900'}`}>DAILY</span>
                                     </div>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Daily news, capsules & exam updates</p>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${currentView === 'current-affairs' ? 'text-white/85' : 'text-sky-800/80'}`}>Daily news, capsules &amp; exam updates</p>
                                   </div>
                                 </div>
-                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'current-affairs' ? 'text-purple-600 translate-x-0.5' : 'text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5'}`} />
+                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'current-affairs' ? 'text-white translate-x-0.5' : 'text-sky-600 group-hover:translate-x-0.5'}`} />
+                              </button>
+
+                              {/* My Saved Bookmarks Card — Golden Amber */}
+                              <button
+                                onClick={() => { setIsMenuOpen(false); onSelectView('bookmarks'); }}
+                                className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
+                                  currentView === 'bookmarks'
+                                    ? 'bg-gradient-to-r from-[#D97706] to-[#EA580C] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#FEF0C7] to-[#FFE8CC] border-amber-200 text-amber-950 hover:brightness-97'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                                  <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                    currentView === 'bookmarks' ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#D97706] to-[#EA580C] text-white'
+                                  }`}>
+                                    <BookmarkCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'bookmarks' ? 'text-white' : 'text-amber-950'}`}>
+                                      My Saved Bookmarks
+                                    </h3>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${currentView === 'bookmarks' ? 'text-white/85' : 'text-amber-800/80'}`}>Saved questions &amp; custom revision</p>
+                                  </div>
+                                </div>
+                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'bookmarks' ? 'text-white translate-x-0.5' : 'text-amber-600 group-hover:translate-x-0.5'}`} />
                               </button>
                             </div>
                           </div>
 
-                          {/* SECTION 2: ANALYTICS & PORTAL */}
-                          <div className="pt-1.5 border-t border-slate-100">
-                            <div className="px-1 pb-0.5 text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                          {/* SECTION 2: EXAMS & ANALYTICS */}
+                          <div className="pt-1.5 border-t border-rose-200/70">
+                            <div className="px-1 pb-1 text-[10px] font-black uppercase tracking-wider text-indigo-900/75 flex items-center justify-between">
                               <span className="flex items-center gap-1.5">
-                                <Sparkles className="w-3 h-3 text-amber-500" />
-                                Analytics & Subscriptions
+                                <Trophy className="w-3 h-3 text-violet-600" />
+                                Exams &amp; Analytics
                               </span>
                             </div>
 
                             <div className="space-y-1 sm:space-y-1.5 mt-0.5">
-                              {/* Performance Analytics Card */}
+                              {/* Mock Test Center Card — Royal Violet */}
                               <button
-                                onClick={() => { setIsMenuOpen(false); onSelectView('performance'); }}
+                                onClick={() => { setIsMenuOpen(false); onSelectView('mock-tests'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
-                                  currentView === 'performance'
-                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
-                                    : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
+                                  currentView === 'mock-tests'
+                                    ? 'bg-gradient-to-r from-[#7C3AED] to-[#4F46E5] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#EDE3FF] to-[#E5E8FF] border-violet-200 text-violet-950 hover:brightness-97'
                                 }`}
                               >
                                 <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
                                   <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    currentView === 'performance' ? 'bg-purple-600 text-white shadow-xs shadow-purple-200' : 'bg-cyan-100/70 text-cyan-700 group-hover:bg-purple-600 group-hover:text-white'
-                                  }`}>
-                                    <BarChart2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'performance' ? 'text-purple-950' : 'text-slate-800'}`}>
-                                      {t.performance}
-                                    </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Accuracy breakdown & test statistics</p>
-                                  </div>
-                                </div>
-                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'performance' ? 'text-purple-600 translate-x-0.5' : 'text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5'}`} />
-                              </button>
-
-                              {/* Leaderboard Card */}
-                              <button
-                                onClick={() => { setIsMenuOpen(false); onSelectView('leaderboard'); }}
-                                className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
-                                  currentView === 'leaderboard'
-                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
-                                    : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                                  <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    currentView === 'leaderboard' ? 'bg-purple-600 text-white shadow-xs shadow-purple-200' : 'bg-amber-100/70 text-amber-700 group-hover:bg-purple-600 group-hover:text-white'
+                                    currentView === 'mock-tests' ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#7C3AED] to-[#4F46E5] text-white'
                                   }`}>
                                     <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'leaderboard' ? 'text-purple-950' : 'text-slate-800'}`}>
-                                      {t.leaderboard}
-                                    </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Aspirant rank comparison</p>
+                                    <div className="flex items-center gap-1">
+                                      <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'mock-tests' ? 'text-white' : 'text-violet-950'}`}>
+                                        Mock Test Center
+                                      </h3>
+                                      <span className={`text-[7px] sm:text-[8px] px-1 py-0.2 rounded font-black shrink-0 ${currentView === 'mock-tests' ? 'bg-white/25 text-white' : 'bg-violet-200 text-violet-900'}`}>HOT</span>
+                                    </div>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${currentView === 'mock-tests' ? 'text-white/85' : 'text-violet-800/80'}`}>Timed full-length exam simulator</p>
                                   </div>
                                 </div>
-                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'leaderboard' ? 'text-purple-600 translate-x-0.5' : 'text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5'}`} />
+                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'mock-tests' ? 'text-white translate-x-0.5' : 'text-violet-600 group-hover:translate-x-0.5'}`} />
                               </button>
 
-                              {/* Subscriptions Card */}
+                              {/* Performance Analytics Card — Magenta Rose */}
                               <button
-                                onClick={() => { setIsMenuOpen(false); onOpenSubscriptions?.(); }}
-                                className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-300 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
-                              >
-                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                                  <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-emerald-100/70 text-emerald-700 group-hover:bg-purple-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                                    <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <h3 className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-tight">
-                                      {t.subscriptions}
-                                    </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Unlock premium test passes</p>
-                                  </div>
-                                </div>
-                                <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
-                              </button>
-
-                              {/* Admin Dashboard Card */}
-                              <button
-                                onClick={() => { setIsMenuOpen(false); onOpenAdmin(); }}
+                                onClick={() => { setIsMenuOpen(false); onSelectView('performance'); }}
                                 className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
-                                  isAdminLoggedIn
-                                    ? 'bg-gradient-to-r from-purple-500/15 via-purple-50/80 to-[#EEF2FF] border-purple-400/80 ring-1 ring-purple-500/30'
-                                    : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200/80 hover:border-slate-300'
+                                  currentView === 'performance'
+                                    ? 'bg-gradient-to-r from-[#DB2777] to-[#E11D48] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#FCE1F0] to-[#FFE4EA] border-pink-200 text-rose-950 hover:brightness-97'
                                 }`}
                               >
                                 <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
                                   <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                                    isAdminLoggedIn ? 'bg-purple-600 text-white shadow-xs shadow-purple-200' : 'bg-violet-100/70 text-violet-700 group-hover:bg-purple-600 group-hover:text-white'
+                                    currentView === 'performance' ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#DB2777] to-[#E11D48] text-white'
+                                  }`}>
+                                    <BarChart2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'performance' ? 'text-white' : 'text-rose-950'}`}>
+                                      {t.performance}
+                                    </h3>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${currentView === 'performance' ? 'text-white/85' : 'text-rose-800/80'}`}>Accuracy breakdown &amp; test statistics</p>
+                                  </div>
+                                </div>
+                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'performance' ? 'text-white translate-x-0.5' : 'text-rose-600 group-hover:translate-x-0.5'}`} />
+                              </button>
+
+                              {/* Leaderboard Card — Cobalt Indigo */}
+                              <button
+                                onClick={() => { setIsMenuOpen(false); onSelectView('leaderboard'); }}
+                                className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
+                                  currentView === 'leaderboard'
+                                    ? 'bg-gradient-to-r from-[#4338CA] to-[#0891B2] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#E0E6FF] to-[#D9F4FA] border-indigo-200 text-indigo-950 hover:brightness-97'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                                  <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                    currentView === 'leaderboard' ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#4338CA] to-[#0891B2] text-white'
+                                  }`}>
+                                    <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'leaderboard' ? 'text-white' : 'text-indigo-950'}`}>
+                                      {t.leaderboard}
+                                    </h3>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${currentView === 'leaderboard' ? 'text-white/85' : 'text-indigo-800/80'}`}>Aspirant rank comparison</p>
+                                  </div>
+                                </div>
+                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'leaderboard' ? 'text-white translate-x-0.5' : 'text-indigo-600 group-hover:translate-x-0.5'}`} />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* SECTION 3: ACCOUNT & PLANS */}
+                          <div className="pt-1.5 border-t border-rose-200/70">
+                            <div className="px-1 pb-1 text-[10px] font-black uppercase tracking-wider text-amber-900/80 flex items-center justify-between">
+                              <span className="flex items-center gap-1.5">
+                                <Sparkles className="w-3 h-3 text-amber-600" />
+                                Account &amp; Plans
+                              </span>
+                            </div>
+
+                            <div className="space-y-1 sm:space-y-1.5 mt-0.5">
+                              {/* Profile Card — Ocean Blue */}
+                              <button
+                                onClick={() => { setIsMenuOpen(false); onSelectView('profile'); }}
+                                className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
+                                  currentView === 'profile'
+                                    ? 'bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#DCF0FF] to-[#E2EAFF] border-sky-200 text-sky-950 hover:brightness-97'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                                  <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                    currentView === 'profile' ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#0284C7] to-[#2563EB] text-white'
+                                  }`}>
+                                    <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${currentView === 'profile' ? 'text-white' : 'text-sky-950'}`}>
+                                      {t.profile}
+                                    </h3>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${currentView === 'profile' ? 'text-white/85' : 'text-sky-800/80'}`}>Account, exam &amp; goal setup</p>
+                                  </div>
+                                </div>
+                                <ChevronRight className={`w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform ${currentView === 'profile' ? 'text-white translate-x-0.5' : 'text-sky-600 group-hover:translate-x-0.5'}`} />
+                              </button>
+
+                              {/* Subscriptions Card — Gold Tangerine */}
+                              <button
+                                onClick={() => { setIsMenuOpen(false); onOpenSubscriptions?.(); }}
+                                className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-amber-300 bg-gradient-to-r from-[#FEF0B8] to-[#FFD699] hover:brightness-97 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
+                              >
+                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                                  <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-gradient-to-br from-[#D97706] to-[#B45309] text-white flex items-center justify-center shrink-0">
+                                    <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <h3 className="text-[11px] sm:text-xs font-black text-amber-950 truncate leading-tight">
+                                      {t.subscriptions}
+                                    </h3>
+                                    <p className="text-[9px] sm:text-[10px] font-medium text-amber-800 truncate leading-tight">Unlock premium test passes</p>
+                                  </div>
+                                </div>
+                                <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-amber-700 group-hover:translate-x-0.5 transition-transform" />
+                              </button>
+
+                              {/* Admin Dashboard Card — Violet Plum */}
+                              <button
+                                onClick={() => { setIsMenuOpen(false); onOpenAdmin(); }}
+                                className={`w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs ${
+                                  isAdminLoggedIn
+                                    ? 'bg-gradient-to-r from-[#7C3AED] to-[#4338CA] text-white border-transparent shadow-md'
+                                    : 'bg-gradient-to-r from-[#EDE9FE] to-[#F3E8FF] border-violet-200 text-violet-950 hover:brightness-97'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                                  <div className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                                    isAdminLoggedIn ? 'bg-white/25 text-white' : 'bg-gradient-to-br from-[#7C3AED] to-[#4338CA] text-white'
                                   }`}>
                                     <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${isAdminLoggedIn ? 'text-purple-950' : 'text-slate-800'}`}>
+                                    <h3 className={`text-[11px] sm:text-xs font-black truncate leading-tight ${isAdminLoggedIn ? 'text-white' : 'text-violet-950'}`}>
                                       {t.adminDashboard}
                                     </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Question Bank & Admin Controls</p>
+                                    <p className={`text-[9px] sm:text-[10px] font-medium truncate leading-tight ${isAdminLoggedIn ? 'text-white/85' : 'text-violet-800/80'}`}>Question Bank &amp; Admin Controls</p>
                                   </div>
                                 </div>
                                 {isAdminLoggedIn ? (
-                                  <span className="text-[7px] sm:text-[8px] bg-emerald-100 text-emerald-800 px-1 sm:px-1.5 py-0.2 rounded-full font-black shrink-0">
+                                  <span className="text-[7px] sm:text-[8px] bg-white/25 text-white px-1 sm:px-1.5 py-0.2 rounded-full font-black shrink-0">
                                     Unlocked
                                   </span>
                                 ) : (
-                                  <span className="text-[7px] sm:text-[8px] bg-amber-100 text-amber-800 px-1 sm:px-1.5 py-0.2 rounded-full font-bold flex items-center gap-0.5 shrink-0">
+                                  <span className="text-[7px] sm:text-[8px] bg-violet-200 text-violet-900 px-1 sm:px-1.5 py-0.2 rounded-full font-bold flex items-center gap-0.5 shrink-0">
                                     <Lock className="w-2 h-2 sm:w-2.5 sm:h-2.5" /> Pin
                                   </span>
                                 )}
@@ -778,38 +815,80 @@ function Header({
                             </div>
                           </div>
 
-                          {/* SECTION 3: PREFERENCES & PERSONALIZATION */}
-                          <div className="pt-1.5 border-t border-slate-100">
-                            <div className="px-1 pb-0.5 text-[10px] font-black uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                          {/* SECTION 4: EXPERIENCE & PREFERENCES */}
+                          <div className="pt-1.5 border-t border-rose-200/70">
+                            <div className="px-1 pb-1 text-[10px] font-black uppercase tracking-wider text-purple-900/75 flex items-center justify-between">
                               <span className="flex items-center gap-1.5">
-                                <Sliders className="w-3 h-3 text-orange-500" />
-                                {t.preferences || 'Preferences & Personalization'}
+                                <Sliders className="w-3 h-3 text-purple-600" />
+                                Experience &amp; Preferences
                               </span>
                             </div>
 
                             <div className="space-y-1 sm:space-y-1.5 mt-0.5">
-                              {/* Dual Experience Mode Switcher */}
+                              {/* Dual Experience UI Mode Switcher */}
                               {onSwitchExperience && (
                                 <button
                                   onClick={() => { setIsMenuOpen(false); onSwitchExperience(); }}
-                                  className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-purple-300 bg-gradient-to-r from-purple-50 via-indigo-50 to-teal-50 hover:bg-purple-100 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
+                                  className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-cyan-300 bg-gradient-to-r from-[#D7F7FF] via-[#E1ECFF] to-[#DFFAEE] hover:brightness-97 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
                                 >
                                   <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-                                    <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                                    <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-gradient-to-br from-[#0284C7] to-[#0D9488] text-white flex items-center justify-center shrink-0 shadow-xs">
                                       <Monitor className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                      <h3 className="text-[11px] sm:text-xs font-black text-purple-950 truncate leading-tight">
-                                        Desktop Experience
+                                      <h3 className="text-[11px] sm:text-xs font-black text-cyan-950 truncate leading-tight">
+                                        Dual Experience UI
                                       </h3>
-                                      <p className="text-[9px] sm:text-[10px] font-medium text-purple-800 truncate leading-tight">Switch to large-screen layout</p>
+                                      <p className="text-[9px] sm:text-[10px] font-medium text-cyan-800 truncate leading-tight">Switch Desktop / Mobile layout</p>
                                     </div>
                                   </div>
-                                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-purple-600 group-hover:translate-x-0.5 transition-transform" />
+                                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-cyan-700 group-hover:translate-x-0.5 transition-transform" />
                                 </button>
                               )}
 
-                              {/* 1. Unified Help & Support */}
+                              {/* Practice Appearance */}
+                              {onOpenPracticeAppearance && (
+                                <button
+                                  onClick={() => { setIsMenuOpen(false); onOpenPracticeAppearance(); }}
+                                  className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-purple-200/90 bg-gradient-to-r from-[#F5E4FF] to-[#FCE7F3] hover:brightness-97 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-2xs"
+                                >
+                                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                                    <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-gradient-to-br from-[#9333EA] to-[#EC4899] text-white flex items-center justify-center shrink-0 shadow-xs">
+                                      <Palette className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <h3 className="text-[11px] sm:text-xs font-black text-purple-950 truncate leading-tight">
+                                        Practice Appearance
+                                      </h3>
+                                      <p className="text-[9px] sm:text-[10px] font-medium text-purple-800/80 truncate leading-tight">MCQ card themes &amp; visual styles</p>
+                                    </div>
+                                  </div>
+                                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-purple-700 group-hover:translate-x-0.5 transition-transform" />
+                                </button>
+                              )}
+
+                              {/* Settings & Fonts */}
+                              {onOpenSettings && (
+                                <button
+                                  onClick={() => { setIsMenuOpen(false); onOpenSettings(); }}
+                                  className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-indigo-200/90 bg-gradient-to-r from-[#E4E8FF] to-[#DCF0FF] hover:brightness-97 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-2xs"
+                                >
+                                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                                    <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-gradient-to-br from-[#4F46E5] to-[#2563EB] text-white flex items-center justify-center shrink-0 shadow-xs">
+                                      <Type className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <h3 className="text-[11px] sm:text-xs font-black text-indigo-950 truncate leading-tight">
+                                        Settings &amp; Fonts
+                                      </h3>
+                                      <p className="text-[9px] sm:text-[10px] font-medium text-indigo-800/80 truncate leading-tight">Text scale, language &amp; app settings</p>
+                                    </div>
+                                  </div>
+                                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-indigo-700 group-hover:translate-x-0.5 transition-transform" />
+                                </button>
+                              )}
+
+                              {/* Help & Support */}
                               <button
                                 onClick={() => { setIsMenuOpen(false); onOpenSupport?.(); }}
                                 className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-[#E5CFA3] bg-gradient-to-r from-[#FFFDF9] via-[#FAF3E3] to-[#F4E6C8] hover:border-[#C59B27] text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-2xs"
@@ -820,9 +899,9 @@ function Header({
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <h3 className="text-[11px] sm:text-xs font-black text-[#2C2013] truncate leading-tight">
-                                      Help & Support
+                                      Help &amp; Support
                                     </h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-[#7A5A1E] truncate leading-tight">FAQs, Contact & Support Desk</p>
+                                    <p className="text-[9px] sm:text-[10px] font-medium text-[#7A5A1E] truncate leading-tight">FAQs, Contact &amp; Support Desk</p>
                                   </div>
                                 </div>
                                 <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-[#9A6B13] group-hover:translate-x-0.5 transition-transform" />
@@ -839,13 +918,13 @@ function Header({
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <h3 className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-tight">Privacy Policy</h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Data protection & user privacy terms</p>
+                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Data protection &amp; user privacy terms</p>
                                   </div>
                                 </div>
                                 <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
                               </button>
 
-                              {/* 5. Terms & Conditions */}
+                              {/* Terms & Conditions */}
                               <button
                                 onClick={() => { setIsMenuOpen(false); onOpenLegal?.('terms'); }}
                                 className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-300 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
@@ -855,14 +934,14 @@ function Header({
                                     <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <h3 className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-tight">Terms & Conditions</h3>
+                                    <h3 className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-tight">Terms &amp; Conditions</h3>
                                     <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Terms of service agreement</p>
                                   </div>
                                 </div>
                                 <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-transform" />
                               </button>
 
-                              {/* 6. About the App */}
+                              {/* About the App */}
                               <button
                                 onClick={() => { setIsMenuOpen(false); setActiveModalSection('about'); setIsAboutModalOpen(true); }}
                                 className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100/80 hover:border-slate-300 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
@@ -873,7 +952,7 @@ function Header({
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <h3 className="text-[11px] sm:text-xs font-black text-slate-800 truncate leading-tight">About the App</h3>
-                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Platform version, details & credits</p>
+                                    <p className="text-[9px] sm:text-[10px] font-medium text-slate-500 truncate leading-tight">Platform version, details &amp; credits</p>
                                   </div>
                                 </div>
                                 <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-transform" />

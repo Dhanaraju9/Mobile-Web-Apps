@@ -6,7 +6,7 @@ import Razorpay from "razorpay";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
-import { authenticateBearerRequest } from "./src/server/firebaseTokenVerifier.ts";
+import { authenticateBearerRequest, verifyFirebaseIdToken } from "./src/server/firebaseTokenVerifier.ts";
 import {
   DEFAULT_CONSOLIDATED_APP_ID,
   migrateAppStateToConsolidatedApps,
@@ -1346,6 +1346,7 @@ app.post("/api/razorpay/create-subscription", async (req, res) => {
 // =========================================================================
 const verifyPaymentHandler = async (req: express.Request, res: express.Response) => {
   try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
     const {
       razorpay_order_id,
       razorpay_payment_id,
@@ -1354,9 +1355,9 @@ const verifyPaymentHandler = async (req: express.Request, res: express.Response)
       paymentId: genericPaymentId,
       gateway: rawGateway,
       planId,
-      userId = "usr_current",
+      userId: rawUserId = "usr_current",
       userName = "APPSC Aspirant",
-      userEmail = "sobhadhanaraju0@gmail.com",
+      userEmail: rawUserEmail = "sobhadhanaraju0@gmail.com",
       userPhone = "",
       paymentMethod,
       method,
@@ -1364,6 +1365,8 @@ const verifyPaymentHandler = async (req: express.Request, res: express.Response)
       appId,
       appName,
     } = req.body;
+    const userId = authUser?.uid || rawUserId;
+    const userEmail = authUser?.email || rawUserEmail;
 
     const resolvedOrderId = razorpay_order_id || genericOrderId;
     const resolvedPaymentId = razorpay_payment_id || genericPaymentId;
@@ -1537,11 +1540,19 @@ const verifyPaymentHandler = async (req: express.Request, res: express.Response)
     const subscriptionSource =
       resolvedGateway === "google_play" ? "gplay" : resolvedGateway === "cashfree" ? "cashfree" : "razorpay";
 
+    const contentAccessPermissions = {
+      mcqs: true,
+      mockTests: true,
+      pdfs: true,
+      theory: true,
+    };
+
     const subscriptionRecord = {
       id: `subrec_${Date.now()}`,
       userId,
       userEmail,
       appId: resolvedAppId,
+      examId: resolvedAppId,
       planId: plan.id,
       planName: plan.name,
       startDate: startDate.toISOString(),
@@ -1553,18 +1564,45 @@ const verifyPaymentHandler = async (req: express.Request, res: express.Response)
       currencySymbol,
       orderId: resolvedOrderId,
       paymentId: resolvedPaymentId,
+      contentAccessPermissions,
       createdAt: new Date().toISOString(),
     };
     db.subscriptionsRecords.push(subscriptionRecord);
 
-    // 4. Update / Upsert User Account Entitlement
-    let user = db.users.find((u: any) => u.id === userId || (userEmail && u.email === userEmail));
+    // 4. Update / Upsert User Account Per-App Entitlements (never overwrite other apps)
+    const perAppEntitlement = {
+      id: subscriptionRecord.id,
+      userId,
+      userEmail,
+      appId: resolvedAppId,
+      examId: resolvedAppId,
+      subscriptionId: subscriptionRecord.id,
+      planId: plan.id,
+      planName: plan.name,
+      subscriptionStatus: "active",
+      subscriptionExpiry: expiryDate.toISOString(),
+      startDate: startDate.toISOString(),
+      source: subscriptionSource,
+      amount: verifiedAmount,
+      currency,
+      currencySymbol,
+      contentAccessPermissions,
+      updatedAt: new Date().toISOString(),
+    };
+
+    let user = db.users.find(
+      (u: any) => u.id === userId || (userEmail && u.email && u.email.toLowerCase() === String(userEmail).toLowerCase())
+    );
     if (user) {
+      user.entitlementsByApp = user.entitlementsByApp || {};
+      user.entitlementsByApp[resolvedAppId] = perAppEntitlement;
       user.isPremium = true;
-      user.subscriptionExpiresAt = expiryDate.toISOString();
-      user.planId = plan.id;
-      user.activePlanName = plan.name;
-      user.appId = resolvedAppId;
+      if (!user.appId || resolveConsolidatedAppId(user.appId) === resolvedAppId) {
+        user.appId = resolvedAppId;
+        user.subscriptionExpiresAt = expiryDate.toISOString();
+        user.planId = plan.id;
+        user.activePlanName = plan.name;
+      }
     } else {
       user = {
         id: userId,
@@ -1578,6 +1616,9 @@ const verifyPaymentHandler = async (req: express.Request, res: express.Response)
         trialUsed: true,
         planId: plan.id,
         activePlanName: plan.name,
+        entitlementsByApp: {
+          [resolvedAppId]: perAppEntitlement,
+        },
       };
       db.users.push(user);
     }
@@ -1708,52 +1749,160 @@ app.post("/api/trials/start", (req, res) => {
 });
 
 // =========================================================================
-// 5. REAL-TIME SUBSCRIPTION ENTITLEMENT STATUS (APP ID ISOLATED)
+// 5. REAL-TIME SUBSCRIPTION ENTITLEMENT STATUS (STRICT APP ID ISOLATION)
 // =========================================================================
-app.get("/api/subscription/status", (req, res) => {
+function isRecordOwnedByUser(rec: any, userId?: string, email?: string): boolean {
+  const cleanEmail = email ? String(email).trim().toLowerCase() : "";
+  if (userId && (rec.userId === userId || rec.id === userId)) return true;
+  if (cleanEmail && (rec.userEmail || rec.email)) {
+    return String(rec.userEmail || rec.email).trim().toLowerCase() === cleanEmail;
+  }
+  return false;
+}
+
+function resolveUserAppEntitlement(
+  db: any,
+  opts: { userId?: string; email?: string; appId?: string }
+): {
+  isPremium: boolean;
+  appId: string;
+  planId: string | null;
+  planName: string | null;
+  expiryDate: string | null;
+  subscription: any | null;
+} {
+  const targetAppId = resolveConsolidatedAppId(opts.appId || DEFAULT_CONSOLIDATED_APP_ID);
+  const nowMs = Date.now();
+
+  // 1. Check user's isolated entitlementsByApp map
+  const user = (db.users || []).find((u: any) => isRecordOwnedByUser(u, opts.userId, opts.email));
+  const mapEntry = user?.entitlementsByApp?.[targetAppId];
+  if (
+    mapEntry &&
+    mapEntry.subscriptionStatus === "active" &&
+    mapEntry.subscriptionExpiry &&
+    new Date(mapEntry.subscriptionExpiry).getTime() > nowMs
+  ) {
+    return {
+      isPremium: true,
+      appId: targetAppId,
+      planId: mapEntry.planId || null,
+      planName: mapEntry.planName || "Premium Access",
+      expiryDate: mapEntry.subscriptionExpiry,
+      subscription: mapEntry,
+    };
+  }
+
+  // 2. Check normalized subscription records strictly for targetAppId
+  const activeSubs = (db.subscriptionsRecords || [])
+    .filter((s: any) => {
+      if (!isRecordOwnedByUser(s, opts.userId, opts.email)) return false;
+      const sAppId = s.appId ? resolveConsolidatedAppId(s.appId) : DEFAULT_CONSOLIDATED_APP_ID;
+      if (sAppId !== targetAppId) return false;
+      return s.status === "active" && s.expiryDate && new Date(s.expiryDate).getTime() > nowMs;
+    })
+    .sort((a: any, b: any) => new Date(b.expiryDate).getTime() - new Date(a.expiryDate).getTime());
+
+  if (activeSubs.length > 0) {
+    const activeSub = activeSubs[0];
+    return {
+      isPremium: true,
+      appId: targetAppId,
+      planId: activeSub.planId || null,
+      planName: activeSub.planName || "Premium Access",
+      expiryDate: activeSub.expiryDate,
+      subscription: {
+        id: activeSub.id,
+        userId: activeSub.userId,
+        userEmail: activeSub.userEmail,
+        appId: targetAppId,
+        examId: targetAppId,
+        subscriptionId: activeSub.subscriptionId || activeSub.id,
+        planId: activeSub.planId,
+        planName: activeSub.planName,
+        subscriptionStatus: "active",
+        subscriptionExpiry: activeSub.expiryDate,
+        startDate: activeSub.startDate,
+        source: activeSub.source,
+        amount: activeSub.amount,
+        currency: activeSub.currency,
+        currencySymbol: activeSub.currencySymbol,
+        contentAccessPermissions: activeSub.contentAccessPermissions || {
+          mcqs: true,
+          mockTests: true,
+          pdfs: true,
+          theory: true,
+        },
+      },
+    };
+  }
+
+  // 3. Legacy single-app user fallback ONLY if user.appId strictly matches targetAppId (or unscoped legacy user on default APPSC app)
+  const legacyUserAppId = user?.appId ? resolveConsolidatedAppId(user.appId) : DEFAULT_CONSOLIDATED_APP_ID;
+  if (
+    user &&
+    user.isPremium &&
+    legacyUserAppId === targetAppId &&
+    user.subscriptionExpiresAt &&
+    new Date(user.subscriptionExpiresAt).getTime() > nowMs
+  ) {
+    return {
+      isPremium: true,
+      appId: targetAppId,
+      planId: user.planId || null,
+      planName: user.activePlanName || "Premium Access",
+      expiryDate: user.subscriptionExpiresAt,
+      subscription: {
+        id: `legacy_${user.id}_${targetAppId}`,
+        userId: user.id,
+        userEmail: user.email,
+        appId: targetAppId,
+        examId: targetAppId,
+        subscriptionId: `legacy_${user.id}_${targetAppId}`,
+        planId: user.planId || "premium",
+        planName: user.activePlanName || "Premium Access",
+        subscriptionStatus: "active",
+        subscriptionExpiry: user.subscriptionExpiresAt,
+        contentAccessPermissions: { mcqs: true, mockTests: true, pdfs: true, theory: true },
+      },
+    };
+  }
+
+  return {
+    isPremium: false,
+    appId: targetAppId,
+    planId: null,
+    planName: null,
+    expiryDate: null,
+    subscription: null,
+  };
+}
+
+app.get("/api/subscription/status", async (req, res) => {
   try {
-    const { userId, email, appId } = req.query;
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    const rawUserId = typeof req.query.userId === "string" ? req.query.userId : undefined;
+    const rawEmail = typeof req.query.email === "string" ? req.query.email : undefined;
+    const appId = typeof req.query.appId === "string" ? req.query.appId : undefined;
+
+    const effectiveUserId = authUser?.uid || rawUserId;
+    const effectiveEmail = authUser?.email || rawEmail;
+
     const db = readDb();
-
-    let user = (db.users || []).find((u: any) => {
-      const matchIdentity = (userId && u.id === userId) || (email && u.email === email);
-      if (!matchIdentity) return false;
-      if (appId && u.appId && u.appId !== appId) return false;
-      return true;
-    });
-
-    const activeSub = (db.subscriptionsRecords || []).find((s: any) => {
-      if ((userId && s.userId === userId) || (email && s.userEmail === email)) {
-        if (appId && s.appId && s.appId !== appId) return false;
-        if (s.status === 'active' && new Date(s.expiryDate).getTime() > Date.now()) return true;
-      }
-      return false;
+    const resolved = resolveUserAppEntitlement(db, {
+      userId: effectiveUserId,
+      email: effectiveEmail,
+      appId,
     });
 
     const now = new Date();
-    let isPremium = false;
     let daysRemaining = 0;
     let hoursRemaining = 0;
     let minutesRemaining = 0;
     let secondsRemaining = 0;
-    let expiryDate = null;
-    let planName = null;
 
-    if (activeSub) {
-      isPremium = true;
-      expiryDate = activeSub.expiryDate;
-      planName = activeSub.planName;
-      const diffMs = new Date(activeSub.expiryDate).getTime() - now.getTime();
-      const totalSec = Math.max(0, Math.floor(diffMs / 1000));
-      secondsRemaining = totalSec % 60;
-      minutesRemaining = Math.floor((totalSec % 3600) / 60);
-      hoursRemaining = Math.floor(totalSec / 3600);
-      daysRemaining = Math.floor(hoursRemaining / 24);
-    } else if (user && user.isPremium && user.subscriptionExpiresAt && new Date(user.subscriptionExpiresAt).getTime() > now.getTime()) {
-      isPremium = true;
-      expiryDate = user.subscriptionExpiresAt;
-      planName = user.activePlanName || "Premium Access";
-      const diffMs = new Date(user.subscriptionExpiresAt).getTime() - now.getTime();
+    if (resolved.isPremium && resolved.expiryDate) {
+      const diffMs = new Date(resolved.expiryDate).getTime() - now.getTime();
       const totalSec = Math.max(0, Math.floor(diffMs / 1000));
       secondsRemaining = totalSec % 60;
       minutesRemaining = Math.floor((totalSec % 3600) / 60);
@@ -1762,18 +1911,199 @@ app.get("/api/subscription/status", (req, res) => {
     }
 
     res.json({
-      isPremium,
-      isActive: isPremium,
+      appId: resolved.appId,
+      isPremium: resolved.isPremium,
+      isActive: resolved.isPremium,
       isTrial: false,
-      planName,
-      expiryDate,
+      planId: resolved.planId,
+      planName: resolved.planName,
+      expiryDate: resolved.expiryDate,
+      contentAccessPermissions: resolved.subscription?.contentAccessPermissions || {
+        mcqs: resolved.isPremium,
+        mockTests: resolved.isPremium,
+        pdfs: resolved.isPremium,
+        theory: resolved.isPremium,
+      },
       daysRemaining,
       hoursRemaining,
       minutesRemaining,
-      secondsRemaining
+      secondsRemaining,
     });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+// Unified user entitlements endpoint: returns ALL per-app entitlements strictly isolated per exam
+app.get("/api/subscriptions/my-entitlements", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Authenticated Firebase session required." });
+    }
+    const db = readDb();
+    const nowMs = Date.now();
+    const entitlementsByApp: Record<string, any> = {};
+
+    // Collect from subscriptionsRecords
+    (db.subscriptionsRecords || []).forEach((s: any) => {
+      if (!isRecordOwnedByUser(s, authUser.uid, authUser.email)) return;
+      if (s.status !== "active" || !s.expiryDate || new Date(s.expiryDate).getTime() <= nowMs) return;
+      const resolvedApp = resolveConsolidatedAppId(s.appId || DEFAULT_CONSOLIDATED_APP_ID);
+      const existing = entitlementsByApp[resolvedApp];
+      if (!existing || new Date(s.expiryDate).getTime() > new Date(existing.subscriptionExpiry).getTime()) {
+        entitlementsByApp[resolvedApp] = {
+          id: s.id,
+          userId: authUser.uid,
+          userEmail: authUser.email,
+          appId: resolvedApp,
+          examId: resolvedApp,
+          subscriptionId: s.subscriptionId || s.id,
+          planId: s.planId,
+          planName: s.planName,
+          subscriptionStatus: "active",
+          subscriptionExpiry: s.expiryDate,
+          startDate: s.startDate,
+          source: s.source,
+          amount: s.amount,
+          currency: s.currency,
+          currencySymbol: s.currencySymbol,
+          contentAccessPermissions: s.contentAccessPermissions || {
+            mcqs: true,
+            mockTests: true,
+            pdfs: true,
+            theory: true,
+          },
+        };
+      }
+    });
+
+    // Collect from user.entitlementsByApp
+    const user = (db.users || []).find((u: any) => isRecordOwnedByUser(u, authUser.uid, authUser.email));
+    if (user?.entitlementsByApp) {
+      Object.entries(user.entitlementsByApp).forEach(([k, v]: [string, any]) => {
+        if (!v || v.subscriptionStatus !== "active" || new Date(v.subscriptionExpiry).getTime() <= nowMs) return;
+        const resolvedApp = resolveConsolidatedAppId(v.appId || k);
+        if (!entitlementsByApp[resolvedApp]) {
+          entitlementsByApp[resolvedApp] = { ...v, appId: resolvedApp, examId: resolvedApp };
+        }
+      });
+    }
+
+    res.json({
+      uid: authUser.uid,
+      email: authUser.email,
+      activeAppIds: Object.keys(entitlementsByApp),
+      entitlementsByApp,
+      entitlements: Object.values(entitlementsByApp),
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || "Failed to load entitlements" });
+  }
+});
+
+// Per-exam access guard endpoint
+app.post("/api/apps/:appId/check-access", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    const appId = resolveConsolidatedAppId(String(req.params.appId || DEFAULT_CONSOLIDATED_APP_ID));
+    const userId = authUser?.uid || (typeof req.body?.userId === "string" ? req.body.userId : undefined);
+    const email = authUser?.email || (typeof req.body?.email === "string" ? req.body.email : undefined);
+
+    if (
+      authUser?.emailVerified &&
+      authUser.email &&
+      authUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+    ) {
+      return res.json({
+        hasAccess: true,
+        isAdmin: true,
+        appId,
+        subscription: null,
+      });
+    }
+
+    const db = readDb();
+    const resolved = resolveUserAppEntitlement(db, { userId, email, appId });
+    res.json({
+      hasAccess: resolved.isPremium,
+      appId: resolved.appId,
+      planId: resolved.planId,
+      planName: resolved.planName,
+      expiryDate: resolved.expiryDate,
+      subscription: resolved.subscription,
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || "Failed to verify app access" });
+  }
+});
+
+// Issue short-lived HMAC entitlement token for protected Cloudflare Worker R2 assets
+app.post("/api/apps/:appId/worker-access-token", async (req, res) => {
+  try {
+    const authUser = await authenticateBearerRequest(req.headers.authorization);
+    if (!authUser) {
+      return res.status(401).json({ error: "Sign in required." });
+    }
+
+    const appId = resolveConsolidatedAppId(String(req.params.appId || DEFAULT_CONSOLIDATED_APP_ID));
+    const isAdminUser =
+      Boolean(authUser.emailVerified && authUser.email && authUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+
+    if (!isAdminUser) {
+      const db = readDb();
+      const resolved = resolveUserAppEntitlement(db, {
+        userId: authUser.uid,
+        email: authUser.email,
+        appId,
+      });
+      if (!resolved.isPremium) {
+        return res.status(403).json({
+          error: `Active subscription required for ${appId} to access protected content.`,
+        });
+      }
+    }
+
+    const secret = getCleanEnv(process.env.ENTITLEMENT_SECRET) || getCleanEnv(process.env.WORKER_ENTITLEMENT_SECRET);
+    const expiresAtSec = Math.floor(Date.now() / 1000) + 300;
+    if (!secret) {
+      return res.json({
+        token: null,
+        appId,
+        expiresAt: expiresAtSec * 1000,
+        entitlementSecretConfigured: false,
+      });
+    }
+
+    const payloadB64 = Buffer.from(
+      JSON.stringify({
+        sub: authUser.uid,
+        appId: isAdminUser ? "*" : appId,
+        exp: expiresAtSec,
+      }),
+      "utf-8"
+    )
+      .toString("base64")
+      .replace(/=/g, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+
+    const sigB64 = crypto
+      .createHmac("sha256", secret)
+      .update(`v1.${payloadB64}`)
+      .digest("base64")
+      .replace(/=/g, "")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+
+    res.json({
+      token: `v1.${payloadB64}.${sigB64}`,
+      appId,
+      expiresAt: expiresAtSec * 1000,
+      entitlementSecretConfigured: true,
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || "Failed to generate worker access token" });
   }
 });
 
@@ -1961,37 +2291,60 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "sobhadhanaraju1@gmail.com";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Sonnu@143225";
 const activeAdminSessions = new Map<string, { email: string; role: 'admin'; expiresAt: number; loginAt: string }>();
 
-function verifyAdminSession(req: express.Request): { email: string; role: 'admin' } | null {
+async function verifyAdminSession(req: express.Request): Promise<{ email: string; role: 'admin' } | null> {
   const authHeader = req.headers.authorization || (req.headers['x-admin-token'] as string);
-  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : authHeader;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7).trim() : String(authHeader || '').trim();
   if (!token) return null;
-  if (token.startsWith('firebase_auth_')) {
-    return { email: ADMIN_EMAIL, role: 'admin' };
-  }
+
   const session = activeAdminSessions.get(token);
-  if (!session) return null;
-  if (Date.now() > session.expiresAt) {
-    activeAdminSessions.delete(token);
-    return null;
+  if (session) {
+    if (Date.now() > session.expiresAt) {
+      activeAdminSessions.delete(token);
+      return null;
+    }
+    return { email: session.email, role: session.role };
   }
-  return { email: session.email, role: session.role };
+
+  // Fallback: cryptographically verify Firebase ID Token if a JWT was passed directly
+  if (token.split('.').length === 3) {
+    const verified = await verifyFirebaseIdToken(token);
+    if (
+      verified &&
+      verified.emailVerified &&
+      verified.email &&
+      verified.email.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase()
+    ) {
+      return { email: verified.email.trim().toLowerCase(), role: 'admin' };
+    }
+  }
+
+  return null;
 }
 
-// 9.1 Google Sign-In Admin Authentication endpoint (Verifies email strictly equals sobhadhanaraju1@gmail.com)
-app.post("/api/admin/login-google", (req, res) => {
+// 9.1 Google Sign-In Admin Authentication endpoint (Cryptographically verifies Firebase ID token)
+app.post("/api/admin/login-google", async (req, res) => {
   try {
-    const { email, uid, idToken } = req.body;
-    if (!email) {
-      return res.status(400).json({ error: "Authenticated Google account email is required." });
+    const bodyToken = typeof req.body?.idToken === "string" ? req.body.idToken.trim() : "";
+    const authHeader = typeof req.headers.authorization === "string" ? req.headers.authorization : "";
+    const headerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    const idToken = bodyToken || headerToken;
+
+    if (!idToken) {
+      return res.status(401).json({ error: "Cryptographically signed Firebase ID token is required." });
     }
 
-    const cleanEmail = String(email).trim().toLowerCase();
+    const verified = await verifyFirebaseIdToken(idToken);
+    if (!verified || !verified.email) {
+      return res.status(401).json({ error: "Invalid or expired Firebase authentication token." });
+    }
+
+    const cleanEmail = verified.email.trim().toLowerCase();
     const authorizedEmail = ADMIN_EMAIL.toLowerCase();
 
     const db = readDb();
     db.auditLogs = db.auditLogs || [];
 
-    if (cleanEmail !== authorizedEmail) {
+    if (!verified.emailVerified || cleanEmail !== authorizedEmail) {
       db.auditLogs.push({
         id: "log_" + Date.now() + "_" + Math.random().toString(36).substring(2, 7),
         adminEmail: cleanEmail,
@@ -1999,11 +2352,11 @@ app.post("/api/admin/login-google", (req, res) => {
         targetId: "auth",
         targetType: "app",
         timestamp: new Date().toISOString(),
-        details: `Access Denied: Google account ${cleanEmail} attempted admin access. Only ${authorizedEmail} is authorized.`
+        details: `Access Denied: Google account ${cleanEmail} (verified=${verified.emailVerified}) attempted admin access. Only verified ${authorizedEmail} is authorized.`
       });
       writeDb(db);
-      return res.status(403).json({ 
-        error: `Access Denied! ${cleanEmail} is not authorized for administrator privileges. Only ${authorizedEmail} can access the admin dashboard.` 
+      return res.status(403).json({
+        error: `Access Denied! ${cleanEmail} is not authorized for administrator privileges. Only ${authorizedEmail} can access the admin dashboard.`
       });
     }
 
@@ -2025,7 +2378,7 @@ app.post("/api/admin/login-google", (req, res) => {
       targetId: "auth",
       targetType: "app",
       timestamp: loginAt,
-      details: `Administrator ${authorizedEmail} signed in successfully via Google Authentication.`
+      details: `Administrator ${authorizedEmail} signed in successfully via verified Firebase Google Authentication.`
     });
     writeDb(db);
 
@@ -2104,8 +2457,8 @@ app.post("/api/admin/login", (req, res) => {
 });
 
 // 9.2 Verify admin token
-app.post("/api/admin/verify-token", (req, res) => {
-  const session = verifyAdminSession(req);
+app.post("/api/admin/verify-token", async (req, res) => {
+  const session = await verifyAdminSession(req);
   if (!session) {
     return res.status(401).json({ valid: false, error: "Invalid or expired administrator session." });
   }
@@ -2113,9 +2466,9 @@ app.post("/api/admin/verify-token", (req, res) => {
 });
 
 // 9.3 Admin-Only App Switching (Server-authorized & audit logged)
-app.post("/api/admin/switch-app", (req, res) => {
+app.post("/api/admin/switch-app", async (req, res) => {
   try {
-    const session = verifyAdminSession(req);
+    const session = await verifyAdminSession(req);
     if (!session) {
       return res.status(403).json({ error: "Forbidden: Verified administrator authentication required." });
     }
@@ -2156,9 +2509,9 @@ app.post("/api/admin/switch-app", (req, res) => {
 });
 
 // 9.4 Fetch Admin Audit Logs (Admin only)
-app.get("/api/admin/audit-logs", (req, res) => {
+app.get("/api/admin/audit-logs", async (req, res) => {
   try {
-    const session = verifyAdminSession(req);
+    const session = await verifyAdminSession(req);
     if (!session) {
       return res.status(403).json({ error: "Forbidden: Verified administrator authentication required." });
     }
@@ -2172,9 +2525,9 @@ app.get("/api/admin/audit-logs", (req, res) => {
 });
 
 // 9.5 Admin Translation Management & Coverage Report (22 Official Indian Languages)
-app.get("/api/admin/translation-report", (req, res) => {
+app.get("/api/admin/translation-report", async (req, res) => {
   try {
-    const session = verifyAdminSession(req);
+    const session = await verifyAdminSession(req);
     if (!session) {
       return res.status(403).json({ error: "Forbidden: Verified administrator authentication required." });
     }

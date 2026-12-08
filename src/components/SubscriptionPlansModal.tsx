@@ -42,6 +42,7 @@ interface SubscriptionPlansModalProps {
   onClose: () => void;
   onSelectPackage: (pkg: SubscriptionPackage) => void;
   onPaymentSuccess?: () => void;
+  isDesktopMode?: boolean;
 }
 
 // Iconic Andhra Pradesh Heritage & Scenic Landscape Imagery
@@ -166,8 +167,10 @@ export default function SubscriptionPlansModal({
   onClose,
   onSelectPackage,
   onPaymentSuccess,
+  isDesktopMode = false,
 }: SubscriptionPlansModalProps) {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [selectedPlanJumpId, setSelectedPlanJumpId] = useState<string | null>(null);
 
   // Full-Screen Automatic Background Slideshow State
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -441,7 +444,9 @@ export default function SubscriptionPlansModal({
 
   return (
     <div 
-      className="fixed inset-0 z-50 overflow-y-auto font-sans flex flex-col justify-start items-center bg-[#FFF8E7] text-[#1E1B4B] min-h-screen"
+      className={`fixed inset-y-0 right-0 overflow-y-auto font-sans flex flex-col justify-start items-center bg-[#FFF8E7] text-[#1E1B4B] min-h-screen ${
+        isDesktopMode ? 'left-0 lg:left-64 xl:left-[264px] z-40' : 'left-0 z-50'
+      }`}
       onMouseEnter={() => setIsAutoSlidePaused(true)}
       onMouseLeave={() => setIsAutoSlidePaused(false)}
     >
@@ -502,7 +507,7 @@ export default function SubscriptionPlansModal({
         {/* Landmark Pill & Help button */}
         <div className="flex items-center gap-3">
           <div className="hidden md:flex items-center gap-2 bg-[#D9FBE8] border border-emerald-300 px-3.5 py-1.5 rounded-full text-xs text-[#1E1B4B] font-bold shadow-2xs">
-            <MapPin className="h-3.5 w-3.5 text-emerald-700 animate-pulse" />
+            <MapPin className="h-3.5 w-3.5 text-emerald-700" />
             <span>{activeLandmark.name}</span>
           </div>
 
@@ -519,7 +524,117 @@ export default function SubscriptionPlansModal({
       {/* ======================================================== */}
       {/* 3. MAIN FULL-WIDTH CONTAINER */}
       {/* ======================================================== */}
-      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 space-y-4 sm:space-y-5 flex-1">
+      <main
+        className={`w-full py-4 sm:py-5 flex-1 ${
+          isDesktopMode
+            ? 'max-w-full px-4 sm:px-6 lg:px-7'
+            : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5'
+        }`}
+      >
+        <div className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : 'space-y-4 sm:space-y-5'}>
+          {isDesktopMode && (
+            <aside className="hidden lg:flex flex-col lg:col-span-3 lg:sticky lg:top-20 space-y-3">
+              <div className="rounded-3xl bg-white/95 border border-amber-300/90 p-3.5 shadow-sm space-y-2.5">
+                <div className="px-2 py-1 flex items-center justify-between">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#1E1B4B]">
+                    Choose Pass &amp; Plan
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold">
+                    Instant Unlock
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const existingPass = subscriptions.find(s => s.id === 'sub-24h' || s.billingCycle === '24 Hours');
+                      const pass24: SubscriptionPackage = existingPass
+                        ? {
+                            ...existingPass,
+                            price: Number(existingPass.price) === 49 ? 15 : Number(existingPass.price) || 15,
+                            originalPrice: existingPass.originalPrice && existingPass.originalPrice > 15 ? existingPass.originalPrice : 49,
+                          }
+                        : {
+                            id: 'sub-24h',
+                            appId: activeApp.id,
+                            name: '24 Hours Access',
+                            price: 15,
+                            originalPrice: 49,
+                            billingCycle: '24 Hours',
+                            currencySymbol: '₹',
+                            status: 'active',
+                            features: ['24 Hours Unlimited Practice', 'All Subjects Unlocked', 'Detailed Explanations'],
+                            startDate: new Date().toISOString()
+                          };
+                      onSelectPackage(pass24);
+                    }}
+                    className="w-full text-left px-3 py-2.5 rounded-2xl bg-gradient-to-r from-[#FF5E2B] to-[#F59E0B] text-white shadow-sm hover:brightness-105 transition-all cursor-pointer flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-black truncate">24-Hour Express Pass</div>
+                      <div className="text-[10.5px] font-semibold text-white/90 truncate">Open payment options</div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-lg bg-white/20 text-white text-xs font-black tabular-nums shrink-0">
+                      ₹15
+                    </span>
+                  </button>
+
+                  {displayPlans.map((plan) => {
+                    const isFocused = selectedPlanJumpId === plan.id;
+                    return (
+                      <button
+                        key={`nav-${plan.id}`}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPlanJumpId(plan.id);
+                          handleChoosePlan(plan);
+                        }}
+                        className={`w-full text-left px-3 py-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                          isFocused
+                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-[#FFFDF7] hover:bg-[#FFF5DC] border-amber-200/90 text-[#1E1B4B]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-black truncate">{plan.title}</div>
+                          <div className={`text-[10.5px] font-semibold truncate ${isFocused ? 'text-white/90' : 'text-slate-600'}`}>
+                            {plan.durationKey} · {plan.savingsText}
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-lg text-xs font-black tabular-nums shrink-0 ${
+                            isFocused ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-950'
+                          }`}
+                        >
+                          ₹{plan.price}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="rounded-3xl bg-gradient-to-br from-[#E2F2FF] via-[#EDE7FF] to-[#D9FBE8] border border-sky-200 p-4 space-y-2.5 shadow-sm">
+                <div className="text-[11px] font-black uppercase tracking-wider text-indigo-950">
+                  Payment &amp; Billing Help
+                </div>
+                <p className="text-xs font-medium text-slate-700 leading-relaxed">
+                  Click any plan to open wide payment options (UPI, Cards, NetBanking, Google Play) with coupon support.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsHelpOpen(true)}
+                  className="w-full py-2 px-3 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-xs font-extrabold text-sky-950 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Headphones className="w-3.5 h-3.5 text-sky-700" />
+                  <span>Contact Billing Support</span>
+                </button>
+              </div>
+            </aside>
+          )}
+
+          <div className={isDesktopMode ? 'lg:col-span-9 min-w-0 space-y-5' : 'space-y-4 sm:space-y-5'}>
         {/* ======================================================== */}
         {/* HERO SECTION - COMPACT STATE LANDMARK BANNER (~50% reduced) */}
         {/* ======================================================== */}
@@ -822,7 +937,8 @@ export default function SubscriptionPlansModal({
               })}
             </div>
           </div>
-
+            </div>
+          </div>
         </div>
       </main>
 
@@ -833,6 +949,7 @@ export default function SubscriptionPlansModal({
         isOpen={isHelpOpen}
         onClose={() => setIsHelpOpen(false)}
         appName={activeApp?.name || 'Exam Preparation Portal'}
+        isDesktopMode={isDesktopMode}
       />
     </div>
   );

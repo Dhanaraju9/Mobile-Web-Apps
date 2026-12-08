@@ -33,6 +33,7 @@ interface SubscriptionCheckoutProps {
   onSaveState: (newState: AppState) => Promise<void>;
   onClose: () => void;
   onPaymentSuccess: () => void;
+  isDesktopMode?: boolean;
 }
 
 type SubChannel = 'upi' | 'card' | 'netbanking';
@@ -79,8 +80,12 @@ interface GatewayOptionMeta {
   id: PaymentGatewayId;
   name: string;
   subtitle: string;
+  badgeText: string;
+  badgeClass: string;
   accentRing: string;
   accentBg: string;
+  idleBg: string;
+  checkBg: string;
   buttonBg: string;
   ctaName: string;
   renderIcon: () => React.ReactNode;
@@ -91,31 +96,43 @@ const GATEWAY_CATALOG: GatewayOptionMeta[] = [
     id: 'razorpay',
     name: 'Razorpay',
     subtitle: 'UPI · Cards · NetBanking · Wallets',
-    accentRing: 'border-blue-600 ring-2 ring-blue-600/15',
-    accentBg: 'bg-blue-50/85',
-    buttonBg: 'bg-blue-600 hover:bg-blue-700 text-white',
+    badgeText: 'Sapphire Instant',
+    badgeClass: 'bg-[#DBEAFE] text-[#1E3A8A] border border-blue-300/80',
+    accentRing: 'border-2 border-[#1D4ED8] ring-4 ring-blue-500/15 shadow-lg shadow-blue-900/10',
+    accentBg: 'bg-gradient-to-r from-[#DBEAFE] via-[#EFF6FF] to-[#E0F2FE]',
+    idleBg: 'bg-gradient-to-r from-[#F0F7FF] via-[#F7FAFF] to-[#EDF5FF] border-blue-200/85 hover:border-blue-400 hover:shadow-md',
+    checkBg: 'border-[#1D4ED8] bg-[#1D4ED8] text-white',
+    buttonBg: 'bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#0284C7] hover:brightness-105 text-white shadow-lg shadow-blue-600/25',
     ctaName: 'Razorpay',
-    renderIcon: () => <RazorpayMark className="h-9 w-9 shrink-0" />,
+    renderIcon: () => <RazorpayMark className="h-10 w-10 shrink-0 shadow-xs rounded-xl" />,
   },
   {
     id: 'cashfree',
     name: 'Cashfree Payments',
     subtitle: 'Instant UPI · Cards · NetBanking · EMI',
-    accentRing: 'border-violet-600 ring-2 ring-violet-600/15',
-    accentBg: 'bg-violet-50/85',
-    buttonBg: 'bg-[#5D2EE8] hover:bg-[#4B21C8] text-white',
+    badgeText: 'Royal Express',
+    badgeClass: 'bg-[#EDE9FE] text-[#4C1D95] border border-purple-300/80',
+    accentRing: 'border-2 border-[#6D28D9] ring-4 ring-purple-500/15 shadow-lg shadow-purple-900/10',
+    accentBg: 'bg-gradient-to-r from-[#EDE9FE] via-[#F5F3FF] to-[#FCE7F3]',
+    idleBg: 'bg-gradient-to-r from-[#F7F2FF] via-[#FBF8FF] to-[#F3ECFF] border-purple-200/85 hover:border-purple-400 hover:shadow-md',
+    checkBg: 'border-[#6D28D9] bg-[#6D28D9] text-white',
+    buttonBg: 'bg-gradient-to-r from-[#6D28D9] via-[#7C3AED] to-[#9333EA] hover:brightness-105 text-white shadow-lg shadow-purple-600/25',
     ctaName: 'Cashfree',
-    renderIcon: () => <CashfreeMark className="h-9 w-9 shrink-0" />,
+    renderIcon: () => <CashfreeMark className="h-10 w-10 shrink-0 shadow-xs rounded-xl" />,
   },
   {
     id: 'google_play',
     name: 'Google Play Billing',
     subtitle: 'Play Balance · UPI · One-Tap In-App',
-    accentRing: 'border-emerald-600 ring-2 ring-emerald-600/15',
-    accentBg: 'bg-emerald-50/85',
-    buttonBg: 'bg-teal-600 hover:bg-teal-700 text-white',
+    badgeText: 'Mint Verified',
+    badgeClass: 'bg-[#CCFBF1] text-[#115E59] border border-teal-300/80',
+    accentRing: 'border-2 border-[#0D9488] ring-4 ring-teal-500/15 shadow-lg shadow-teal-900/10',
+    accentBg: 'bg-gradient-to-r from-[#CCFBF1] via-[#ECFDF5] to-[#E0F2FE]',
+    idleBg: 'bg-gradient-to-r from-[#EEFCF7] via-[#F4FEFA] to-[#E8F8F9] border-teal-200/85 hover:border-teal-400 hover:shadow-md',
+    checkBg: 'border-[#0D9488] bg-[#0D9488] text-white',
+    buttonBg: 'bg-gradient-to-r from-[#0F766E] via-[#0D9488] to-[#059669] hover:brightness-105 text-white shadow-lg shadow-teal-600/25',
     ctaName: 'Google Play',
-    renderIcon: () => <GooglePlayMark className="h-9 w-9 shrink-0 border border-emerald-200 rounded-lg" />,
+    renderIcon: () => <GooglePlayMark className="h-10 w-10 shrink-0 border border-teal-200 rounded-xl shadow-xs" />,
   },
 ];
 
@@ -127,6 +144,7 @@ export default function SubscriptionCheckout({
   onSaveState,
   onClose,
   onPaymentSuccess,
+  isDesktopMode = false,
 }: SubscriptionCheckoutProps) {
   // Resolve enabled payment gateways for this specific app from Admin configuration
   const enabledGatewayIds = useMemo(
@@ -644,41 +662,54 @@ export default function SubscriptionCheckout({
     availableGateways.find((g) => g.id === selectedGateway) || availableGateways[0] || null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-sm sm:p-4 font-sans">
+    <div
+      className={`fixed inset-y-0 right-0 flex bg-indigo-950/55 backdrop-blur-sm font-sans ${
+        isDesktopMode
+          ? 'left-0 lg:left-64 xl:left-[264px] z-40 items-center justify-center p-4 lg:p-6'
+          : 'left-0 z-50 items-end sm:items-center justify-center sm:p-4'
+      }`}
+    >
       <motion.div
-        initial={{ opacity: 0, y: 28 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 28 }}
+        initial={{ opacity: 0, y: 24, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 24, scale: 0.99 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className="w-full sm:max-w-[460px] bg-white dark:bg-slate-950 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92vh]"
+        className={`w-full bg-gradient-to-br from-[#FBF6FF] via-[#FFF9EE] to-[#ECFBF8] rounded-t-3xl sm:rounded-3xl shadow-2xl border-2 border-purple-200/85 overflow-hidden flex flex-col max-h-[92vh] text-slate-900 ${
+          isDesktopMode ? 'sm:max-w-5xl xl:max-w-6xl' : 'sm:max-w-[470px]'
+        }`}
       >
         {/* Mobile drag handle */}
-        <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-white dark:bg-slate-950">
-          <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
+        <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 bg-gradient-to-r from-[#F9F2FF] via-[#FFF8EA] to-[#ECFBF8]">
+          <div className="w-10 h-1 rounded-full bg-purple-300/80" />
         </div>
 
-        {/* COMPACT PLAN SUMMARY HEADER */}
-        <div className="px-4 sm:px-5 pt-3 pb-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-white dark:bg-slate-950 shrink-0">
-          <div className="min-w-0">
-            <h3 className="text-[15px] sm:text-base font-bold text-slate-900 dark:text-white truncate leading-tight">
-              {selectedPackage.name}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+        {/* LUXURY PLAN SUMMARY HEADER — CHAMPAGNE GOLD, LAVENDER & SAPPHIRE */}
+        <div className="px-4 sm:px-6 pt-3.5 pb-4 border-b border-purple-200/75 flex items-center justify-between gap-3 bg-gradient-to-r from-[#F6ECFF] via-[#FFF6E5] to-[#E6FAF6] shrink-0">
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-2">
+              <h3 className="text-base sm:text-lg font-black text-[#1E1B4B] truncate leading-tight">
+                {selectedPackage.name}
+              </h3>
+              <span className="hidden sm:inline-block px-2 py-0.5 rounded-md bg-[#FEF3C7] border border-amber-300 text-[10px] font-black text-[#78350F] uppercase tracking-wide shrink-0">
+                Premium Pass
+              </span>
+            </div>
+            <p className="text-xs font-semibold text-indigo-900/75 truncate">
               {activeApp.name} <span aria-hidden="true">·</span> {selectedPackage.duration || selectedPackage.billingCycle}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="text-right">
-              <div className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tabular-nums leading-none">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="text-right bg-[#FFF9EB] border border-amber-300/80 rounded-2xl px-3 py-1.5 shadow-2xs">
+              <div className="text-lg sm:text-xl font-black text-[#1E1B4B] tabular-nums leading-none">
                 {currencySymbol}{finalPrice}
               </div>
               <button
                 type="button"
                 onClick={() => setShowPriceBreakdown((v) => !v)}
-                className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5 mt-0.5 cursor-pointer"
+                className="text-[11px] font-bold text-[#6D28D9] hover:text-[#4C1D95] hover:underline inline-flex items-center gap-0.5 mt-0.5 cursor-pointer"
               >
-                <span>Details</span>
+                <span>Price Details</span>
                 {showPriceBreakdown ? (
                   <ChevronUp className="h-3 w-3" />
                 ) : (
@@ -691,7 +722,7 @@ export default function SubscriptionCheckout({
               type="button"
               onClick={onClose}
               aria-label="Close payment screen"
-              className="min-h-[40px] min-w-[40px] rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+              className="min-h-[42px] min-w-[42px] rounded-2xl bg-[#FFFDF9] hover:bg-[#FFE4E6] border border-purple-200 hover:border-rose-300 text-slate-700 hover:text-rose-700 flex items-center justify-center transition-colors cursor-pointer shadow-2xs"
             >
               <X className="h-4 w-4" />
             </button>
@@ -700,30 +731,34 @@ export default function SubscriptionCheckout({
 
         {/* COLLAPSIBLE PRICE BREAKDOWN */}
         {showPriceBreakdown && (
-          <div className="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 text-xs space-y-1.5 tabular-nums">
-            <div className="flex justify-between text-slate-600 dark:text-slate-400">
+          <div className="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-[#FFF5DF] via-[#FBF2FF] to-[#E8FAF5] border-b border-amber-200/80 text-xs space-y-1.5 tabular-nums">
+            <div className="flex justify-between text-slate-700 font-medium">
               <span>Plan price</span>
-              <span>{currencySymbol}{originalPrice}</span>
+              <span className="font-bold">{currencySymbol}{originalPrice}</span>
             </div>
             {appliedCoupon && (
-              <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
+              <div className="flex justify-between text-emerald-700 font-bold">
                 <span>Coupon ({appliedCoupon.code})</span>
                 <span>−{currencySymbol}{discountAmount}</span>
               </div>
             )}
-            <div className="flex justify-between text-slate-500 dark:text-slate-400">
+            <div className="flex justify-between text-slate-600">
               <span>Taxes &amp; GST</span>
-              <span>Included</span>
+              <span className="font-semibold text-teal-800">Included</span>
             </div>
-            <div className="flex justify-between font-bold text-slate-900 dark:text-white pt-1.5 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex justify-between font-black text-sm text-[#1E1B4B] pt-1.5 border-t border-amber-300/60">
               <span>Total payable</span>
               <span>{currencySymbol}{finalPrice}</span>
             </div>
           </div>
         )}
 
-        {/* SCROLLABLE BODY */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4">
+        {/* SCROLLABLE BODY — LUMINOUS LAVENDER, CHAMPAGNE & MINT WORKSPACE */}
+        <div
+          className={`flex-1 overflow-y-auto bg-gradient-to-br from-[#F7F1FF] via-[#FFF9EE] to-[#E9FBF6] ${
+            isDesktopMode ? 'px-5 sm:px-7 py-6' : 'px-4 sm:px-5 py-4'
+          }`}
+        >
           <AnimatePresence mode="wait">
             {step === 'checkout' && (
               <motion.div
@@ -731,171 +766,345 @@ export default function SubscriptionCheckout({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="space-y-4"
+                className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : 'space-y-4'}
               >
-                {/* SECTION TITLE + INLINE PROMO TRIGGER */}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    Choose payment option
-                  </span>
+                {/* LEFT COLUMN IN DESKTOP (PAYMENT OPTION NAVIGATION + PROMO + ORDER SUMMARY) */}
+                <div className={isDesktopMode ? 'lg:col-span-5 space-y-4' : 'space-y-4'}>
+                  {/* SECTION TITLE + INLINE PROMO TRIGGER */}
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <div>
+                      <span className="text-xs font-black uppercase tracking-wider text-[#3B0764] block">
+                        Choose Payment Option
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-600">
+                        Select a secure payment gateway below
+                      </span>
+                    </div>
 
-                  {appliedCoupon ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAppliedCoupon(null);
-                        setCouponInput('');
-                      }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>{appliedCoupon.code} applied</span>
-                      <X className="h-3 w-3 text-slate-400 ml-0.5" />
-                    </button>
+                    {appliedCoupon ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCoupon(null);
+                          setCouponInput('');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-100 border border-emerald-300 text-xs font-bold text-emerald-900 hover:bg-emerald-200/70 transition-colors cursor-pointer"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>{appliedCoupon.code}</span>
+                        <X className="h-3 w-3 ml-0.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowCouponInput((v) => !v)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] border border-amber-300 text-xs font-bold text-[#78350F] transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Tag className="h-3.5 w-3.5 text-[#B45309]" />
+                        <span>{showCouponInput ? 'Hide promo' : 'Promo code'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* COLLAPSIBLE COMPACT PROMO BAR */}
+                  {showCouponInput && !appliedCoupon && (
+                    <div className="space-y-1.5 rounded-2xl bg-[#FFFDF8] p-3 border border-amber-300/90 shadow-xs">
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value)}
+                          placeholder="Enter code (e.g. ASPIRANT50)"
+                          className="flex-1 h-10 px-3 rounded-xl bg-[#FFF9EC] border border-amber-200 text-xs font-bold uppercase text-slate-900 placeholder:normal-case placeholder:font-medium focus:outline-none focus:border-purple-600"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleApplyCoupon}
+                          className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#6D28D9] to-[#4F46E5] text-white text-xs font-black hover:brightness-105 transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                      {couponError && (
+                        <p className="text-[11px] font-semibold text-rose-700">
+                          {couponError}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* PAYMENT OPTIONS LIST (DYNAMICALLY FILTERED BY ADMIN SETTINGS) */}
+                  {availableGateways.length === 0 ? (
+                    <div className="py-8 px-4 text-center rounded-2xl bg-[#FFFDF9] border border-purple-200 space-y-2.5 shadow-xs">
+                      <div className="h-11 w-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                        <Ban className="h-5 w-5" />
+                      </div>
+                      <h4 className="text-sm font-bold text-slate-900">
+                        Online payments unavailable
+                      </h4>
+                      <p className="text-xs text-slate-600 max-w-xs mx-auto leading-relaxed">
+                        Payment gateways are currently paused for {activeApp.name}. Please try again shortly or contact support.
+                      </p>
+                    </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setShowCouponInput((v) => !v)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                    >
-                      <Tag className="h-3.5 w-3.5" />
-                      <span>{showCouponInput ? 'Hide promo' : 'Promo code'}</span>
-                    </button>
+                    <div className="space-y-3" role="radiogroup" aria-label="Payment options">
+                      {availableGateways.map((gw) => {
+                        const isSelected = selectedGateway === gw.id;
+                        return (
+                          <button
+                            key={gw.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            onClick={() => {
+                              setSelectedGateway(gw.id);
+                              setPaymentError(null);
+                            }}
+                            className={`w-full min-h-[72px] p-3.5 sm:p-4 rounded-2xl border text-left flex items-center gap-3.5 transition-all duration-150 cursor-pointer active:scale-[0.99] ${
+                              isSelected ? `${gw.accentBg} ${gw.accentRing}` : gw.idleBg
+                            }`}
+                          >
+                            {gw.renderIcon()}
+
+                            <div className="flex-1 min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-2">
+                                <p className="text-sm font-black text-[#1E1B4B] leading-tight truncate">
+                                  {gw.name}
+                                </p>
+                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 whitespace-nowrap ${gw.badgeClass}`}>
+                                  {gw.badgeText}
+                                </span>
+                              </div>
+                              <p className="text-[11.5px] font-medium text-slate-600 truncate">
+                                {gw.subtitle}
+                              </p>
+                            </div>
+
+                            <div
+                              className={`h-6 w-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                                isSelected
+                                  ? `${gw.checkBg} shadow-xs`
+                                  : 'border-slate-300 bg-[#FFFDF9]'
+                              }`}
+                            >
+                              {isSelected && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* DESKTOP ORDER SUMMARY CARD — CHAMPAGNE GOLD & CORAL */}
+                  {isDesktopMode && (
+                    <div className="rounded-2xl bg-gradient-to-br from-[#FFF2D8] via-[#FFF7E6] to-[#FFE8E2] border border-amber-300/90 p-4 space-y-2.5 text-xs tabular-nums shadow-sm">
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-[#78350F] uppercase tracking-wider text-[11px]">
+                          Order Summary
+                        </span>
+                        <span className="text-[10px] font-bold text-rose-800 bg-[#FFE0D6] px-2 py-0.5 rounded-md border border-rose-200">
+                          Instant Unlock
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-slate-800">
+                        <span className="font-semibold">{selectedPackage.name}</span>
+                        <span className="font-bold">{currencySymbol}{originalPrice}</span>
+                      </div>
+                      {appliedCoupon && (
+                        <div className="flex justify-between text-emerald-800 font-bold">
+                          <span>Coupon ({appliedCoupon.code})</span>
+                          <span>−{currencySymbol}{discountAmount}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-slate-700">
+                        <span>Taxes &amp; GST</span>
+                        <span className="font-semibold text-teal-800">Included</span>
+                      </div>
+                      <div className="flex justify-between font-black text-base text-[#1E1B4B] pt-2.5 border-t border-amber-300/75">
+                        <span>Total Payable</span>
+                        <span>{currencySymbol}{finalPrice}</span>
+                      </div>
+                    </div>
                   )}
                 </div>
 
-                {/* COLLAPSIBLE COMPACT PROMO BAR */}
-                {showCouponInput && !appliedCoupon && (
-                  <div className="space-y-1.5">
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={couponInput}
-                        onChange={(e) => setCouponInput(e.target.value)}
-                        placeholder="Enter code (e.g. ASPIRANT50)"
-                        className="flex-1 h-10 px-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold uppercase text-slate-900 dark:text-white placeholder:normal-case placeholder:font-normal focus:outline-none focus:border-blue-500"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleApplyCoupon}
-                        className="h-10 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        Apply
-                      </button>
-                    </div>
-                    {couponError && (
-                      <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                        {couponError}
-                      </p>
-                    )}
-                  </div>
-                )}
+                {/* RIGHT COLUMN IN DESKTOP (SELECTED GATEWAY WORKSPACE & CHECKOUT ACTION) */}
+                <div className={isDesktopMode ? 'lg:col-span-7 space-y-4' : 'space-y-4'}>
+                  {isDesktopMode && activeGatewayMeta && (
+                    <div className="rounded-3xl bg-gradient-to-br from-[#FDFBFF] via-[#FFFBF2] to-[#F1FDF9] border-2 border-purple-200/90 p-6 space-y-5 shadow-md">
+                      <div className={`rounded-2xl p-4 border flex items-center justify-between gap-3 ${activeGatewayMeta.accentBg} border-purple-200/80`}>
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          {activeGatewayMeta.renderIcon()}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-base font-black text-[#1E1B4B] truncate">
+                                {activeGatewayMeta.name}
+                              </h4>
+                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${activeGatewayMeta.badgeClass}`}>
+                                Selected
+                              </span>
+                            </div>
+                            <p className="text-xs font-medium text-slate-700 truncate mt-0.5">
+                              {activeGatewayMeta.subtitle}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="px-3 py-1 rounded-xl bg-[#CCFBF1] border border-teal-300 text-teal-900 text-[11px] font-extrabold whitespace-nowrap shrink-0">
+                          256-Bit Encrypted
+                        </span>
+                      </div>
 
-                {/* PAYMENT OPTIONS LIST (DYNAMICALLY FILTERED BY ADMIN SETTINGS) */}
-                {availableGateways.length === 0 ? (
-                  <div className="py-8 px-4 text-center rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
-                    <div className="h-11 w-11 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
-                      <Ban className="h-5 w-5" />
-                    </div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Online payments unavailable
-                    </h4>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
-                      Payment gateways are currently paused for {activeApp.name}. Please try again shortly or contact support.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-2.5" role="radiogroup" aria-label="Payment options">
-                    {availableGateways.map((gw) => {
-                      const isSelected = selectedGateway === gw.id;
-                      return (
+                      {selectedGateway && (selectedGateway === 'razorpay' || selectedGateway === 'cashfree') && (
+                        <div className="space-y-2.5">
+                          <span className="text-xs font-black uppercase tracking-wider text-indigo-950 block">
+                            Preferred Method inside {activeGatewayMeta.ctaName}
+                          </span>
+                          <div className="grid grid-cols-3 gap-3">
+                            {(
+                              [
+                                {
+                                  id: 'upi',
+                                  label: 'UPI / QR',
+                                  sub: 'GPay, PhonePe, Paytm',
+                                  activeCard: 'bg-gradient-to-br from-[#D1FAE5] to-[#CCFBF1] border-2 border-teal-600 text-teal-950 shadow-sm',
+                                },
+                                {
+                                  id: 'card',
+                                  label: 'Card',
+                                  sub: 'Visa, Mastercard, RuPay',
+                                  activeCard: 'bg-gradient-to-br from-[#DBEAFE] to-[#EDE9FE] border-2 border-indigo-600 text-indigo-950 shadow-sm',
+                                },
+                                {
+                                  id: 'netbanking',
+                                  label: 'NetBanking',
+                                  sub: 'All major Indian banks',
+                                  activeCard: 'bg-gradient-to-br from-[#FEF3C7] to-[#FFE4E6] border-2 border-amber-600 text-amber-950 shadow-sm',
+                                },
+                              ] as Array<{ id: SubChannel; label: string; sub: string; activeCard: string }>
+                            ).map((ch) => (
+                              <button
+                                key={ch.id}
+                                type="button"
+                                onClick={() => setSubChannel(ch.id)}
+                                className={`p-3.5 rounded-2xl border text-left transition-all duration-150 cursor-pointer ${
+                                  subChannel === ch.id
+                                    ? ch.activeCard
+                                    : 'bg-[#FAF8FF] border-purple-200/80 text-slate-700 hover:border-purple-400 hover:bg-[#F4EEFF]'
+                                }`}
+                              >
+                                <div className="text-xs font-black">{ch.label}</div>
+                                <div className="text-[11px] font-medium opacity-80 mt-0.5 leading-snug">{ch.sub}</div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {selectedGateway === 'google_play' && (
+                        <div className="rounded-2xl bg-gradient-to-r from-[#D9FBE8] via-[#E6FDF5] to-[#E0F2FE] border border-teal-300 p-4 text-xs font-medium text-teal-950 leading-relaxed">
+                          Billed securely through your Google Play account with instant plan unlock across all your synced devices.
+                        </div>
+                      )}
+
+                      {/* CORAL & CHAMPAGNE HIGHLIGHTS STRIP */}
+                      <div className="grid grid-cols-3 gap-2.5 text-[11px]">
+                        <div className="rounded-xl bg-[#F3E8FF]/70 border border-purple-200 px-3 py-2.5 text-center">
+                          <div className="font-black text-purple-950">Instant Access</div>
+                          <div className="text-purple-800/80 font-medium mt-0.5">All subjects unlocked</div>
+                        </div>
+                        <div className="rounded-xl bg-[#D1FAE5]/65 border border-teal-200 px-3 py-2.5 text-center">
+                          <div className="font-black text-teal-950">Zero Hidden Fees</div>
+                          <div className="text-teal-800/80 font-medium mt-0.5">GST included in price</div>
+                        </div>
+                        <div className="rounded-xl bg-[#FFE4DE]/70 border border-rose-200 px-3 py-2.5 text-center">
+                          <div className="font-black text-rose-950">Verified Receipt</div>
+                          <div className="text-rose-800/80 font-medium mt-0.5">Saved to your profile</div>
+                        </div>
+                      </div>
+
+                      {paymentError && (
+                        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-300 flex items-start gap-2 text-xs font-semibold text-rose-800">
+                          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+                          <span>{paymentError}</span>
+                        </div>
+                      )}
+
+                      <div className="pt-1 space-y-2.5">
                         <button
-                          key={gw.id}
                           type="button"
-                          role="radio"
-                          aria-checked={isSelected}
-                          onClick={() => {
-                            setSelectedGateway(gw.id);
-                            setPaymentError(null);
-                          }}
-                          className={`w-full min-h-[64px] p-3.5 rounded-2xl border text-left flex items-center gap-3.5 transition-all cursor-pointer active:scale-[0.99] ${
-                            isSelected
-                              ? `${gw.accentBg} ${gw.accentRing}`
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                          }`}
+                          disabled={isProcessing}
+                          onClick={handlePayNow}
+                          className={`w-full h-13 rounded-2xl font-black text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all cursor-pointer active:scale-[0.985] disabled:opacity-60 ${activeGatewayMeta.buttonBg}`}
                         >
-                          {gw.renderIcon()}
-
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
-                              {gw.name}
-                            </p>
-                            <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                              {gw.subtitle}
-                            </p>
-                          </div>
-
-                          <div
-                            className={`h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                              isSelected
-                                ? 'border-slate-900 dark:border-white bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                                : 'border-slate-300 dark:border-slate-600'
-                            }`}
-                          >
-                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                          </div>
+                          <Lock className="h-4 w-4 shrink-0" />
+                          <span className="tabular-nums">
+                            Pay {currencySymbol}{finalPrice} via {activeGatewayMeta.ctaName}
+                          </span>
+                          <ArrowRight className="h-4 w-4 shrink-0" />
                         </button>
-                      );
-                    })}
-                  </div>
-                )}
 
-                {/* COMPACT PREFERRED CHANNEL BAR FOR RAZORPAY / CASHFREE */}
-                {selectedGateway &&
-                  (selectedGateway === 'razorpay' || selectedGateway === 'cashfree') && (
-                    <div className="pt-0.5 space-y-1.5">
-                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
-                        Preferred method inside {selectedGateway === 'razorpay' ? 'Razorpay' : 'Cashfree'}
-                      </span>
-                      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900">
-                        {(
-                          [
-                            { id: 'upi', label: 'UPI / QR' },
-                            { id: 'card', label: 'Card' },
-                            { id: 'netbanking', label: 'NetBanking' },
-                          ] as Array<{ id: SubChannel; label: string }>
-                        ).map((ch) => (
-                          <button
-                            key={ch.id}
-                            type="button"
-                            onClick={() => setSubChannel(ch.id)}
-                            className={`h-9 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-                              subChannel === ch.id
-                                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                            }`}
-                          >
-                            {ch.label}
-                          </button>
-                        ))}
+                        <div className="flex items-center justify-between text-[11px] font-medium text-slate-600 pt-1">
+                          <span className="inline-flex items-center gap-1.5">
+                            <ShieldCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+                            <span>256-bit SSL encrypted checkout</span>
+                          </span>
+                          <span>Instant activation after payment</span>
+                        </div>
                       </div>
                     </div>
                   )}
 
-                {/* GOOGLE PLAY BILLING COMPACT NOTE */}
-                {selectedGateway === 'google_play' && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed px-0.5">
-                    Billed securely through your Google Play account with instant plan unlock.
-                  </p>
-                )}
+                  {!isDesktopMode && (
+                    <>
+                      {/* PREFERRED CHANNEL BAR FOR RAZORPAY / CASHFREE (MOBILE / TABLET) */}
+                      {selectedGateway &&
+                        (selectedGateway === 'razorpay' || selectedGateway === 'cashfree') && (
+                          <div className="pt-0.5 space-y-1.5 rounded-2xl bg-[#FAF6FF] border border-purple-200/80 p-3">
+                            <span className="text-[11px] font-bold text-[#3B0764] block">
+                              Preferred method inside {selectedGateway === 'razorpay' ? 'Razorpay' : 'Cashfree'}
+                            </span>
+                            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#EDE9FE]/70">
+                              {(
+                                [
+                                  { id: 'upi', label: 'UPI / QR' },
+                                  { id: 'card', label: 'Card' },
+                                  { id: 'netbanking', label: 'NetBanking' },
+                                ] as Array<{ id: SubChannel; label: string }>
+                              ).map((ch) => (
+                                <button
+                                  key={ch.id}
+                                  type="button"
+                                  onClick={() => setSubChannel(ch.id)}
+                                  className={`h-9 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                                    subChannel === ch.id
+                                      ? 'bg-gradient-to-r from-[#6D28D9] to-[#2563EB] text-white shadow-xs'
+                                      : 'text-indigo-950/75 hover:text-indigo-950'
+                                  }`}
+                                >
+                                  {ch.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
-                {/* ERROR FEEDBACK */}
-                {paymentError && (
-                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300">
-                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>{paymentError}</span>
-                  </div>
-                )}
+                      {/* GOOGLE PLAY BILLING NOTE */}
+                      {selectedGateway === 'google_play' && (
+                        <div className="rounded-xl bg-[#E6FAF4] border border-teal-200 p-3 text-xs font-medium text-teal-950 leading-relaxed">
+                          Billed securely through your Google Play account with instant plan unlock.
+                        </div>
+                      )}
+
+                      {/* ERROR FEEDBACK */}
+                      {paymentError && (
+                        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2 text-xs font-medium text-rose-800">
+                          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
+                          <span>{paymentError}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
               </motion.div>
             )}
 
@@ -908,14 +1117,14 @@ export default function SubscriptionCheckout({
                 exit={{ opacity: 0 }}
                 className="py-12 text-center space-y-3"
               >
-                <div className="h-14 w-14 rounded-2xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center mx-auto">
-                  <Loader2 className="h-7 w-7 text-blue-600 dark:text-blue-400 animate-spin" />
+                <div className="h-14 w-14 rounded-2xl bg-[#EDE9FE] border border-purple-200 flex items-center justify-center mx-auto shadow-xs">
+                  <Loader2 className="h-7 w-7 text-[#6D28D9] animate-spin" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h4 className="text-base font-black text-[#1E1B4B]">
                     Connecting to {activeGatewayMeta?.name || 'Payment Gateway'}
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium text-slate-600">
                     Verifying your {currencySymbol}{finalPrice} payment securely...
                   </p>
                 </div>
@@ -928,43 +1137,43 @@ export default function SubscriptionCheckout({
                 key="success"
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="py-3 space-y-4 text-center"
+                className="py-3 space-y-4 text-center max-w-lg mx-auto"
               >
-                <div className="h-14 w-14 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                <div className="h-14 w-14 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 border border-teal-300 text-teal-700 flex items-center justify-center mx-auto shadow-xs">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
 
                 <div className="space-y-1">
-                  <h4 className="text-lg font-bold text-slate-900 dark:text-white">
+                  <h4 className="text-lg font-black text-[#1E1B4B]">
                     Payment Successful
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium text-slate-600">
                     {successDetails.planName} is now active on {activeApp.name}
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 text-xs space-y-2 text-left tabular-nums">
+                <div className="rounded-2xl bg-gradient-to-br from-[#FFF9EB] via-[#FBF5FF] to-[#ECFBF6] border border-amber-300/80 p-4 text-xs space-y-2 text-left tabular-nums shadow-xs">
                   <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Amount paid</span>
-                    <span className="font-bold text-slate-900 dark:text-white">
+                    <span className="text-slate-600">Amount paid</span>
+                    <span className="font-black text-[#1E1B4B]">
                       {currencySymbol}{successDetails.amount}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Gateway</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    <span className="text-slate-600">Gateway</span>
+                    <span className="font-bold text-indigo-950">
                       {successDetails.method}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Valid until</span>
-                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="text-slate-600">Valid until</span>
+                    <span className="font-bold text-teal-800">
                       {successDetails.expiryDate}
                     </span>
                   </div>
-                  <div className="flex justify-between pt-1.5 border-t border-slate-200 dark:border-slate-800">
-                    <span className="text-slate-500 dark:text-slate-400">Reference</span>
-                    <span className="font-mono text-[11px] text-slate-700 dark:text-slate-300 truncate max-w-[180px]">
+                  <div className="flex justify-between pt-2 border-t border-amber-200/80">
+                    <span className="text-slate-600">Reference</span>
+                    <span className="font-mono text-[11px] text-slate-800 truncate max-w-[200px]">
                       {successDetails.paymentId}
                     </span>
                   </div>
@@ -975,53 +1184,55 @@ export default function SubscriptionCheckout({
         </div>
 
         {/* STICKY BOTTOM THUMB-ZONE ACTION BAR */}
-        <div className="px-4 sm:px-5 pt-3 pb-4 sm:pb-5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shrink-0 space-y-2">
-          {step === 'checkout' && (
-            <>
-              {availableGateways.length > 0 && activeGatewayMeta ? (
-                <button
-                  type="button"
-                  disabled={isProcessing}
-                  onClick={handlePayNow}
-                  className={`w-full h-12 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60 ${activeGatewayMeta.buttonBg}`}
-                >
-                  <Lock className="h-4 w-4 shrink-0" />
-                  <span className="tabular-nums">
-                    Pay {currencySymbol}{finalPrice} via {activeGatewayMeta.ctaName}
-                  </span>
-                  <ArrowRight className="h-4 w-4 shrink-0" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="w-full h-12 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-sm cursor-pointer"
-                >
-                  Back to Plans
-                </button>
-              )}
+        {(!isDesktopMode || step !== 'checkout') && (
+          <div className="px-4 sm:px-6 pt-3 pb-4 sm:pb-5 border-t border-purple-200/80 bg-gradient-to-r from-[#F6ECFF] via-[#FFF7E6] to-[#E6FAF6] shrink-0 space-y-2">
+            {step === 'checkout' && (
+              <>
+                {availableGateways.length > 0 && activeGatewayMeta ? (
+                  <button
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={handlePayNow}
+                    className={`w-full h-12 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60 ${activeGatewayMeta.buttonBg}`}
+                  >
+                    <Lock className="h-4 w-4 shrink-0" />
+                    <span className="tabular-nums">
+                      Pay {currencySymbol}{finalPrice} via {activeGatewayMeta.ctaName}
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#6D28D9] to-[#2563EB] text-white font-black text-sm cursor-pointer"
+                  >
+                    Back to Plans
+                  </button>
+                )}
 
-              <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>256-bit encrypted · Instant plan activation</span>
-              </div>
-            </>
-          )}
+                <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-600">
+                  <ShieldCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+                  <span>256-bit encrypted · Instant plan activation</span>
+                </div>
+              </>
+            )}
 
-          {step === 'success' && (
-            <button
-              type="button"
-              onClick={() => {
-                onPaymentSuccess();
-                onClose();
-              }}
-              className="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer active:scale-[0.98]"
-            >
-              <span>Continue to App</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+            {step === 'success' && (
+              <button
+                type="button"
+                onClick={() => {
+                  onPaymentSuccess();
+                  onClose();
+                }}
+                className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#0F766E] to-[#059669] hover:brightness-105 text-white font-black text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <span>Continue to App</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        )}
       </motion.div>
     </div>
   );

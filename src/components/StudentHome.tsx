@@ -912,19 +912,22 @@ export default function StudentHome({
             )}
           </div>
 
-          {/* DIRECT HOME SCREEN: ONE-TAP PRELIMS / MAINS SWITCHER & SUBJECTS GRID */}
-          <div ref={subjectsSectionRef} className="pt-2 space-y-4 scroll-mt-4">
+          {/* DIRECT HOME SCREEN: SUNSET ORANGE SUBJECTS DASHBOARD & PRELIMS / MAINS SWITCHER */}
+          <div
+            ref={subjectsSectionRef}
+            className="rounded-3xl bg-gradient-to-br from-[#FFB07A]/35 via-[#FFD2A3]/45 to-[#FFE5B8]/55 border-2 border-orange-300/90 p-3.5 sm:p-5 lg:p-6 space-y-4 shadow-md scroll-mt-4"
+          >
             {/* Section Header + One-Tap PRELIMS / MAINS Toggle Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center font-bold shrink-0">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#EA580C] via-[#F97316] to-[#F59E0B] p-3.5 sm:p-4 text-white shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-white/20 border border-white/30 text-white flex items-center justify-center font-bold shrink-0">
                   <BookOpen className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-black text-slate-900 leading-tight">
-                    {subjectFilter === 'prelims' ? `${examPrefix} Prelims Subjects` : `${examPrefix} Mains Subjects`}
+                  <h3 className="text-xs sm:text-[13.5px] font-black text-white leading-tight">
+                    {subjectFilter === 'prelims' ? `${examPrefix} Prelims Subjects Dashboard` : `${examPrefix} Mains Subjects Dashboard`}
                   </h3>
-                  <p className="text-[11px] text-slate-500 font-semibold">
+                  <p className="text-[9.5px] text-amber-100 font-semibold">
                     {filteredSubjects.length} {filteredSubjects.length === 1 ? 'Subject' : 'Subjects'} ready for practice
                   </p>
                 </div>
@@ -934,7 +937,7 @@ export default function StudentHome({
               <div
                 role="tablist"
                 aria-label="Exam Stage Switcher"
-                className="grid grid-cols-2 p-1 bg-white rounded-2xl border-2 border-amber-300 shadow-sm w-full sm:w-auto sm:min-w-[290px] gap-1"
+                className="grid grid-cols-2 p-1 bg-white/95 rounded-2xl border border-orange-200 shadow-sm w-full sm:w-auto sm:min-w-[290px] gap-1"
               >
                 <button
                   type="button"
@@ -943,14 +946,14 @@ export default function StudentHome({
                   onClick={() => setSubjectFilter('prelims')}
                   className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
                     subjectFilter === 'prelims'
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-md'
-                      : 'text-slate-700 hover:bg-amber-50'
+                      ? 'bg-gradient-to-r from-[#EA580C] to-[#F59E0B] text-white shadow-md'
+                      : 'text-orange-950 hover:bg-orange-50'
                   }`}
                 >
                   <span>🎯</span>
                   <span>PRELIMS</span>
-                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
-                    subjectFilter === 'prelims' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums ${
+                    subjectFilter === 'prelims' ? 'bg-white/25 text-white' : 'bg-orange-100 text-orange-900'
                   }`}>
                     {prelimsSubjects.length}
                   </span>
@@ -963,14 +966,14 @@ export default function StudentHome({
                   onClick={() => setSubjectFilter('mains')}
                   className={`px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
                     subjectFilter === 'mains'
-                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md'
-                      : 'text-slate-700 hover:bg-indigo-50'
+                      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md'
+                      : 'text-indigo-950 hover:bg-indigo-50'
                   }`}
                 >
                   <span>📖</span>
                   <span>MAINS</span>
-                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
-                    subjectFilter === 'mains' ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums ${
+                    subjectFilter === 'mains' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-800'
                   }`}>
                     {mainsSubjects.length}
                   </span>

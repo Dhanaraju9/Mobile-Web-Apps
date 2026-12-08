@@ -85,67 +85,67 @@ interface PerformanceOptionTheme {
 
 const PERFORMANCE_TAB_THEMES: Record<DashboardTab, PerformanceOptionTheme> = {
   overview: {
-    canvasBg: 'bg-gradient-to-br from-[#DCE7FF] via-[#EAF0FF] to-[#E6DAFF]',
-    canvasBorder: 'border-indigo-300/80',
-    orbPrimary: 'bg-indigo-400/30',
+    canvasBg: 'bg-gradient-to-br from-[#CFE6FF] via-[#E5F2FF] via-[#EBF5FF] to-[#E5DBFF]',
+    canvasBorder: 'border-[#9CC3F9]',
+    orbPrimary: 'bg-sky-400/30',
     orbSecondary: 'bg-violet-400/30',
-    activeTabBg: 'bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/25',
-    optionIdleBg: 'bg-gradient-to-r from-[#E4EBFF] to-[#EDE9FF] text-indigo-950 border-indigo-300/80',
-    inactiveHover: 'hover:from-[#D7E2FF] hover:to-[#E3DCFF] hover:border-indigo-400',
-    iconAccent: 'from-indigo-600 via-violet-600 to-purple-600',
-    headerBg: 'bg-gradient-to-r from-[#EDF2FF]/95 via-[#F3F5FF]/95 to-[#EFEAFF]/95 border-indigo-300/80',
-    title: 'Executive Overview',
+    activeTabBg: 'bg-gradient-to-r from-[#1D4ED8] via-[#4F46E5] to-[#7C3AED] text-white border-indigo-700 shadow-sm shadow-indigo-500/25',
+    optionIdleBg: 'bg-gradient-to-r from-[#E2ECFF] to-[#EDE9FF] text-indigo-950 border-[#B6C8FA]',
+    inactiveHover: 'hover:from-[#D2E2FF] hover:to-[#E2DAFF] hover:border-indigo-400',
+    iconAccent: 'from-[#1D4ED8] via-[#4F46E5] to-[#7C3AED]',
+    headerBg: 'bg-gradient-to-r from-[#E9F2FF]/95 via-[#F2F6FF]/95 to-[#EDE9FF]/95 border-[#A8C6FA]',
+    title: 'Performance Analytics · Executive Overview',
     subtitle: 'Real-time accuracy, exam readiness, and period-over-period growth.',
   },
   trends: {
-    canvasBg: 'bg-gradient-to-br from-[#D2F3FF] via-[#E6F8FF] to-[#D6EAFF]',
-    canvasBorder: 'border-cyan-300/85',
-    orbPrimary: 'bg-cyan-400/30',
-    orbSecondary: 'bg-sky-400/30',
-    activeTabBg: 'bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 text-white border-cyan-600 shadow-sm shadow-cyan-500/25',
-    optionIdleBg: 'bg-gradient-to-r from-[#DBF4FF] to-[#E5F2FF] text-sky-950 border-cyan-300/80',
-    inactiveHover: 'hover:from-[#CBEFFF] hover:to-[#D8EAFF] hover:border-cyan-400',
-    iconAccent: 'from-cyan-600 to-blue-600',
-    headerBg: 'bg-gradient-to-r from-[#E7F8FF]/95 via-[#EFFAFF]/95 to-[#E8F2FF]/95 border-cyan-300/80',
+    canvasBg: 'bg-gradient-to-br from-[#C8F1FE] via-[#E2F7FF] to-[#D4E9FF]',
+    canvasBorder: 'border-cyan-400/80',
+    orbPrimary: 'bg-cyan-400/35',
+    orbSecondary: 'bg-blue-400/30',
+    activeTabBg: 'bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#2563EB] text-white border-cyan-700 shadow-sm shadow-cyan-500/25',
+    optionIdleBg: 'bg-gradient-to-r from-[#D7F3FF] to-[#E2EEFF] text-sky-950 border-cyan-300/85',
+    inactiveHover: 'hover:from-[#C4EDFF] hover:to-[#D3E5FF] hover:border-cyan-400',
+    iconAccent: 'from-[#0284C7] to-[#2563EB]',
+    headerBg: 'bg-gradient-to-r from-[#E3F7FF]/95 via-[#EEFAFF]/95 to-[#E5F0FF]/95 border-cyan-300/85',
     title: 'Trends & Speed Intelligence',
     subtitle: 'Daily, weekly, and monthly progression paired with speed-vs-accuracy pacing.',
   },
   mastery: {
-    canvasBg: 'bg-gradient-to-br from-[#D1FAE5] via-[#E5FDF1] to-[#D2F5EE]',
-    canvasBorder: 'border-emerald-300/85',
+    canvasBg: 'bg-gradient-to-br from-[#CAF9E4] via-[#E2FDF0] to-[#CCF2EE]',
+    canvasBorder: 'border-emerald-400/80',
     orbPrimary: 'bg-emerald-400/30',
     orbSecondary: 'bg-teal-400/30',
-    activeTabBg: 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white border-emerald-600 shadow-sm shadow-emerald-500/25',
-    optionIdleBg: 'bg-gradient-to-r from-[#D9FBE9] to-[#E2F7F2] text-emerald-950 border-emerald-300/80',
-    inactiveHover: 'hover:from-[#C7F7DF] hover:to-[#D4F1EA] hover:border-emerald-400',
-    iconAccent: 'from-emerald-600 to-teal-600',
-    headerBg: 'bg-gradient-to-r from-[#E7FDF2]/95 via-[#F0FEF7]/95 to-[#E5FAF4]/95 border-emerald-300/80',
+    activeTabBg: 'bg-gradient-to-r from-[#059669] via-[#0D9488] to-[#0891B2] text-white border-emerald-700 shadow-sm shadow-emerald-500/25',
+    optionIdleBg: 'bg-gradient-to-r from-[#D6FAE8] to-[#DFF7F2] text-emerald-950 border-emerald-300/85',
+    inactiveHover: 'hover:from-[#C1F6DC] hover:to-[#CEEEE7] hover:border-emerald-400',
+    iconAccent: 'from-[#059669] to-[#0891B2]',
+    headerBg: 'bg-gradient-to-r from-[#E4FDF1]/95 via-[#EEFEF7]/95 to-[#E2FAF5]/95 border-emerald-300/85',
     title: 'Subject Mastery Map',
     subtitle: 'Drill down from subjects into units, topics, and subtopics with direct practice.',
   },
   weak_areas: {
-    canvasBg: 'bg-gradient-to-br from-[#FFE0E9] via-[#FFEBE5] to-[#FFE1C9]',
-    canvasBorder: 'border-rose-300/85',
+    canvasBg: 'bg-gradient-to-br from-[#FFDCE6] via-[#FFEAE3] to-[#FFE0C4]',
+    canvasBorder: 'border-rose-300/90',
     orbPrimary: 'bg-rose-400/30',
-    orbSecondary: 'bg-orange-400/30',
-    activeTabBg: 'bg-gradient-to-r from-rose-600 via-pink-600 to-orange-500 text-white border-rose-600 shadow-sm shadow-rose-500/25',
-    optionIdleBg: 'bg-gradient-to-r from-[#FFE5EC] to-[#FFEDE4] text-rose-950 border-rose-300/80',
-    inactiveHover: 'hover:from-[#FFD7E2] hover:to-[#FFE2D4] hover:border-rose-400',
-    iconAccent: 'from-rose-600 to-orange-500',
-    headerBg: 'bg-gradient-to-r from-[#FFEFF2]/95 via-[#FFF4F1]/95 to-[#FFF0E6]/95 border-rose-300/80',
+    orbSecondary: 'bg-amber-400/30',
+    activeTabBg: 'bg-gradient-to-r from-[#E11D48] via-[#F43F5E] to-[#EA580C] text-white border-rose-700 shadow-sm shadow-rose-500/25',
+    optionIdleBg: 'bg-gradient-to-r from-[#FFE3EC] to-[#FFECE2] text-rose-950 border-rose-300/85',
+    inactiveHover: 'hover:from-[#FFD2DF] hover:to-[#FFE0D1] hover:border-rose-400',
+    iconAccent: 'from-[#E11D48] to-[#EA580C]',
+    headerBg: 'bg-gradient-to-r from-[#FFEDF2]/95 via-[#FFF3F0]/95 to-[#FFEEE4]/95 border-rose-300/85',
     title: 'Weak Areas & Recovery Plan',
     subtitle: 'Priority revision targets, mistake retention, and focused action drills.',
   },
   calendar: {
-    canvasBg: 'bg-gradient-to-br from-[#FFEBBA] via-[#FFF5D4] to-[#FFE1BC]',
-    canvasBorder: 'border-amber-300/85',
+    canvasBg: 'bg-gradient-to-br from-[#FFE7B3] via-[#FFF3D1] to-[#FFE0B8]',
+    canvasBorder: 'border-amber-400/80',
     orbPrimary: 'bg-amber-400/35',
-    orbSecondary: 'bg-orange-300/30',
-    activeTabBg: 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white border-amber-500 shadow-sm shadow-amber-500/25',
-    optionIdleBg: 'bg-gradient-to-r from-[#FEEEC5] to-[#FFEAD2] text-amber-950 border-amber-300/85',
-    inactiveHover: 'hover:from-[#FDE4AA] hover:to-[#FFE0BE] hover:border-amber-400',
-    iconAccent: 'from-amber-500 to-orange-500',
-    headerBg: 'bg-gradient-to-r from-[#FFF6DB]/95 via-[#FFF9E8]/95 to-[#FFF1DB]/95 border-amber-300/85',
+    orbSecondary: 'bg-orange-400/30',
+    activeTabBg: 'bg-gradient-to-r from-[#D97706] via-[#F59E0B] to-[#EA580C] text-white border-amber-600 shadow-sm shadow-amber-500/25',
+    optionIdleBg: 'bg-gradient-to-r from-[#FEECC0] to-[#FFE8CF] text-amber-950 border-amber-300/85',
+    inactiveHover: 'hover:from-[#FDE0A0] hover:to-[#FFDCBA] hover:border-amber-400',
+    iconAccent: 'from-[#D97706] to-[#EA580C]',
+    headerBg: 'bg-gradient-to-r from-[#FFF5D8]/95 via-[#FFF8E6]/95 to-[#FFEFD8]/95 border-amber-300/85',
     title: 'Study Calendar & Personal Records',
     subtitle: 'Consistency heatmap, learning streaks, and verified personal milestones.',
   },
@@ -463,11 +463,51 @@ export default function PerformanceBoard({
   ];
 
   const overviewKpis = [
-    { label: 'Questions Solved', value: overview.totalAttempted.toLocaleString(), sub: `${overview.totalSessions} sessions`, accent: 'from-[#DCE5FF] via-[#E8EEFF] to-[#EFEAFF] border-indigo-300/85 text-indigo-800', icon: BookOpen },
-    { label: 'Overall Accuracy', value: `${overview.overallAccuracy}%`, sub: `${overview.correctAnswers} correct · ${overview.incorrectAnswers} wrong`, accent: 'from-[#D4FAE8] via-[#E6FDF2] to-[#DCF7EE] border-emerald-300/85 text-emerald-800', icon: CheckCircle2 },
-    { label: 'Active Study Time', value: formatStudyDuration(overview.totalStudySeconds), sub: overview.avgTimePerQuestion > 0 ? `${overview.avgTimePerQuestion}s avg / Q` : 'Timed sessions', accent: 'from-[#D4F3FF] via-[#E6F8FF] to-[#DCF0FF] border-sky-300/85 text-sky-800', icon: Clock },
-    { label: 'Learning Streak', value: `${overview.currentStreak}d`, sub: `Best streak: ${overview.longestStreak}d`, accent: 'from-[#FEEAB8] via-[#FFF4D6] to-[#FFE7C2] border-amber-300/90 text-amber-900', icon: Flame },
-    { label: 'Practice · Mocks', value: `${overview.totalPracticeSessions} · ${overview.totalCompletedMocks}`, sub: 'Validated sessions', accent: 'from-[#EADFFF] via-[#F2EBFF] to-[#FCE5F3] border-violet-300/85 text-violet-800', icon: Trophy },
+    {
+      label: 'Questions Solved',
+      value: overview.totalAttempted.toLocaleString(),
+      sub: `${overview.totalSessions} sessions`,
+      accent: 'from-[#D8E5FF] via-[#E8EEFF] to-[#EEE8FF] border-[#9EB8FA]',
+      iconBg: 'from-[#2563EB] to-[#4F46E5]',
+      valueText: 'text-[#1E3A8A]',
+      icon: BookOpen,
+    },
+    {
+      label: 'Overall Accuracy',
+      value: `${overview.overallAccuracy}%`,
+      sub: `${overview.correctAnswers} correct · ${overview.incorrectAnswers} wrong`,
+      accent: 'from-[#CCF9E5] via-[#E2FDF0] to-[#D4F7ED] border-[#7FDDB3]',
+      iconBg: 'from-[#059669] to-[#0D9488]',
+      valueText: 'text-[#064E3B]',
+      icon: CheckCircle2,
+    },
+    {
+      label: 'Active Study Time',
+      value: formatStudyDuration(overview.totalStudySeconds),
+      sub: overview.avgTimePerQuestion > 0 ? `${overview.avgTimePerQuestion}s avg / Q` : 'Timed sessions',
+      accent: 'from-[#CCEFFF] via-[#E3F7FF] to-[#D5ECFF] border-[#82CDF6]',
+      iconBg: 'from-[#0284C7] to-[#06B6D4]',
+      valueText: 'text-[#0C4A6E]',
+      icon: Clock,
+    },
+    {
+      label: 'Learning Streak',
+      value: `${overview.currentStreak}d`,
+      sub: `Best streak: ${overview.longestStreak}d`,
+      accent: 'from-[#FFE8B3] via-[#FFF3D1] to-[#FFE3BD] border-[#F0C165]',
+      iconBg: 'from-[#D97706] to-[#F59E0B]',
+      valueText: 'text-[#78350F]',
+      icon: Flame,
+    },
+    {
+      label: 'Practice · Mocks',
+      value: `${overview.totalPracticeSessions} · ${overview.totalCompletedMocks}`,
+      sub: 'Validated sessions',
+      accent: 'from-[#EBD9FF] via-[#F3E9FF] to-[#FFE2F0] border-[#C7A6F9]',
+      iconBg: 'from-[#7C3AED] to-[#DB2777]',
+      valueText: 'text-[#581C87]',
+      icon: Trophy,
+    },
   ];
 
   const activeTheme = PERFORMANCE_TAB_THEMES[activeTab];
@@ -723,23 +763,25 @@ export default function PerformanceBoard({
           {activeTab === 'overview' && (
             <div className="space-y-3 sm:space-y-4 screen-open-combo">
               {/* 5 Primary Colorful KPI Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
                 {overviewKpis.map((kpi, idx) => {
                   const Icon = kpi.icon;
                   const mobileSpanClass = idx === overviewKpis.length - 1 ? 'col-span-2 sm:col-span-1' : '';
                   return (
                     <div
                       key={kpi.label}
-                      className={`${mobileSpanClass} rounded-xl p-2 sm:p-3 bg-gradient-to-br border shadow-2xs transition-[transform,box-shadow] duration-200 lg:hover:-translate-y-0.5 lg:hover:shadow-md ${kpi.accent}`}
+                      className={`${mobileSpanClass} rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 bg-gradient-to-br border shadow-sm transition-[transform,box-shadow] duration-200 lg:hover:-translate-y-0.5 lg:hover:shadow-md ${kpi.accent}`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-600 truncate">{kpi.label}</span>
-                        <Icon className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                        <span className="text-[10px] sm:text-[11px] font-bold text-slate-700 truncate">{kpi.label}</span>
+                        <span className={`w-6 h-6 rounded-lg bg-gradient-to-br ${kpi.iconBg} text-white flex items-center justify-center shadow-2xs shrink-0`}>
+                          <Icon className="w-3.5 h-3.5" />
+                        </span>
                       </div>
-                      <div className="text-base sm:text-xl font-extrabold font-mono text-slate-900 tabular-nums mt-1">
+                      <div className={`text-lg sm:text-2xl font-black font-mono tabular-nums mt-1.5 ${kpi.valueText}`}>
                         {kpi.value}
                       </div>
-                      <div className="text-[10px] font-medium text-slate-600 mt-0.5 truncate tabular-nums">
+                      <div className="text-[10px] font-semibold text-slate-600 mt-0.5 truncate tabular-nums">
                         {kpi.sub}
                       </div>
                     </div>
@@ -1148,22 +1190,30 @@ export default function PerformanceBoard({
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {report.subjectMastery.map((subj: SubjectMasteryNode) => {
                   const isExpanded = expandedSubjectId === subj.subjectId;
                   const masteryBarColor =
                     subj.masteryScore >= 75
                       ? 'from-emerald-500 to-teal-500'
                       : subj.masteryScore >= 50
-                      ? 'from-indigo-500 to-violet-500'
+                      ? 'from-blue-500 to-indigo-600'
                       : subj.attempted > 0
                       ? 'from-amber-500 to-rose-500'
                       : 'from-slate-300 to-slate-300';
+                  const subjCardTheme =
+                    subj.masteryScore >= 75
+                      ? 'bg-gradient-to-r from-[#DDFCEE] via-[#ECFEF5] to-[#DEF8F3] border-emerald-300/90 lg:hover:border-emerald-400'
+                      : subj.masteryScore >= 50
+                      ? 'bg-gradient-to-r from-[#E2EEFF] via-[#EDF4FF] to-[#EAE6FF] border-blue-300/90 lg:hover:border-blue-400'
+                      : subj.attempted > 0
+                      ? 'bg-gradient-to-r from-[#FFF0D8] via-[#FFF6E8] to-[#FFE8EA] border-amber-300/90 lg:hover:border-amber-400'
+                      : 'bg-gradient-to-r from-[#EBF7F4] via-[#F2FAF8] to-[#EAEFF8] border-teal-200/80 lg:hover:border-teal-400';
 
                   return (
                     <div
                       key={subj.subjectId}
-                      className="bg-gradient-to-r from-[#EDFCF4] via-[#F4FDF9] to-[#E8F8F5] border border-emerald-300/80 rounded-xl sm:rounded-2xl shadow-sm overflow-hidden transition-[transform,box-shadow,border-color] duration-200 lg:hover:border-emerald-400"
+                      className={`border rounded-xl sm:rounded-2xl shadow-sm overflow-hidden transition-[transform,box-shadow,border-color] duration-200 ${subjCardTheme}`}
                     >
                       <button
                         type="button"

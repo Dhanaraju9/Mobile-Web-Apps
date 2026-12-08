@@ -84,10 +84,10 @@ export const PerformanceChartsPanel: React.FC<PerformanceChartsPanelProps> = ({
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* 1. Performance Trends Interactive Module */}
-      <section className="bg-gradient-to-br from-[#E6F7FF] via-[#EFFAFF] to-[#E7EFFF] border border-cyan-300/80 rounded-xl sm:rounded-2xl p-2.5 sm:p-5 shadow-sm space-y-3">
+      <section className="bg-gradient-to-br from-[#DFF4FF] via-[#EEF9FF] to-[#E3ECFF] border border-cyan-300/90 rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-sm space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-600 via-sky-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0284C7] via-[#0EA5E9] to-[#4F46E5] text-white flex items-center justify-center shrink-0 shadow-xs">
               <TrendingUp className="w-4 h-4" />
             </div>
             <div>
@@ -286,10 +286,10 @@ export const PerformanceChartsPanel: React.FC<PerformanceChartsPanelProps> = ({
       </section>
 
       {/* 2. Accuracy vs Speed Quadrant Analysis */}
-      <section className="bg-gradient-to-br from-[#E4F8F5] via-[#EEFAFF] to-[#E6F1FF] border border-teal-300/80 rounded-xl sm:rounded-2xl p-2.5 sm:p-5 shadow-sm space-y-3">
+      <section className="bg-gradient-to-br from-[#DCF7F2] via-[#ECFBFF] to-[#E2EEFF] border border-teal-300/90 rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#0D9488] to-[#0284C7] text-white flex items-center justify-center shrink-0 shadow-xs">
               <Gauge className="w-4 h-4" />
             </div>
             <div>

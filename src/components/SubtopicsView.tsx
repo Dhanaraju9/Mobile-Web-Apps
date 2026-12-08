@@ -429,21 +429,21 @@ export default function SubtopicsView({
 
   return (
     <div className="space-y-4 pb-6 md:pb-8 font-sans w-full max-w-full">
-      {/* Main Container */}
-      <div className="relative z-10 w-full max-w-full space-y-4">
+      {/* Main Container — Solar Amber & Tangerine-Coral Dashboard */}
+      <div className="relative z-10 w-full max-w-full rounded-3xl bg-gradient-to-br from-[#FFEACC] via-[#FFDDC7] to-[#FCE0EE] border-2 border-amber-300/90 p-3.5 sm:p-5 lg:p-6 space-y-4 shadow-md">
 
         {/* 1. Compact Topic Dashboard Banner (~50% reduced footprint) */}
-        <div className="relative overflow-hidden rounded-xl sm:rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-[#1E1B4B] shadow-md bg-[#FFF8E7] border border-amber-300/90">
+        <div className="relative overflow-hidden rounded-xl sm:rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3.5 text-[#1E1B4B] shadow-md bg-gradient-to-r from-[#FFF2D6] via-[#FFE6C4] to-[#FFE0EC] border-2 border-amber-300/90">
           {/* Bright Daylight Topic Background Image */}
           <div className="absolute inset-0 pointer-events-none z-0">
             <SmartCardImage
               src={getCuratedTopicImage(topic, { name: unitName }, subjectName, Number(topicNumber) || 0)}
               alt={topic?.name || 'Study Topic'}
               fallbackLabel={topic?.name || subjectName}
-              className="w-full h-full object-cover opacity-40 sm:opacity-50"
+              className="w-full h-full object-cover opacity-35 sm:opacity-45"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#FFF8E7]/95 via-[#FFF1CC]/90 to-[#DCEBFF]/70" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#FFF8E7]/95 via-[#FFF8E7]/50 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#FFF2D6]/92 via-[#FFE6C4]/86 to-[#FFE0EC]/72" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#FFF2D6]/90 via-[#FFE6C4]/45 to-transparent" />
           </div>
 
           <div className="relative z-10 space-y-1.5 sm:space-y-2">

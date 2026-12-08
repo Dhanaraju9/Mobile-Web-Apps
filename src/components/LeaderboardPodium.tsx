@@ -109,10 +109,10 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries })
       orderClass: 'order-1',
       heightClass: 'mt-3 sm:mt-6',
       cardStyle:
-        'bg-gradient-to-b from-[#EAF3FF] via-[#E1EFFF] to-[#D6EBFF] border-sky-300/85',
-      ringClass: 'ring-sky-300',
+        'bg-gradient-to-b from-[#E5F0FF] via-[#DCEBFF] to-[#D1E3FF] border-[#7FB0F8] shadow-md shadow-blue-500/12',
+      ringClass: 'ring-blue-500',
       avatarSize: 'h-9 w-9 sm:h-14 sm:w-14 text-xs sm:text-base',
-      pedestalBg: 'from-sky-200 to-indigo-200 text-sky-950',
+      pedestalBg: 'from-[#1D4ED8] via-[#2563EB] to-[#0EA5E9] text-white',
       pedestalHeight: 'h-5 sm:h-9',
     },
     {
@@ -121,10 +121,10 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries })
       orderClass: 'order-2',
       heightClass: '',
       cardStyle:
-        'bg-gradient-to-b from-[#FFF7D6] via-[#FEF1BE] to-[#FFE7C4] border-amber-300 shadow-md shadow-amber-500/15',
-      ringClass: 'ring-amber-400',
+        'bg-gradient-to-b from-[#FFF5CC] via-[#FDE9A6] to-[#F9DBA2] border-[#E3A93B] shadow-lg shadow-amber-500/20',
+      ringClass: 'ring-amber-500',
       avatarSize: 'h-11 w-11 sm:h-16 sm:w-16 text-xs sm:text-xl',
-      pedestalBg: 'from-amber-400 via-yellow-400 to-orange-400 text-amber-950',
+      pedestalBg: 'from-[#B45309] via-[#D97706] to-[#F59E0B] text-white',
       pedestalHeight: 'h-6 sm:h-11',
     },
     {
@@ -133,10 +133,10 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries })
       orderClass: 'order-3',
       heightClass: 'mt-4 sm:mt-8',
       cardStyle:
-        'bg-gradient-to-b from-[#FFF0E5] via-[#FFE7D4] to-[#FDEBD0] border-orange-300/80',
-      ringClass: 'ring-orange-300',
+        'bg-gradient-to-b from-[#FFE6DE] via-[#FFDAD0] to-[#FFD1C7] border-[#F49781] shadow-md shadow-rose-500/12',
+      ringClass: 'ring-rose-400',
       avatarSize: 'h-9 w-9 sm:h-14 sm:w-14 text-xs sm:text-base',
-      pedestalBg: 'from-orange-200 to-amber-200 text-orange-950',
+      pedestalBg: 'from-[#E11D48] via-[#F43F5E] to-[#FB7185] text-white',
       pedestalHeight: 'h-5 sm:h-8',
     },
   ].filter((s) => Boolean(s.entry));
@@ -152,18 +152,26 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries })
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.24, delay: idx * 0.05 }}
-            className={`${slot.orderClass} ${slot.heightClass} rounded-xl sm:rounded-2xl border overflow-hidden flex flex-col justify-between transition-transform duration-200 hover:-translate-y-0.5 ${slot.cardStyle}`}
+            className={`${slot.orderClass} ${slot.heightClass} rounded-xl sm:rounded-2xl border-2 overflow-hidden flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1 ${slot.cardStyle}`}
           >
             <div className="p-2 sm:p-4 flex flex-col items-center text-center">
               {/* Place Indicator */}
               <div className="w-full flex items-center justify-between mb-1 sm:mb-2">
-                <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[10px] sm:text-xs font-bold tabular-nums text-slate-600">
+                <span
+                  className={`inline-flex items-center gap-0.5 sm:gap-1 px-1.5 py-0.5 rounded-md text-[10px] sm:text-xs font-extrabold tabular-nums ${
+                    slot.place === 1
+                      ? 'bg-[#FEF0B8] text-[#92400E] border border-[#E5B84B]'
+                      : slot.place === 2
+                      ? 'bg-[#D7E8FF] text-[#1E40AF] border border-[#93C5FD]'
+                      : 'bg-[#FFDCD3] text-[#9F1239] border border-[#FDA4AF]'
+                  }`}
+                >
                   {slot.place === 1 ? (
-                    <Crown className="h-3 w-3 sm:h-4 sm:w-4 text-amber-500 fill-amber-400" />
+                    <Crown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-amber-600 fill-amber-400" />
                   ) : slot.place === 2 ? (
-                    <Medal className="h-3 w-3 sm:h-4 sm:w-4 text-sky-500" />
+                    <Medal className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-blue-600" />
                   ) : (
-                    <Trophy className="h-3 w-3 sm:h-4 sm:w-4 text-orange-500" />
+                    <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-rose-600" />
                   )}
                   <span className="sm:hidden">#{entry.rank}</span>
                   <span className="hidden sm:inline">Rank #{entry.rank}</span>
@@ -194,34 +202,34 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries })
 
               {/* Display Name */}
               <div className="mt-1 sm:mt-2 w-full min-w-0">
-                <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 truncate leading-tight">
+                <h4 className="text-[11px] sm:text-sm font-extrabold text-slate-900 truncate leading-tight">
                   {entry.displayName}
                   {entry.isCurrentUser && (
-                    <span className="ml-1 text-[9px] sm:text-[11px] font-semibold text-indigo-600">(You)</span>
+                    <span className="ml-1 text-[9px] sm:text-[11px] font-bold text-purple-700">(You)</span>
                   )}
                 </h4>
-                <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 truncate">
-                  <span className={`font-semibold ${leagueStyle.text}`}>{entry.leagueName}</span>
+                <p className="text-[9px] sm:text-xs text-slate-600 mt-0.5 truncate">
+                  <span className={`font-bold ${leagueStyle.text}`}>{entry.leagueName}</span>
                   <span aria-hidden="true" className="mx-1 hidden sm:inline">·</span>
                   <span className="tabular-nums hidden sm:inline">Lv {entry.level}</span>
                 </p>
               </div>
 
               {/* Primary Metric */}
-              <div className="mt-1.5 sm:mt-2.5 pt-1.5 sm:pt-2.5 border-t border-slate-200/70 w-full space-y-0.5">
-                <p className="text-xs sm:text-lg font-extrabold text-slate-900 tabular-nums truncate">
+              <div className="mt-1.5 sm:mt-2.5 pt-1.5 sm:pt-2.5 border-t border-slate-900/10 w-full space-y-0.5">
+                <p className="text-xs sm:text-lg font-black text-slate-900 tabular-nums truncate">
                   {entry.primaryMetricLabel}
                 </p>
-                <div className="flex items-center justify-center gap-1.5 text-[9px] sm:text-[11px] text-slate-500 tabular-nums">
-                  <span>{entry.accuracy.toFixed(0)}%</span>
+                <div className="flex items-center justify-center gap-1.5 text-[9px] sm:text-[11px] text-slate-600 font-semibold tabular-nums">
+                  <span className="text-teal-700">{entry.accuracy.toFixed(0)}%</span>
                   <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-0.5">
+                  <span className="inline-flex items-center gap-0.5 text-orange-700">
                     <Flame className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-orange-500" />
                     {entry.currentStreak}d
                   </span>
                 </div>
                 {entry.topBadgeTitle && (
-                  <p className="hidden sm:flex text-[11px] font-medium text-indigo-600 items-center justify-center gap-1 pt-0.5 truncate">
+                  <p className="hidden sm:flex text-[11px] font-semibold text-purple-700 items-center justify-center gap-1 pt-0.5 truncate">
                     <Award className="h-3 w-3 shrink-0" />
                     <span className="truncate">{entry.topBadgeTitle}</span>
                   </p>
@@ -231,10 +239,10 @@ export const LeaderboardPodium: React.FC<LeaderboardPodiumProps> = ({ entries })
 
             {/* Pedestal Base */}
             <div
-              className={`${slot.pedestalHeight} w-full bg-gradient-to-r ${slot.pedestalBg} flex items-center justify-center text-[9px] sm:text-xs font-extrabold tracking-wider tabular-nums`}
+              className={`${slot.pedestalHeight} w-full bg-gradient-to-r ${slot.pedestalBg} flex items-center justify-center text-[9px] sm:text-xs font-black tracking-wider tabular-nums`}
             >
               <span className="sm:hidden">{slot.place === 1 ? '1ST' : slot.place === 2 ? '2ND' : '3RD'}</span>
-              <span className="hidden sm:inline">{slot.place === 1 ? '1ST PLACE' : slot.place === 2 ? '2ND PLACE' : '3RD PLACE'}</span>
+              <span className="hidden sm:inline">{slot.place === 1 ? '1ST · CHAMPION' : slot.place === 2 ? '2ND · RUNNER-UP' : '3RD · PODIUM'}</span>
             </div>
           </motion.div>
         );

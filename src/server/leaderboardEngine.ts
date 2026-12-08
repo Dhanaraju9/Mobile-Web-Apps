@@ -74,6 +74,7 @@ export interface PeriodStatsBucket {
   examAttempted: Record<string, number>;
   examMocks: Record<string, number>;
   examMockScoreSum: Record<string, number>;
+  examActiveDays?: Record<string, string[]>;
 }
 
 export interface AchievementStatus {
@@ -336,6 +337,7 @@ function createEmptyBucket(periodKey: string, nowIso: string): PeriodStatsBucket
     examAttempted: {},
     examMocks: {},
     examMockScoreSum: {},
+    examActiveDays: {},
   };
 }
 
@@ -845,6 +847,13 @@ export function recordValidatedActivity(
     if (!b.activeDays.includes(dayKey)) {
       b.activeDays.push(dayKey);
     }
+    if (appId && appId !== "all") {
+      if (!b.examActiveDays) b.examActiveDays = {};
+      if (!b.examActiveDays[appId]) b.examActiveDays[appId] = [];
+      if (!b.examActiveDays[appId].includes(dayKey)) {
+        b.examActiveDays[appId].push(dayKey);
+      }
+    }
     if (activityIso < b.firstActivityAt) b.firstActivityAt = activityIso;
     if (activityIso > b.lastActivityAt) b.lastActivityAt = activityIso;
   }
@@ -973,6 +982,11 @@ function getBucketForFilter(
     const correct = b.examCorrect?.[examId] || 0;
     const mockTests = b.examMocks?.[examId] || 0;
     const mockSum = b.examMockScoreSum?.[examId] || 0;
+    const activeDaysCount = b.examActiveDays
+      ? (b.examActiveDays[examId]?.length || 0)
+      : attempted > 0
+      ? b.activeDays?.length || 0
+      : 0;
     return {
       xp,
       attempted,
@@ -980,7 +994,7 @@ function getBucketForFilter(
       accuracy: attempted > 0 ? Math.round((correct / attempted) * 1000) / 10 : 0,
       mockTests,
       mockAvgPct: mockTests > 0 ? Math.round((mockSum / mockTests) * 10) / 10 : 0,
-      activeDays: b.activeDays?.length || 0,
+      activeDays: activeDaysCount,
       firstActivityAt: b.firstActivityAt || user.createdAt,
     };
   }

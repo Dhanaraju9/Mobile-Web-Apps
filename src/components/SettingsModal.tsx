@@ -53,6 +53,7 @@ interface SettingsModalProps {
   subjects?: Subject[];
   onResetSubjectProgress?: (subjectIds: string[]) => void;
   initialTab?: 'font' | 'size' | 'theme' | 'spacing' | 'screensize' | 'reset';
+  isDesktopMode?: boolean;
 }
 
 const defaultSubjects: Subject[] = [
@@ -111,6 +112,7 @@ export default function SettingsModal({
   subjects,
   onResetSubjectProgress,
   initialTab = 'font',
+  isDesktopMode = false,
 }: SettingsModalProps) {
   const [settings, setSettings] = useState<FontSettings>(getSavedFontSettings);
   const { settings: appearance } = useMcqAppearance();
@@ -394,11 +396,13 @@ export default function SettingsModal({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      className={`fixed inset-0 z-50 w-screen h-[100dvh] ${settingsScreenBg} flex flex-col overflow-hidden font-sans transition-colors duration-300`}
+      className={`fixed inset-y-0 right-0 h-[100dvh] ${settingsScreenBg} flex flex-col overflow-hidden font-sans transition-colors duration-300 ${
+        isDesktopMode ? 'left-0 lg:left-64 xl:left-[264px] z-40' : 'left-0 z-50 w-screen'
+      }`}
     >
       {/* COMPACT FULL-SCREEN TOP BAR */}
-      <header className="shrink-0 bg-[#E9EFFF]/95 backdrop-blur-md border-b border-indigo-200/90 px-3 sm:px-8 py-2 sm:py-2.5">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-2.5">
+      <header className="shrink-0 bg-[#E9EFFF]/95 backdrop-blur-md border-b border-indigo-200/90 px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5">
+        <div className={`${isDesktopMode ? 'w-full max-w-full' : 'max-w-6xl mx-auto'} flex items-center justify-between gap-2.5`}>
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -443,8 +447,8 @@ export default function SettingsModal({
 
       {/* Success Toast Banner */}
       {resetToastMessage && (
-        <div className="shrink-0 px-3 sm:px-8 pt-2.5">
-          <div className="max-w-6xl mx-auto p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs font-semibold flex items-center justify-between">
+        <div className="shrink-0 px-3 sm:px-6 lg:px-8 pt-2.5">
+          <div className={`${isDesktopMode ? 'w-full max-w-full' : 'max-w-6xl mx-auto'} p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs font-semibold flex items-center justify-between`}>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
               <span>{resetToastMessage}</span>
@@ -461,54 +465,72 @@ export default function SettingsModal({
       )}
 
       {/* MAIN SCROLLABLE WORKSPACE */}
-      <div className="flex-1 overflow-y-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-4 space-y-3.5 sm:space-y-4">
-        {/* 2-COLUMN PREMIUM COLORED CARD GRID FOR PRACTICE APPEARANCE CATEGORIES */}
-        <nav aria-label="Practice Appearance Categories" className={`${activeTab === 'theme' ? 'max-w-7xl' : 'max-w-6xl'} mx-auto`}>
-          <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-            {categoryCards.map((card) => {
-              const Icon = card.icon;
-              const isActive = activeTab === card.id;
-              return (
-                <button
-                  key={card.id}
-                  id={card.domId}
-                  type="button"
-                  onClick={() => setActiveTab(card.id)}
-                  className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 min-w-0 active:scale-[0.98] ${
-                    isActive ? card.activeClass : card.idleClass
-                  }`}
-                >
-                  <span
-                    className={`h-8 w-8 sm:h-9 sm:w-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
-                      isActive ? card.iconActive : card.iconIdle
+      <div className="flex-1 overflow-y-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-5">
+        <div className={isDesktopMode ? 'w-full max-w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : 'space-y-3.5 sm:space-y-4'}>
+          {/* CATEGORY SIDE NAVIGATION (Left Sticky Rail on Desktop, 2-Column Top Grid on Mobile/Tablet) */}
+          <nav
+            aria-label="Practice Appearance Categories"
+            className={
+              isDesktopMode
+                ? 'lg:col-span-3 lg:sticky lg:top-0 rounded-2xl bg-gradient-to-b from-[#FFF3E0]/95 via-[#F7ECFF]/95 to-[#E4F0FF]/95 border-2 border-indigo-200/90 p-3.5 shadow-md space-y-3'
+                : 'max-w-6xl mx-auto'
+            }
+          >
+            {isDesktopMode && (
+              <div className="rounded-xl bg-gradient-to-r from-[#6D28D9] via-[#4F46E5] to-[#0284C7] p-3 text-white shadow-xs">
+                <div className="flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-amber-200 shrink-0" />
+                  <span className="text-xs font-black tracking-tight">Appearance Navigation</span>
+                </div>
+                <p className="text-[10px] text-indigo-100 mt-0.5">Customize practice hall, fonts & layout</p>
+              </div>
+            )}
+
+            <div className={isDesktopMode ? 'grid grid-cols-2 lg:grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2 sm:gap-2.5'}>
+              {categoryCards.map((card) => {
+                const Icon = card.icon;
+                const isActive = activeTab === card.id;
+                return (
+                  <button
+                    key={card.id}
+                    id={card.domId}
+                    type="button"
+                    onClick={() => setActiveTab(card.id)}
+                    className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 min-w-0 active:scale-[0.98] ${
+                      isActive ? card.activeClass : card.idleClass
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-xs sm:text-[13px] font-black tracking-tight truncate">
-                        {card.title}
-                      </span>
-                      {isActive && (
-                        <span className={`h-2 w-2 rounded-full shrink-0 ${card.dotClass}`} />
-                      )}
+                    <span
+                      className={`h-8 w-8 sm:h-9 sm:w-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                        isActive ? card.iconActive : card.iconIdle
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-xs sm:text-[13px] font-black tracking-tight truncate">
+                          {card.title}
+                        </span>
+                        {isActive && (
+                          <span className={`h-2 w-2 rounded-full shrink-0 ${card.dotClass}`} />
+                        )}
+                      </div>
+                      <p className={`text-[10px] sm:text-[11px] font-semibold truncate tabular-nums mt-0.5 ${card.subTextClass}`}>
+                        {card.subtitle}
+                      </p>
                     </div>
-                    <p className={`text-[10px] sm:text-[11px] font-semibold truncate tabular-nums mt-0.5 ${card.subTextClass}`}>
-                      {card.subtitle}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
 
-        {/* TWO-ZONE CONTENT: CONTROLS + LIVE STUDY PREVIEW */}
-        <div className={`${activeTab === 'theme' ? 'max-w-7xl' : 'max-w-6xl'} mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start`}>
+          {/* TWO-ZONE CONTENT: CONTROLS + LIVE STUDY PREVIEW */}
+          <div className={`${isDesktopMode ? 'lg:col-span-9 w-full max-w-full' : `${activeTab === 'theme' ? 'max-w-7xl' : 'max-w-6xl'} mx-auto`} grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start`}>
 
-          {/* LEFT ZONE: COMPACT SETTINGS CONTROLS */}
-          <div className={`${activeTab === 'theme' ? 'lg:col-span-12' : 'lg:col-span-7'} space-y-3.5`}>
+            {/* LEFT ZONE: COMPACT SETTINGS CONTROLS */}
+            <div className={`${activeTab === 'theme' ? 'lg:col-span-12' : 'lg:col-span-7'} space-y-3.5`}>
 
             {/* TAB 1: FONT FAMILIES */}
             {activeTab === 'font' && (
@@ -653,7 +675,7 @@ export default function SettingsModal({
 
             {/* TAB 3: PRACTICE APPEARANCE STUDIO */}
             {activeTab === 'theme' && (
-              <McqThemeCustomizer />
+              <McqThemeCustomizer isDesktopMode={isDesktopMode} />
             )}
 
             {/* TAB 4: SPACING & CONTRAST */}
@@ -1065,6 +1087,7 @@ export default function SettingsModal({
           </div>
           )}
 
+          </div>
         </div>
       </div>
 

@@ -57,6 +57,7 @@ interface MockTestGeneratorProps {
   userName?: string;
   userId?: string;
   onTestCreated?: (newTest: MockTest, startImmediately?: boolean) => void;
+  isDesktopMode?: boolean;
 }
 
 interface CustomSectionDraft {
@@ -286,6 +287,7 @@ export default function MockTestGenerator({
   userName,
   userId = 'user-guest',
   onTestCreated,
+  isDesktopMode = false,
 }: MockTestGeneratorProps) {
   const appId = activeApp?.id || '';
   const layoutStorageKey = `mock_test_section_layout_${appId || 'default'}`;
@@ -293,6 +295,15 @@ export default function MockTestGenerator({
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('standard_30');
+  const [activeNavSection, setActiveNavSection] = useState<string>('mtg-blueprints');
+
+  const scrollToGeneratorSection = (sectionId: string) => {
+    setActiveNavSection(sectionId);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   // Step 1: Syllabus Category
   const [examStage, setExamStage] = useState<'prelims' | 'mains' | 'both'>('prelims');
@@ -890,8 +901,16 @@ export default function MockTestGenerator({
     configValidation.isValid && poolShortfallIssues.length === 0 && totalUniqueAvailable > 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-gradient-to-br from-[#DEE9FF] via-[#E8F3FF] to-[#E2F7F0] overflow-y-auto text-slate-900 font-sans screen-open-combo">
-      <div className="max-w-5xl mx-auto min-h-screen flex flex-col pb-12">
+    <div
+      className={`fixed inset-y-0 right-0 bg-gradient-to-br from-[#DEE9FF] via-[#E8F3FF] to-[#E2F7F0] overflow-y-auto text-slate-900 font-sans screen-open-combo ${
+        isDesktopMode ? 'left-0 lg:left-64 xl:left-[264px] z-40' : 'left-0 z-50'
+      }`}
+    >
+      <div
+        className={`min-h-screen flex flex-col pb-12 ${
+          isDesktopMode ? 'w-full max-w-full' : 'max-w-5xl mx-auto'
+        }`}
+      >
         {/* Premium Tinted Sticky Header */}
         <header className="sticky top-0 z-30 bg-gradient-to-r from-[#E6EEFF]/95 via-[#EDF5FF]/95 to-[#E4F9F3]/95 backdrop-blur-md border-b border-indigo-200/90 px-3.5 py-2.5 sm:px-6 sm:py-3 shadow-xs">
           <div className="flex items-center justify-between gap-2.5">
@@ -1005,7 +1024,165 @@ export default function MockTestGenerator({
         </header>
 
         {/* Main Content */}
-        <main className="p-3 sm:p-5 space-y-4 flex-1">
+        <main className={`${isDesktopMode ? 'p-4 sm:p-6 lg:px-7' : 'p-3 sm:p-5'} flex-1`}>
+          <div className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : 'space-y-4'}>
+            {isDesktopMode && (
+              <aside className="hidden lg:flex flex-col lg:col-span-3 lg:sticky lg:top-28 space-y-3">
+                <div className="rounded-3xl bg-white/95 border border-indigo-200/90 p-3.5 shadow-sm space-y-2.5">
+                  <div className="px-2 py-1 flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-indigo-950">
+                      Studio Navigation
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">
+                      4 Steps
+                    </span>
+                  </div>
+
+                  <nav className="space-y-1.5" aria-label="Mock test generator steps">
+                    {[
+                      {
+                        id: 'mtg-blueprints',
+                        label: 'Instant Blueprints',
+                        sub: '1-tap paper presets',
+                        badge: 'Quick',
+                        activeClass: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white border-amber-500 shadow-sm',
+                        idleClass: 'bg-[#FFF9EC] text-amber-950 border-amber-200 hover:border-amber-400',
+                      },
+                      {
+                        id: 'mtg-stage',
+                        label: '1. Exam Stage',
+                        sub: examStage === 'both' ? 'Full (Prelims + Mains)' : examStage === 'prelims' ? 'Prelims Syllabus' : 'Mains Syllabus',
+                        badge: `${stageSyllabus.length} Sub`,
+                        activeClass: 'bg-gradient-to-r from-sky-600 to-indigo-600 text-white border-sky-600 shadow-sm',
+                        idleClass: 'bg-[#F0F7FF] text-sky-950 border-sky-200 hover:border-sky-400',
+                      },
+                      {
+                        id: 'mtg-settings',
+                        label: '2. Size & Marks',
+                        sub: `${totalQuestions} Qs · ${durationMinutes}m · ${totalMarks}M`,
+                        badge: difficulty,
+                        activeClass: 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-indigo-600 shadow-sm',
+                        idleClass: 'bg-[#F3F2FF] text-indigo-950 border-indigo-200 hover:border-indigo-400',
+                      },
+                      {
+                        id: 'mtg-format',
+                        label: '3. Paper Format',
+                        sub: useCustomSections ? `${customSections.length} Custom Sections` : 'Single Combined Paper',
+                        badge: useCustomSections ? 'Sections' : 'Unified',
+                        activeClass: 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-violet-600 shadow-sm',
+                        idleClass: 'bg-[#F8F0FF] text-violet-950 border-violet-200 hover:border-violet-400',
+                      },
+                      ...(!useCustomSections
+                        ? [
+                            {
+                              id: 'mtg-sources',
+                              label: '4. Pick Topics & CA',
+                              sub: `${totalUniqueAvailable} matching Qs`,
+                              badge: 'Pool',
+                              activeClass: 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-teal-600 shadow-sm',
+                              idleClass: 'bg-[#EBFCF6] text-teal-950 border-teal-200 hover:border-teal-400',
+                            },
+                          ]
+                        : []),
+                      {
+                        id: 'mtg-launch',
+                        label: 'Review & Launch',
+                        sub: isReadyToGenerate ? 'Ready to start exam' : 'Adjust pool counts',
+                        badge: isReadyToGenerate ? 'Ready' : 'Check',
+                        activeClass: 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-600 shadow-sm',
+                        idleClass: 'bg-[#EDFDF3] text-emerald-950 border-emerald-200 hover:border-emerald-400',
+                      },
+                    ].map((navItem) => {
+                      const isActive = activeNavSection === navItem.id;
+                      return (
+                        <button
+                          key={navItem.id}
+                          type="button"
+                          onClick={() => scrollToGeneratorSection(navItem.id)}
+                          className={`w-full text-left px-3 py-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                            isActive ? navItem.activeClass : navItem.idleClass
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-black truncate">{navItem.label}</div>
+                            <div className={`text-[10.5px] font-semibold truncate ${isActive ? 'text-white/90' : 'opacity-75'}`}>
+                              {navItem.sub}
+                            </div>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold capitalize shrink-0 tabular-nums ${
+                              isActive ? 'bg-white/20 text-white' : 'bg-white/90 text-slate-800 border border-slate-200/80'
+                            }`}
+                          >
+                            {navItem.badge}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </nav>
+                </div>
+
+                {/* Live Paper Summary & Quick Launch */}
+                <div className="rounded-3xl bg-gradient-to-br from-[#FFF1DF] via-[#FFE6D4] to-[#F3E8FF] border border-orange-300/90 p-4 space-y-3 shadow-sm">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-orange-950">
+                      Live Paper Blueprint
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold tabular-nums ${
+                        totalUniqueAvailable >= totalQuestions
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-rose-600 text-white'
+                      }`}
+                    >
+                      {totalUniqueAvailable} Qs Pool
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
+                    <div className="rounded-xl bg-white/90 border border-orange-200 px-2.5 py-2">
+                      <div className="text-[10px] font-bold text-slate-500">Questions</div>
+                      <div className="text-sm font-black text-slate-900">{totalQuestions} Qs</div>
+                    </div>
+                    <div className="rounded-xl bg-white/90 border border-orange-200 px-2.5 py-2">
+                      <div className="text-[10px] font-bold text-slate-500">Timer</div>
+                      <div className="text-sm font-black text-slate-900">{durationMinutes} Mins</div>
+                    </div>
+                    <div className="rounded-xl bg-white/90 border border-orange-200 px-2.5 py-2">
+                      <div className="text-[10px] font-bold text-slate-500">Total Marks</div>
+                      <div className="text-sm font-black text-slate-900">{totalMarks} M</div>
+                    </div>
+                    <div className="rounded-xl bg-white/90 border border-orange-200 px-2.5 py-2">
+                      <div className="text-[10px] font-bold text-slate-500">Marking</div>
+                      <div className="text-sm font-black text-slate-900">+{positiveMarks} / -{negativeMarks}</div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleGenerate(true)}
+                      disabled={isGenerating}
+                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:brightness-105 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-sm whitespace-nowrap"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                      <span>{isGenerating ? 'Preparing...' : 'Generate & Start Now'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleGenerate(false)}
+                      disabled={isGenerating}
+                      className="w-full py-2 px-4 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-300 text-indigo-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                      <span>Save to Mock Tests</span>
+                    </button>
+                  </div>
+                </div>
+              </aside>
+            )}
+
+            <div className={isDesktopMode ? 'lg:col-span-9 min-w-0 space-y-5' : 'space-y-4'}>
           {/* Error Banner */}
           {genError && (
             <div
@@ -1020,7 +1197,7 @@ export default function MockTestGenerator({
           {/* ============================================================== */}
           {/* QUICK 1-TAP READY TEMPLATES (2x2 GRID)                         */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-gradient-to-br from-[#FFF4D6] via-[#FFF9E8] to-[#FFE8D6] border border-amber-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
+          <section id="mtg-blueprints" className="scroll-mt-28 rounded-2xl bg-gradient-to-br from-[#FFF4D6] via-[#FFF9E8] to-[#FFE8D6] border border-amber-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
@@ -1090,7 +1267,7 @@ export default function MockTestGenerator({
           {/* ============================================================== */}
           {/* STEP 1: SELECT SYLLABUS CATEGORY                               */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-gradient-to-br from-[#DDF0FF] via-[#EBF6FF] to-[#E0EAFF] border border-sky-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
+          <section id="mtg-stage" className="scroll-mt-28 rounded-2xl bg-gradient-to-br from-[#DDF0FF] via-[#EBF6FF] to-[#E0EAFF] border border-sky-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-sky-600 to-indigo-600 text-white text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs">
@@ -1194,7 +1371,7 @@ export default function MockTestGenerator({
           {/* ============================================================== */}
           {/* STEP 2: BASIC TEST SETTINGS (2x2 PREMIUM PARAMETER CARDS)      */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-gradient-to-br from-[#E6EAFF] via-[#EFF2FF] to-[#E8E2FF] border border-indigo-300/95 p-3.5 sm:p-4 space-y-3.5 shadow-xs">
+          <section id="mtg-settings" className="scroll-mt-28 rounded-2xl bg-gradient-to-br from-[#E6EAFF] via-[#EFF2FF] to-[#E8E2FF] border border-indigo-300/95 p-3.5 sm:p-4 space-y-3.5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs">
@@ -1420,7 +1597,7 @@ export default function MockTestGenerator({
           {/* ============================================================== */}
           {/* STEP 3: CHOOSE PAPER STRUCTURE (EASY 2-CARD VISUAL SELECTOR)   */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-gradient-to-br from-[#EDE2FF] via-[#F4EEFF] to-[#E6D8FF] border border-violet-300/95 p-3.5 sm:p-4 space-y-3.5 shadow-xs">
+          <section id="mtg-format" className="scroll-mt-28 rounded-2xl bg-gradient-to-br from-[#EDE2FF] via-[#F4EEFF] to-[#E6D8FF] border border-violet-300/95 p-3.5 sm:p-4 space-y-3.5 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-violet-600 to-purple-600 text-white text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs">
@@ -1756,7 +1933,7 @@ export default function MockTestGenerator({
           {/* Hidden automatically when Custom Examination Sections are ON   */}
           {/* ============================================================== */}
           {!useCustomSections && (
-            <section className="rounded-2xl bg-gradient-to-br from-[#D6FAF0] via-[#E8FDF7] to-[#DCF5FF] border border-teal-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
+            <section id="mtg-sources" className="scroll-mt-28 rounded-2xl bg-gradient-to-br from-[#D6FAF0] via-[#E8FDF7] to-[#DCF5FF] border border-teal-300/95 p-3.5 sm:p-4 space-y-3 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span className="w-7 h-7 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white text-xs font-black flex items-center justify-center tabular-nums shrink-0 shadow-2xs">
@@ -1793,7 +1970,7 @@ export default function MockTestGenerator({
           {/* ============================================================== */}
           {/* LIVE VALIDATION & READY-TO-LAUNCH FOOTER                       */}
           {/* ============================================================== */}
-          <section className="rounded-2xl bg-gradient-to-br from-[#E2ECFF] via-[#EEF4FF] to-[#E4FAF2] border-2 border-indigo-300/95 p-4 space-y-3.5 shadow-sm">
+          <section id="mtg-launch" className="scroll-mt-28 rounded-2xl bg-gradient-to-br from-[#E2ECFF] via-[#EEF4FF] to-[#E4FAF2] border-2 border-indigo-300/95 p-4 space-y-3.5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <div
@@ -1916,6 +2093,8 @@ export default function MockTestGenerator({
               </button>
             </div>
           </section>
+            </div>
+          </div>
         </main>
       </div>
     </div>

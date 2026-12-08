@@ -78,7 +78,7 @@ export const LeaderboardAchievementsPanel: React.FC<LeaderboardAchievementsPanel
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* Level & League Progression Card */}
-      <div className="rounded-xl sm:rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-[#F3F6FF] via-[#F5F2FF] to-[#EEF4FF] p-3 sm:p-5 space-y-3">
+      <div className="rounded-xl sm:rounded-2xl border border-amber-300/80 bg-gradient-to-br from-[#FFF4D6] via-[#EFEAFF] to-[#E0EEFF] p-3 sm:p-5 space-y-3 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
             <div
@@ -192,7 +192,7 @@ export const LeaderboardAchievementsPanel: React.FC<LeaderboardAchievementsPanel
       </div>
 
       {/* Verified Achievement Badges Gallery */}
-      <div className="rounded-xl sm:rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-[#F4F6FF] via-[#F7F2FF] to-[#FFF6EA] p-3 sm:p-5 space-y-3">
+      <div className="rounded-xl sm:rounded-2xl border border-purple-300/80 bg-gradient-to-br from-[#F3ECFF] via-[#FFF4DF] to-[#E0F4F2] p-3 sm:p-5 space-y-3 shadow-xs">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
@@ -216,8 +216,8 @@ export const LeaderboardAchievementsPanel: React.FC<LeaderboardAchievementsPanel
                 key={badge.id}
                 className={`rounded-xl p-2.5 sm:p-3 border transition-all flex flex-col justify-between gap-2 ${
                   badge.unlocked
-                    ? 'bg-gradient-to-br from-[#ECF3FF] to-[#F3ECFF] border-indigo-300/80 shadow-2xs'
-                    : 'bg-[#EEF2FF]/80 border-indigo-200/70'
+                    ? 'bg-gradient-to-br from-[#FFF7DF] via-[#F1ECFF] to-[#E4F7F5] border-amber-300/90 shadow-xs'
+                    : 'bg-gradient-to-br from-[#F0ECFF]/90 to-[#E8F1FF]/90 border-purple-200/80'
                 }`}
               >
                 <div className="flex items-start gap-2.5">
