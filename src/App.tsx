@@ -56,6 +56,15 @@ import InspirationalSplash from './components/InspirationalSplash';
 import ErrorBoundary from './components/ErrorBoundary';
 import { RefreshCw, GraduationCap, Compass, HelpCircle, Lock, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { 
+  UiExperienceMode, 
+  getStoredExperienceMode, 
+  setStoredExperienceMode, 
+  detectDeviceDefaultExperience, 
+  EXPERIENCE_CHANGED_EVENT 
+} from './lib/experienceMode';
+import ExperienceSelectorModal from './components/ExperienceSelectorModal';
+import DesktopLayout from './components/desktop/DesktopLayout';
 import { App as CapacitorApp } from '@capacitor/app';
 
 export default function App() {
@@ -86,6 +95,30 @@ export default function App() {
 
   const TARGET_STUDENT_APP_ID = DEFAULT_CONSOLIDATED_APP_ID;
   const [activeAppId, setActiveAppId] = useState<string>(TARGET_STUDENT_APP_ID);
+
+  // Dual Experience Mode State: 'desktop' | 'mobile'
+  const [experienceMode, setExperienceMode] = useState<UiExperienceMode>(() => {
+    const saved = getStoredExperienceMode();
+    if (saved) return saved;
+    return detectDeviceDefaultExperience();
+  });
+
+  // Initial Experience Selector Modal: shown ONLY if user has never chosen an experience before!
+  const [isExperienceSelectorOpen, setIsExperienceSelectorOpen] = useState<boolean>(() => {
+    return getStoredExperienceMode() === null;
+  });
+
+  // Listen to cross-component experience mode changes
+  useEffect(() => {
+    const handleExperienceChange = (e: Event) => {
+      const mode = (e as CustomEvent<UiExperienceMode>).detail;
+      if (mode === 'desktop' || mode === 'mobile') {
+        setExperienceMode(mode);
+      }
+    };
+    window.addEventListener(EXPERIENCE_CHANGED_EVENT, handleExperienceChange);
+    return () => window.removeEventListener(EXPERIENCE_CHANGED_EVENT, handleExperienceChange);
+  }, []);
 
   // One-time safe migration of per-app localStorage progress/login keys from legacy medium-specific IDs to consolidated IDs
   useEffect(() => {
@@ -924,47 +957,162 @@ export default function App() {
                   : 'bg-gradient-to-br from-[#FFE6DD] via-[#F6EAFF] to-[#E3F0FF]';
 
   return (
-      <div 
-        className="min-h-screen w-full overflow-x-clip flex flex-col antialiased font-sans relative bg-gradient-to-br from-[#CFDEFF] via-[#DDD7FE] to-[#CBEFFF] py-0 sm:py-2 md:py-4 px-0 sm:px-2 md:px-4 lg:px-6"
-      >
-        <div className={`w-full max-w-full md:max-w-5xl lg:max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1600px] mx-auto md:rounded-3xl lg:rounded-[2.5rem] md:shadow-2xl md:border md:border-indigo-200/90 ${screenCanvasClass} flex flex-col relative overflow-x-clip min-h-screen md:min-h-[95vh] transition-colors duration-300`}>
-          {/* 1. Full Top Bar Header ONLY on Home subjects screen; Common Main Side Navigation Drawer button on EVERY screen */}
-          <Header
-            apps={state.apps}
-            activeApp={activeApp}
-            setActiveAppId={(id) => {
-              setActiveAppId(id);
+    <>
+      {/* Experience Selection Modal: displays on first launch or when triggered by user */}
+      <ExperienceSelectorModal
+        isOpen={isExperienceSelectorOpen}
+        onSelect={(mode) => {
+          setExperienceMode(mode);
+          setIsExperienceSelectorOpen(false);
+        }}
+        onClose={() => setIsExperienceSelectorOpen(false)}
+        isInitialChoice={getStoredExperienceMode() === null}
+        currentMode={experienceMode}
+      />
+
+      {experienceMode === 'desktop' ? (
+        <DesktopLayout
+          state={state}
+          activeApp={activeApp}
+          setActiveAppId={(id) => {
+            setActiveAppId(id);
+            setActivePracticeSession(null);
+            setCurrentStudentView('home');
+          }}
+          currentView={currentStudentView}
+          onSelectView={(view) => handleNavigateView(view)}
+          activePracticeSession={activePracticeSession}
+          onBackFromPractice={() => {
+            try {
+              localStorage.setItem('aspirant_returning_from_practice', 'true');
+              localStorage.removeItem('aspirant_active_practice_session');
+            } catch (e) {}
+
+            if (activePracticeSession?.fromBookmarks) {
+              handleNavigateView('bookmarks');
               setActivePracticeSession(null);
-              setCurrentStudentView('home');
-            }}
-            onRefresh={fetchState}
-            isSaving={isSaving}
-            isAdminLoggedIn={isAdminLoggedIn}
-            onOpenAdmin={handleOpenAdminTrigger}
-            onOpenLegal={(type) => handleOpenLegal(type)}
-            onOpenSubscriptions={() => {
-              setIsSubscriptionPlansModalOpen(true);
-            }}
-            onOpenSettings={() => {
-              window.history.pushState({ settings: true }, '');
-              setSettingsInitialTab('font');
-              setIsSettingsModalOpen(true);
-            }}
-            onOpenPracticeAppearance={() => {
-              window.history.pushState({ settings: true }, '');
-              setSettingsInitialTab('theme');
-              setIsSettingsModalOpen(true);
-            }}
-            onLogout={handleUserLogout}
-            currentView={currentStudentView}
-            onSelectView={(view) => handleNavigateView(view)}
-            selectedLanguage={(selectedLanguage === 'te' || selectedLanguage === 'hi' ? selectedLanguage : 'en')}
-            practiceLanguage={selectedLanguage}
-            onPracticeLanguageChange={handleSelectLanguage}
-            onOpenSupport={() => setIsSupportModalOpen(true)}
-            showFullHeader={!activePracticeSession && currentStudentView === 'home'}
-            isPracticeMode={!!activePracticeSession}
-          />
+              return;
+            }
+            setActivePracticeSession(null);
+          }}
+          onQuestionAnswered={(qId, selectedOpt, isCorrect) => {
+            recordBookmarkAttempt(qId, selectedOpt, isCorrect, bookmarks, currentUserUid || undefined)
+              .then((updated) => {
+                if (updated !== bookmarks) setBookmarks(updated);
+              })
+              .catch(() => {});
+          }}
+          onSelectSubtopic={(subjectId, unitId, topicId, subtopic) => {
+            handleStartPractice({ subjectId, unitId, topicId, subtopic });
+          }}
+          onSelectSubject={(subjectId) => {
+            if (subjectId) setSelectedSyllabusSubjectId(subjectId);
+            handleNavigateView('syllabus');
+          }}
+          onSelectSet={(subjectId, unitId, topicId, setId, setName) => {
+            handleStartPractice({ subjectId, unitId, topicId, setId, setName, practiceMode: 'sets' });
+          }}
+          onOpenTheoryNotes={(subjectId, unitId, topicId) => {}}
+          onRefresh={fetchState}
+          isSaving={isSaving}
+          selectedLanguage={(selectedLanguage === 'te' || selectedLanguage === 'hi' ? selectedLanguage : 'en')}
+          onLanguageChange={handleSelectLanguage}
+          onSwitchExperience={() => setIsExperienceSelectorOpen(true)}
+          onOpenSettings={() => {
+            window.history.pushState({ settings: true }, '');
+            setSettingsInitialTab('font');
+            setIsSettingsModalOpen(true);
+          }}
+          onOpenPracticeAppearance={() => {
+            window.history.pushState({ settings: true }, '');
+            setSettingsInitialTab('theme');
+            setIsSettingsModalOpen(true);
+          }}
+          onOpenSupport={() => setIsSupportModalOpen(true)}
+          onOpenAdmin={handleOpenAdminTrigger}
+          onOpenSubscriptions={() => setIsSubscriptionPlansModalOpen(true)}
+          onOpenGenerator={() => setIsMockGeneratorOpen(true)}
+          onStartMockTest={(test) => setActiveMockTest(test)}
+          onDeleteMockTest={async (testId) => {
+            await deleteMockTestFromFirestore(testId);
+            setFirestoreMockTests(prev => prev.filter(t => t.id !== testId));
+          }}
+          onOpenCheckout={(pack) => handleOpenCheckout(pack)}
+          onOpenSubscriptionPlans={() => setIsSubscriptionPlansModalOpen(true)}
+          bookmarks={bookmarks}
+          onUpdateBookmarks={(newBookmarks) => setBookmarks(newBookmarks)}
+          onLaunchBookmarkQuiz={(quizConfig: BookmarkQuizLaunchConfig) => {
+            if (!quizConfig.questions || quizConfig.questions.length === 0) return;
+            const firstQ = quizConfig.questions[0];
+            const session = {
+              subjectId: firstQ.subjectId || activeApp?.syllabus?.[0]?.id || 'bookmarks',
+              unitId: firstQ.unitId || '',
+              topicId: firstQ.topicId || '',
+              setName: quizConfig.title,
+              customQuestions: quizConfig.questions,
+              practiceMode: 'sets' as const,
+              fromBookmarks: true,
+              shuffleOptions: quizConfig.shuffleOptions,
+              countdownMinutes: quizConfig.countdownMinutes,
+            };
+            setActivePracticeSession(session);
+            try {
+              localStorage.setItem('aspirant_active_practice_session', JSON.stringify(session));
+            } catch {}
+          }}
+          mockTests={firestoreMockTests.length > 0 ? firestoreMockTests : (state.mockTests || [])}
+          mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
+          currentUserUid={currentUserUid}
+          currentUserName={currentUserName}
+          currentUserEmail={currentUserEmail}
+          isLoggedIn={isLoggedIn}
+          isAdminLoggedIn={isAdminLoggedIn}
+          onLogout={handleUserLogout}
+        />
+      ) : (
+        /* Mobile / Tablet Experience: EXACT existing layout preserved! */
+        <div 
+          className="min-h-screen w-full overflow-x-clip flex flex-col antialiased font-sans relative bg-gradient-to-br from-[#CFDEFF] via-[#DDD7FE] to-[#CBEFFF] py-0 sm:py-2 md:py-4 px-0 sm:px-2 md:px-4 lg:px-6"
+        >
+          <div className={`w-full max-w-full md:max-w-5xl lg:max-w-7xl xl:max-w-[1440px] 2xl:max-w-[1600px] mx-auto md:rounded-3xl lg:rounded-[2.5rem] md:shadow-2xl md:border md:border-indigo-200/90 ${screenCanvasClass} flex flex-col relative overflow-x-clip min-h-screen md:min-h-[95vh] transition-colors duration-300`}>
+            {/* 1. Full Top Bar Header ONLY on Home subjects screen; Common Main Side Navigation Drawer button on EVERY screen */}
+            <Header
+              apps={state.apps}
+              activeApp={activeApp}
+              setActiveAppId={(id) => {
+                setActiveAppId(id);
+                setActivePracticeSession(null);
+                setCurrentStudentView('home');
+              }}
+              onRefresh={fetchState}
+              isSaving={isSaving}
+              isAdminLoggedIn={isAdminLoggedIn}
+              onOpenAdmin={handleOpenAdminTrigger}
+              onOpenLegal={(type) => handleOpenLegal(type)}
+              onOpenSubscriptions={() => {
+                setIsSubscriptionPlansModalOpen(true);
+              }}
+              onOpenSettings={() => {
+                window.history.pushState({ settings: true }, '');
+                setSettingsInitialTab('font');
+                setIsSettingsModalOpen(true);
+              }}
+              onOpenPracticeAppearance={() => {
+                window.history.pushState({ settings: true }, '');
+                setSettingsInitialTab('theme');
+                setIsSettingsModalOpen(true);
+              }}
+              onLogout={handleUserLogout}
+              currentView={currentStudentView}
+              onSelectView={(view) => handleNavigateView(view)}
+              selectedLanguage={(selectedLanguage === 'te' || selectedLanguage === 'hi' ? selectedLanguage : 'en')}
+              practiceLanguage={selectedLanguage}
+              onPracticeLanguageChange={handleSelectLanguage}
+              onOpenSupport={() => setIsSupportModalOpen(true)}
+              onSwitchExperience={() => setIsExperienceSelectorOpen(true)}
+              showFullHeader={!activePracticeSession && currentStudentView === 'home'}
+              isPracticeMode={!!activePracticeSession}
+            />
 
         {/* Main Content Container with Compact Mobile Spacing */}
         <main
@@ -1497,6 +1645,8 @@ export default function App() {
       />
 
         </div>
-    </div>
+      </div>
+    )}
+  </>
   );
 }

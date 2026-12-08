@@ -55,10 +55,9 @@ export const ContentUploadReportModal: React.FC<ContentUploadReportModalProps> =
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 15;
 
-  if (!isOpen || !report) return null;
-
   // Filter issues
   const filteredIssues = useMemo(() => {
+    if (!report?.issues) return [];
     return report.issues.filter((issue) => {
       const matchType = issueTypeFilter === 'all' || issue.issueType === issueTypeFilter;
       const query = searchQuery.trim().toLowerCase();
@@ -72,13 +71,15 @@ export const ContentUploadReportModal: React.FC<ContentUploadReportModalProps> =
 
       return matchType && (rowMatch || reasonMatch || identMatch || snippetMatch || fieldMatch);
     });
-  }, [report.issues, issueTypeFilter, searchQuery]);
+  }, [report?.issues, issueTypeFilter, searchQuery]);
 
   const totalPages = Math.ceil(filteredIssues.length / pageSize) || 1;
   const paginatedIssues = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredIssues.slice(start, start + pageSize);
   }, [filteredIssues, currentPage]);
+
+  if (!isOpen || !report) return null;
 
   // Export CSV of rejected/failed items
   const handleDownloadCsv = () => {

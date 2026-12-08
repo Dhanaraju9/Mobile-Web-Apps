@@ -10,7 +10,7 @@ import {
   CreditCard, BarChart2, Newspaper, Info, Trophy, Lock, HelpCircle, 
   MessageSquare, Shield, FileText, Type, Sliders, Mail, AlertTriangle, 
   Sun, Moon, BookmarkCheck, LogOut, Sparkles, ChevronRight, Compass, Crown, Copy, Check,
-  Palette, ZoomIn, ZoomOut, RotateCcw, Languages
+  Palette, ZoomIn, ZoomOut, RotateCcw, Languages, Monitor
 } from 'lucide-react';
 
 import { LanguageCode, getTranslation } from '../lib/i18n';
@@ -39,6 +39,7 @@ interface HeaderProps {
   practiceLanguage?: string;
   onPracticeLanguageChange?: (langCode: string) => void;
   onOpenSupport?: () => void;
+  onSwitchExperience?: () => void;
   showFullHeader?: boolean;
   isPracticeMode?: boolean;
 }
@@ -62,6 +63,7 @@ function Header({
   practiceLanguage,
   onPracticeLanguageChange,
   onOpenSupport,
+  onSwitchExperience,
   showFullHeader = true,
   isPracticeMode = false,
 }: HeaderProps) {
@@ -306,6 +308,19 @@ function Header({
                   </span>
                 </div>
               </button>
+
+              {/* Switch to Desktop Experience Button */}
+              {onSwitchExperience && (
+                <button
+                  type="button"
+                  onClick={onSwitchExperience}
+                  className="hidden sm:flex items-center gap-1.5 h-10 px-3 rounded-xl bg-purple-100/90 hover:bg-purple-200 text-purple-950 border border-purple-300/80 text-xs font-bold transition-all cursor-pointer active:scale-95 shadow-2xs"
+                  title="Switch to Desktop Experience"
+                >
+                  <Monitor className="h-4 w-4 text-purple-700" />
+                  <span>Desktop</span>
+                </button>
+              )}
 
               {/* Refresh Button */}
               <button
@@ -773,6 +788,27 @@ function Header({
                             </div>
 
                             <div className="space-y-1 sm:space-y-1.5 mt-0.5">
+                              {/* Dual Experience Mode Switcher */}
+                              {onSwitchExperience && (
+                                <button
+                                  onClick={() => { setIsMenuOpen(false); onSwitchExperience(); }}
+                                  className="w-full py-1.5 sm:py-2 px-2 sm:px-2.5 rounded-lg sm:rounded-xl border border-purple-300 bg-gradient-to-r from-purple-50 via-indigo-50 to-teal-50 hover:bg-purple-100 text-left hover:translate-x-0.5 active:scale-[0.98] transition-all duration-100 cursor-pointer group flex items-center justify-between shadow-xs"
+                                >
+                                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+                                    <div className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                                      <Monitor className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <h3 className="text-[11px] sm:text-xs font-black text-purple-950 truncate leading-tight">
+                                        Desktop Experience
+                                      </h3>
+                                      <p className="text-[9px] sm:text-[10px] font-medium text-purple-800 truncate leading-tight">Switch to large-screen layout</p>
+                                    </div>
+                                  </div>
+                                  <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-purple-600 group-hover:translate-x-0.5 transition-transform" />
+                                </button>
+                              )}
+
                               {/* 1. Unified Help & Support */}
                               <button
                                 onClick={() => { setIsMenuOpen(false); onOpenSupport?.(); }}

@@ -38,6 +38,13 @@ import {
   DEFAULT_FONT_SETTINGS 
 } from '../lib/fontSettings';
 import { useMcqAppearance } from '../lib/mcqAppearanceStore';
+import { 
+  UiExperienceMode, 
+  getStoredExperienceMode, 
+  setStoredExperienceMode, 
+  detectDeviceDefaultExperience,
+  EXPERIENCE_CHANGED_EVENT
+} from '../lib/experienceMode';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -119,6 +126,16 @@ export default function SettingsModal({
     } catch (e) {}
     return 'large';
   });
+
+  // Dual Experience Mode state
+  const [experienceMode, setExperienceMode] = useState<UiExperienceMode>(() => {
+    return getStoredExperienceMode() || detectDeviceDefaultExperience();
+  });
+
+  const handleSelectExperienceMode = (mode: UiExperienceMode) => {
+    setExperienceMode(mode);
+    setStoredExperienceMode(mode);
+  };
 
   const handleSelectScreenSize = (size: 'small' | 'medium' | 'large' | 'xl') => {
     setScreenSize(size);
@@ -700,8 +717,80 @@ export default function SettingsModal({
             )}
 
             {/* TAB 5: MCQ PRACTICE SCREEN SIZE */}
+            {/* TAB 5: DUAL EXPERIENCE & SCREEN SIZE */}
             {activeTab === 'screensize' && (
-              <div className="space-y-3 animate-in fade-in duration-150">
+              <div className="space-y-4 animate-in fade-in duration-150">
+                {/* Dual Experience Mode Selection */}
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/80 via-purple-50/80 to-teal-50/80 border border-indigo-200/90 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-black text-slate-900 tracking-tight">
+                        Learning Academy – Dual Experience UI
+                      </h4>
+                      <p className="text-[11px] text-slate-600 mt-0.5">
+                        Switch between Desktop (multi-column dashboard) and Mobile/Tablet (compact touch) interfaces anytime.
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-black uppercase text-indigo-700 bg-indigo-100/80 px-2.5 py-0.5 rounded-full border border-indigo-200 shrink-0">
+                      Active: {experienceMode === 'desktop' ? 'Desktop' : 'Mobile/Tablet'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {/* Desktop Experience Card */}
+                    <button
+                      type="button"
+                      onClick={() => handleSelectExperienceMode('desktop')}
+                      className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
+                        experienceMode === 'desktop'
+                          ? 'bg-purple-100/90 border-purple-500 ring-2 ring-purple-500/30 text-purple-950 shadow-xs'
+                          : 'bg-white/80 hover:bg-white border-purple-200 text-slate-700'
+                      }`}
+                    >
+                      <div className={`p-2 rounded-lg shrink-0 ${experienceMode === 'desktop' ? 'bg-purple-600 text-white' : 'bg-purple-100 text-purple-700'}`}>
+                        <Monitor className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black text-slate-900">Desktop Experience</span>
+                          {experienceMode === 'desktop' && <CheckCircle2 className="w-3.5 h-3.5 text-purple-600 shrink-0" />}
+                        </div>
+                        <p className="text-[10px] text-slate-600 mt-0.5 leading-snug">
+                          Multi-column dashboard, persistent sidebar, spacious 2-column examination arena.
+                        </p>
+                      </div>
+                    </button>
+
+                    {/* Mobile / Tablet Experience Card */}
+                    <button
+                      type="button"
+                      onClick={() => handleSelectExperienceMode('mobile')}
+                      className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
+                        experienceMode === 'mobile'
+                          ? 'bg-teal-100/90 border-teal-500 ring-2 ring-teal-500/30 text-teal-950 shadow-xs'
+                          : 'bg-white/80 hover:bg-white border-teal-200 text-slate-700'
+                      }`}
+                    >
+                      <div className={`p-2 rounded-lg shrink-0 ${experienceMode === 'mobile' ? 'bg-teal-600 text-white' : 'bg-teal-100 text-teal-700'}`}>
+                        <Smartphone className="w-4 h-4" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black text-slate-900">Mobile / Tablet</span>
+                          {experienceMode === 'mobile' && <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
+                        </div>
+                        <p className="text-[10px] text-slate-600 mt-0.5 leading-snug">
+                          Compact touch-friendly flow, slide-in drawer, focused single-column reading.
+                        </p>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 pt-1">
+                  MCQ Practice Screen Width Constraint
+                </div>
+
                 <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {[
                     {
