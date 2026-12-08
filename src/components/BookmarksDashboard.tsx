@@ -638,7 +638,7 @@ export const BookmarksDashboard: React.FC<BookmarksDashboardProps> = ({
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-2 sm:px-5 py-2 sm:py-4 space-y-2.5 sm:space-y-4 pb-20 text-slate-900">
+    <div className="w-full max-w-full px-2 sm:px-5 py-2 sm:py-4 space-y-2.5 sm:space-y-4 pb-20 text-slate-900">
       {/* 1. Compact Mobile-Friendly Revision Library Header */}
       <motion.section
         initial={{ opacity: 0, y: -8 }}
@@ -1446,7 +1446,7 @@ export const BookmarksDashboard: React.FC<BookmarksDashboardProps> = ({
           </div>
 
           {/* Question Cards */}
-          <div className={cardDensity === 'compact' ? 'space-y-1.5' : 'space-y-2 sm:space-y-2.5'}>
+          <div className={cardDensity === 'compact' ? 'grid grid-cols-1 xl:grid-cols-2 gap-2 items-start' : 'grid grid-cols-1 xl:grid-cols-2 gap-2.5 sm:gap-3 items-start'}>
             {paginatedList.map((item, idx) => {
               const globalNum = (safePage - 1) * ITEMS_PER_PAGE + idx + 1;
               const isSelected = selectedIds.includes(item.id);

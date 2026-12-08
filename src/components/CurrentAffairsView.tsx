@@ -52,6 +52,8 @@ interface CurrentAffairsViewProps {
   onBackToHome: () => void;
   selectedLanguage: string;
   onLanguageChange?: (lang: string) => void;
+  isDesktopMode?: boolean;
+  onOpenPracticeAppearance?: () => void;
 }
 
 type ActiveSection = 'hub' | 'articles' | 'facts' | 'mcqs' | 'pdfs';
@@ -550,7 +552,7 @@ function HeroPosterArtwork() {
       viewBox="0 0 420 220"
       fill="none"
       preserveAspectRatio="xMaxYMid slice"
-      className="absolute right-0 top-0 bottom-0 h-full w-[66%] sm:w-[58%] pointer-events-none select-none"
+      className="absolute right-0 top-0 bottom-0 h-full w-[66%] sm:w-[58%] lg:w-[52%] xl:w-[48%] pointer-events-none select-none"
       aria-hidden="true"
     >
       <defs>
@@ -856,6 +858,8 @@ export default function CurrentAffairsView({
   onBackToHome,
   selectedLanguage,
   onLanguageChange,
+  isDesktopMode = false,
+  onOpenPracticeAppearance,
 }: CurrentAffairsViewProps) {
   const { scaledTextStyle } = useMcqFontSize();
 
@@ -1181,8 +1185,8 @@ export default function CurrentAffairsView({
 
   const latestHubArticles = useMemo(() => {
     const source = q ? filteredArticles : effectiveArticles;
-    return source.slice(0, 3);
-  }, [effectiveArticles, filteredArticles, q]);
+    return source.slice(0, isDesktopMode ? 6 : 3);
+  }, [effectiveArticles, filteredArticles, q, isDesktopMode]);
 
   const heroEditionTitle = featuredMagazine
     ? featuredMagazine.title || `${featuredMagazine.month} ${featuredMagazine.year}`
@@ -1195,9 +1199,9 @@ export default function CurrentAffairsView({
 
   return (
     <div
-      className={`relative px-3 sm:px-5 pt-3 ${
+      className={`relative px-3 sm:px-5 ${isDesktopMode ? 'lg:px-8 rounded-3xl min-h-full' : 'min-h-screen md:min-h-[95vh] md:rounded-3xl lg:rounded-[2.5rem]'} pt-3 ${
         activeSection === 'hub' ? 'pb-12' : 'pb-8'
-      } min-h-screen md:min-h-[95vh] bg-gradient-to-br from-[#FBEBD4] via-[#FBE2DA] to-[#EFE4FF] overflow-hidden md:rounded-3xl lg:rounded-[2.5rem]`}
+      } bg-gradient-to-br from-[#FBEBD4] via-[#FBE2DA] to-[#EFE4FF] overflow-hidden`}
     >
       {/* Subtle Botanical Corner Watermarks */}
       <svg
@@ -1240,12 +1244,12 @@ export default function CurrentAffairsView({
         />
       </svg>
 
-      {/* Main Centered Editorial Column (max-w-3xl matches Header's sticky 3-line Menu alignment identically) */}
-      <div className="relative z-10 mx-auto max-w-3xl">
+      {/* Main Editorial Column: full-width in Desktop Mode, centered editorial max-w-3xl on mobile */}
+      <div className={`relative z-10 ${isDesktopMode ? 'w-full max-w-full' : 'mx-auto max-w-3xl'}`}>
         {activeSection === 'hub' ? (
-          /* HUB TOP HEADER (Left slot reserved for common side navigation button) */
+          /* HUB TOP HEADER (Left slot reserved for common side navigation button on mobile) */
           <header className="flex items-start justify-between gap-2 pb-2.5">
-            <div className="h-10 w-10 sm:h-11 sm:w-11 shrink-0" aria-hidden="true" />
+            <div className={`${isDesktopMode ? 'w-10' : 'h-10 w-10 sm:h-11 sm:w-11'} shrink-0`} aria-hidden="true" />
 
             {/* Center Brand Title & Lotus Divider */}
             <div className="flex flex-col items-center text-center flex-1 min-w-0 px-1">
@@ -1303,8 +1307,10 @@ export default function CurrentAffairsView({
           <header className="pb-2.5 mb-2.5 border-b border-[#E4D5B7]/80">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-4 min-w-0">
-                {/* Exact reserved slot matching Header's sticky 3-line Menu button so it never overlaps Back */}
-                <div className="h-10 w-10 sm:h-11 sm:w-11 shrink-0" aria-hidden="true" />
+                {/* Exact reserved slot matching Header's sticky 3-line Menu button on mobile */}
+                {!isDesktopMode && (
+                  <div className="h-10 w-10 sm:h-11 sm:w-11 shrink-0" aria-hidden="true" />
+                )}
 
                 <button
                   type="button"
@@ -1434,7 +1440,7 @@ export default function CurrentAffairsView({
               </svg>
 
               {/* Poster Left Copy & CTA */}
-              <div className="relative z-10 px-4 py-4 sm:px-6 sm:py-6 max-w-[68%] sm:max-w-[62%]">
+              <div className={`relative z-10 px-4 py-4 sm:px-6 sm:py-6 ${isDesktopMode ? 'lg:px-10 lg:py-8 max-w-[68%] sm:max-w-[62%] lg:max-w-[58%]' : 'max-w-[68%] sm:max-w-[62%]'}`}>
                 {/* Golden MONTHLY EDITION Badge */}
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#E4BE62] via-[#F4DA8A] to-[#DCAC49] text-[#1D281D] shadow-sm">
                   <Crown className="w-3.5 h-3.5 fill-[#1D281D] text-[#1D281D]" />
@@ -1444,12 +1450,12 @@ export default function CurrentAffairsView({
                 </div>
 
                 {/* Big White Serif Month & Year */}
-                <h2 className="font-['Merriweather',Georgia,serif] font-bold text-white text-[24px] sm:text-[34px] leading-[1.12] tracking-tight mt-2.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.28)]">
+                <h2 className={`font-['Merriweather',Georgia,serif] font-bold text-white text-[24px] sm:text-[34px] ${isDesktopMode ? 'lg:text-[40px]' : ''} leading-[1.12] tracking-tight mt-2.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.28)]`}>
                   {heroEditionTitle}
                 </h2>
 
                 {/* Subtitle */}
-                <p className="text-[#E6F4F0] text-[12px] sm:text-[14px] font-normal leading-[1.35] mt-1.5 max-w-[215px] sm:max-w-[290px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
+                <p className={`text-[#E6F4F0] text-[12px] sm:text-[14px] ${isDesktopMode ? 'lg:text-[15px] lg:max-w-xl' : 'max-w-[215px] sm:max-w-[290px]'} font-normal leading-[1.35] mt-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]`}>
                   {heroEditionSubtitle}
                 </p>
 
@@ -1568,7 +1574,7 @@ export default function CurrentAffairsView({
               </div>
 
               {/* Article Cards List */}
-              <div className="space-y-2.5 sm:space-y-3">
+              <div className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3.5' : 'space-y-2.5 sm:space-y-3'}>
                 {latestHubArticles.map((article) => {
                   const thumbSrc =
                     article.imageUrl ||
@@ -1630,7 +1636,7 @@ export default function CurrentAffairsView({
                 })}
 
                 {latestHubArticles.length === 0 && (
-                  <div className="bg-white/80 rounded-[18px] p-6 text-center border border-[#ECE4D4] text-sm text-[#4A615B]">
+                  <div className="col-span-full bg-white/80 rounded-[18px] p-6 text-center border border-[#ECE4D4] text-sm text-[#4A615B]">
                     No articles match “{searchQuery}”.
                   </div>
                 )}
@@ -1715,7 +1721,7 @@ export default function CurrentAffairsView({
             </div>
 
             {/* Article cards */}
-            <div className="space-y-2">
+            <div className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3.5' : 'space-y-2'}>
               {filteredArticles.map((article) => {
                 const saved = isBookmarked(bookmarks, 'current_affairs', article.id);
                 const thumbSrc =
@@ -1794,7 +1800,7 @@ export default function CurrentAffairsView({
               })}
 
               {filteredArticles.length === 0 && (
-                <div className="bg-white rounded-2xl p-6 text-center border border-[#ECE4D4]">
+                <div className="col-span-full bg-white rounded-2xl p-6 text-center border border-[#ECE4D4]">
                   <Newspaper className="w-7 h-7 text-[#9AB0A8] mx-auto mb-1.5" />
                   <p className="font-bold text-[#073E35] text-xs sm:text-sm">No matching articles found</p>
                   <p className="text-[11px] text-[#5B6E68] mt-0.5">
@@ -1828,7 +1834,7 @@ export default function CurrentAffairsView({
             </div>
 
             {/* Facts List */}
-            <div className="space-y-2">
+            <div className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start' : 'space-y-2'}>
               {filteredFacts.map((fact) => (
                 <div
                   key={fact.id}
@@ -1894,7 +1900,7 @@ export default function CurrentAffairsView({
               ))}
 
               {filteredFacts.length === 0 && (
-                <div className="bg-white rounded-2xl p-6 text-center border border-[#ECE2CC]">
+                <div className="col-span-full bg-white rounded-2xl p-6 text-center border border-[#ECE2CC]">
                   <Lightbulb className="w-7 h-7 text-[#D5A74F] mx-auto mb-1.5" />
                   <p className="font-bold text-[#073E35] text-xs sm:text-sm">No matching facts found</p>
                 </div>
@@ -1925,7 +1931,7 @@ export default function CurrentAffairsView({
             </div>
 
             {/* MCQ Pack Cards */}
-            <div className="space-y-2">
+            <div className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3.5' : 'space-y-2'}>
               {filteredMcqPacks.map((pack) => {
                 const savedScore = mcqScores[pack.id];
                 const pct = savedScore
@@ -1984,7 +1990,7 @@ export default function CurrentAffairsView({
               })}
 
               {filteredMcqPacks.length === 0 && (
-                <div className="bg-white rounded-2xl p-6 text-center border border-[#E4DFF5]">
+                <div className="col-span-full bg-white rounded-2xl p-6 text-center border border-[#E4DFF5]">
                   <Target className="w-7 h-7 text-[#8E82D6] mx-auto mb-1.5" />
                   <p className="font-bold text-[#073E35] text-xs sm:text-sm">No matching MCQ sets found</p>
                 </div>
@@ -2015,7 +2021,7 @@ export default function CurrentAffairsView({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className={isDesktopMode ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'}>
               {filteredMagazines.map((mag) => (
                 <div
                   key={mag.id}
@@ -2099,7 +2105,7 @@ export default function CurrentAffairsView({
                       handleOpenMagazinePdf(null);
                     }
                   }}
-                  className="sm:col-span-2 bg-white rounded-2xl overflow-hidden border border-[#EED9D4] shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col sm:flex-row"
+                  className="col-span-full bg-white rounded-2xl overflow-hidden border border-[#EED9D4] shadow-xs hover:shadow-md transition-all cursor-pointer group flex flex-col sm:flex-row"
                 >
                   <div className="sm:w-44 bg-gradient-to-br from-[#07463F] to-[#136B5E] p-3 flex flex-col justify-between text-white shrink-0">
                     <span className="inline-flex items-center gap-1 text-[#F3D88B] text-[10px] font-bold uppercase tracking-wider">
@@ -2142,7 +2148,7 @@ export default function CurrentAffairsView({
       {selectedArticle &&
         createPortal(
           <div className="fixed inset-0 z-[95] bg-[#06241F]/65 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4">
-            <div className="bg-[#FDFBF5] w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-3xl sm:rounded-3xl border border-[#E5D8BC] shadow-2xl flex flex-col overflow-hidden">
+            <div className="bg-[#FDFBF5] w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-4xl lg:max-w-5xl sm:rounded-3xl border border-[#E5D8BC] shadow-2xl flex flex-col overflow-hidden">
               {/* Reader Sticky Top Bar */}
               <div className="flex items-center justify-between gap-2 px-4 py-3 bg-[#074036] text-white shrink-0">
                 <button
@@ -2407,7 +2413,7 @@ export default function CurrentAffairsView({
       {selectedFactLink &&
         createPortal(
           <div className="fixed inset-0 z-[95] bg-[#06241F]/65 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4">
-            <div className="bg-[#FDFBF5] w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:rounded-3xl border border-[#E5D8BC] shadow-2xl flex flex-col overflow-hidden">
+            <div className="bg-[#FDFBF5] w-full h-full sm:h-auto sm:max-h-[90vh] sm:max-w-4xl lg:max-w-5xl sm:rounded-3xl border border-[#E5D8BC] shadow-2xl flex flex-col overflow-hidden">
               <div className="flex items-center justify-between gap-2 px-4 py-3 bg-[#074036] text-white shrink-0">
                 <button
                   type="button"
@@ -2537,6 +2543,7 @@ export default function CurrentAffairsView({
           activeApp={activeApp}
           selectedLanguage={selectedLanguage}
           onLanguageChange={onLanguageChange}
+          onOpenPracticeAppearance={onOpenPracticeAppearance}
           onClose={() => setActiveMcqPack(null)}
           onComplete={(packId, score, total) => {
             setMcqScores((prev) => ({ ...prev, [packId]: { score, total } }));

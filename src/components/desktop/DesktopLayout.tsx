@@ -1,16 +1,25 @@
 import React from 'react';
 import DesktopSidebar from './DesktopSidebar';
 import DesktopHeader from './DesktopHeader';
-import DesktopStudentHome from './DesktopStudentHome';
-import DesktopPracticeArena from './DesktopPracticeArena';
-import DesktopSyllabusView from './DesktopSyllabusView';
+import StudentHome from '../StudentHome';
+import SyllabusExplore from '../SyllabusExplore';
+import PracticeArena from '../PracticeArena';
 import CurrentAffairsView from '../CurrentAffairsView';
 import MockTestsList from '../MockTestsList';
 import { BookmarksDashboard } from '../BookmarksDashboard';
 import PerformanceBoard from '../PerformanceBoard';
 import LeaderboardView from '../LeaderboardView';
 import ProfileView from '../ProfileView';
-import { AppConfig, AppState, BookmarkItem, MockTest, MockTestAttempt, Question, SubscriptionPackage, CurrentAffairsItem, Poster } from '../../types';
+import {
+  AppConfig,
+  AppState,
+  BookmarkItem,
+  MockTest,
+  MockTestAttempt,
+  NotificationItem,
+  Question,
+  SubscriptionPackage,
+} from '../../types';
 
 interface DesktopLayoutProps {
   state: AppState;
@@ -23,8 +32,18 @@ interface DesktopLayoutProps {
   onQuestionAnswered: (qId: string, opt: 'A' | 'B' | 'C' | 'D', isCorrect: boolean) => void;
   onSelectSubtopic: (subjectId: string, unitId: string, topicId: string, subtopic: string) => void;
   onSelectSubject?: (subjectId: string) => void;
-  onSelectSet?: (subjectId: string, unitId: string, topicId: string, setId: number, setName: string) => void;
-  onOpenTheoryNotes?: (subjectId: string, unitId: string, topicId: string) => void;
+  selectedSyllabusSubjectId?: string;
+  onSelectSet?: (
+    subjectId: string,
+    unitId: string,
+    topicId: string,
+    setId: number,
+    setName: string,
+    questionList?: Question[]
+  ) => void;
+  onStartFocusedQuiz?: (quizQuestions: Question[], quizTitle: string) => void;
+  onOpenLegal?: (type: 'privacy' | 'terms') => void;
+  notifications?: NotificationItem[];
   onRefresh: () => void;
   isSaving: boolean;
   selectedLanguage: string;
@@ -64,8 +83,11 @@ export default function DesktopLayout({
   onQuestionAnswered,
   onSelectSubtopic,
   onSelectSubject,
+  selectedSyllabusSubjectId,
   onSelectSet,
-  onOpenTheoryNotes,
+  onStartFocusedQuiz,
+  onOpenLegal,
+  notifications = [],
   onRefresh,
   isSaving,
   selectedLanguage,
@@ -93,9 +115,27 @@ export default function DesktopLayout({
   isAdminLoggedIn,
   onLogout,
 }: DesktopLayoutProps) {
+  const screenCanvasClass = activePracticeSession
+    ? 'bg-gradient-to-br from-[#DFE8FF] via-[#ECE7FF] to-[#E0F5FF]'
+    : currentView === 'home'
+      ? 'bg-gradient-to-br from-[#DCE8FF] via-[#E9EEFF] to-[#F1E8FF]'
+      : currentView === 'syllabus'
+        ? 'bg-gradient-to-br from-[#D8F7EE] via-[#E5FBF6] to-[#DFEEFF]'
+        : currentView === 'mock-tests'
+          ? 'bg-gradient-to-br from-[#FFEEC9] via-[#FFF4DC] to-[#FFE8DB]'
+          : currentView === 'current-affairs'
+            ? 'bg-gradient-to-br from-[#F6EED5] via-[#F2F0DC] to-[#E3F3EA]'
+            : currentView === 'bookmarks'
+              ? 'bg-gradient-to-br from-[#FCE3F0] via-[#F3E8FF] to-[#E5EEFF]'
+              : currentView === 'performance'
+                ? 'bg-gradient-to-br from-[#D4E4FF] via-[#DCEEFF] to-[#E0D9FF]'
+                : currentView === 'leaderboard'
+                  ? 'bg-gradient-to-br from-[#FFF0CA] via-[#F6EBFF] to-[#E2ECFF]'
+                  : 'bg-gradient-to-br from-[#FFE6DD] via-[#F6EAFF] to-[#E3F0FF]';
+
   return (
     <div className="min-h-screen w-full flex bg-gradient-to-br from-[#F4F6FD] via-[#FAF8FF] to-[#F1FAF6] font-sans text-slate-900 antialiased overflow-x-hidden selection:bg-purple-200 selection:text-purple-900">
-      {/* 1. PROFESSIONAL FIXED DESKTOP SIDEBAR */}
+      {/* 1. DESKTOP SIDEBAR */}
       <DesktopSidebar
         activeApp={activeApp}
         currentView={currentView}
@@ -111,8 +151,8 @@ export default function DesktopLayout({
         isLoggedIn={isLoggedIn}
       />
 
-      {/* 2. MAIN DESKTOP COLUMN (Top Navigation + Content Workspace) */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
+      {/* 2. MAIN DESKTOP WORKSPACE */}
+      <div className={`flex-1 flex flex-col min-w-0 h-screen overflow-y-auto ${screenCanvasClass} transition-colors duration-300`}>
         {/* TOP BAR */}
         <DesktopHeader
           apps={state.apps}
@@ -134,39 +174,61 @@ export default function DesktopLayout({
           onLogout={onLogout}
         />
 
-        {/* WORKSPACE CONTENT ARENA */}
-        <main className="flex-1 px-6 lg:px-10 py-6 overflow-x-hidden">
+        {/* FULL-WIDTH WORKSPACE CONTENT ARENA (Exact Mobile Design & Feature Parity, Expanded for Desktop) */}
+        <main
+          className={`flex-1 w-full max-w-full overflow-x-hidden ${
+            currentView === 'current-affairs' && !activePracticeSession
+              ? 'px-3 sm:px-4 lg:px-5 py-3'
+              : 'px-3 sm:px-5 lg:px-6 py-4'
+          }`}
+        >
           {activePracticeSession ? (
-            /* ACTIVE MCQ PRACTICE ARENA (DESKTOP) */
-            <DesktopPracticeArena
-              activeApp={activeApp}
-              subjectId={activePracticeSession.subjectId}
-              unitId={activePracticeSession.unitId}
-              topicId={activePracticeSession.topicId}
-              subtopic={activePracticeSession.subtopic || ''}
-              setId={activePracticeSession.setId}
-              setName={activePracticeSession.setName}
-              customQuestions={activePracticeSession.customQuestions}
-              questions={state.questions}
-              practiceMode={activePracticeSession.practiceMode || (activePracticeSession.setId !== undefined || activePracticeSession.setName ? 'sets' : 'subtopics')}
-              shuffleOptions={activePracticeSession.shuffleOptions}
-              countdownMinutes={activePracticeSession.countdownMinutes}
-              onQuestionAnswered={onQuestionAnswered}
-              onBackToHome={onBackFromPractice}
-              selectedLanguage={selectedLanguage}
-              onLanguageChange={onLanguageChange}
-            />
+            /* ACTIVE MCQ PRACTICE ARENA (Full Mobile Parity + Practice Appearance + Wide Desktop Support) */
+            <div className="w-full screen-open-combo">
+              <PracticeArena
+                activeApp={activeApp}
+                subjectId={activePracticeSession.subjectId}
+                unitId={activePracticeSession.unitId}
+                topicId={activePracticeSession.topicId}
+                subtopic={activePracticeSession.subtopic || ''}
+                setId={activePracticeSession.setId}
+                setName={activePracticeSession.setName}
+                customQuestions={activePracticeSession.customQuestions}
+                questions={state.questions}
+                practiceMode={
+                  activePracticeSession.practiceMode ||
+                  (activePracticeSession.setId !== undefined || activePracticeSession.setName ? 'sets' : 'subtopics')
+                }
+                shuffleOptions={activePracticeSession.shuffleOptions}
+                countdownMinutes={activePracticeSession.countdownMinutes}
+                onQuestionAnswered={onQuestionAnswered}
+                onBackToHome={onBackFromPractice}
+                onSelectSubtopic={onSelectSubtopic}
+                onSelectSet={(sId, uId, tId, sIdNum, sName, qList) => {
+                  onSelectSet?.(sId, uId, tId, sIdNum, sName, qList);
+                }}
+                onOpenSettings={onOpenSettings}
+                onOpenPracticeAppearance={onOpenPracticeAppearance}
+                isDesktopMode={true}
+                selectedLanguage={selectedLanguage}
+                onLanguageChange={onLanguageChange}
+              />
+            </div>
           ) : currentView === 'home' ? (
-            /* DASHBOARD & SUBJECTS (DESKTOP) */
-            <DesktopStudentHome
+            /* DASHBOARD & SUBJECTS (Exact Mobile Design & Features + Wide Desktop Grid) */
+            <StudentHome
               activeApp={activeApp}
-              apps={state.apps}
-              questions={state.questions}
+              apps={state.apps || []}
+              questions={state.questions || []}
               posters={state.posters || []}
               currentAffairs={state.currentAffairs || []}
               subscriptions={state.subscriptions || []}
+              notifications={notifications}
+              onSelectApp={setActiveAppId}
               onSelectSubtopic={onSelectSubtopic}
-              onSelectSubject={onSelectSubject}
+              onSelectSubject={(subjectId) => {
+                onSelectSubject?.(subjectId);
+              }}
               onOpenCheckout={onOpenCheckout}
               onOpenSubscriptionPlans={onOpenSubscriptionPlans}
               onNavigateToCurrentAffairs={() => onSelectView('current-affairs')}
@@ -174,104 +236,102 @@ export default function DesktopLayout({
               onNavigateToBookmarks={() => onSelectView('bookmarks')}
               onOpenGenerator={onOpenGenerator}
               selectedLanguage={selectedLanguage}
+              isDesktopMode={true}
             />
           ) : currentView === 'syllabus' ? (
-            /* SYLLABUS HIERARCHY (DESKTOP) */
-            <DesktopSyllabusView
+            /* SYLLABUS HIERARCHY & SUBTOPICS (Exact Mobile Design & Features + Wide Desktop Grid) */
+            <SyllabusExplore
               activeApp={activeApp}
-              questions={state.questions}
+              questions={state.questions || []}
+              initialSubjectId={selectedSyllabusSubjectId}
               onSelectSubtopic={onSelectSubtopic}
-              onSelectSet={onSelectSet}
-              onSelectSubject={onSelectSubject}
+              onSelectSet={(sId, uId, tId, sIdNum, sName, qList) => {
+                onSelectSet?.(sId, uId, tId, sIdNum, sName, qList);
+              }}
               onBackToHome={() => onSelectView('home')}
-              onOpenTheoryNotes={onOpenTheoryNotes}
+              onOpenSubscriptionPlans={onOpenSubscriptionPlans}
               selectedLanguage={selectedLanguage}
             />
           ) : currentView === 'mock-tests' ? (
-            /* MOCK TESTS (DESKTOP) */
-            <div className="max-w-[1600px] mx-auto">
-              <MockTestsList
-                mockTests={mockTests}
-                mockTestAttempts={mockTestAttempts}
-                activeApp={activeApp}
-                userId={currentUserUid || 'user-guest'}
-                onOpenGenerator={onOpenGenerator}
-                onStartTest={onStartMockTest}
-                onDeleteTest={onDeleteMockTest}
-              />
-            </div>
+            /* MOCK TESTS (DESKTOP WIDE) */
+            <MockTestsList
+              mockTests={mockTests}
+              mockTestAttempts={mockTestAttempts}
+              activeApp={activeApp}
+              userId={currentUserUid || 'user-guest'}
+              onOpenGenerator={onOpenGenerator}
+              onStartTest={onStartMockTest}
+              onDeleteTest={onDeleteMockTest}
+            />
           ) : currentView === 'current-affairs' ? (
-            /* CURRENT AFFAIRS (DESKTOP) */
-            <div className="max-w-[1600px] mx-auto">
-              <CurrentAffairsView
-                activeApp={activeApp}
-                currentAffairs={state.currentAffairs || []}
-                caFacts={state.caFacts || []}
-                caMcqPacks={state.caMcqPacks || []}
-                caMagazines={state.caMagazines || []}
-                onBackToHome={() => onSelectView('home')}
-                selectedLanguage={selectedLanguage}
-                onLanguageChange={onLanguageChange}
-              />
-            </div>
+            /* CURRENT AFFAIRS (DESKTOP WIDE) */
+            <CurrentAffairsView
+              activeApp={activeApp}
+              currentAffairs={state.currentAffairs || []}
+              caFacts={state.caFacts || []}
+              caMcqPacks={state.caMcqPacks || []}
+              caMagazines={state.caMagazines || []}
+              onBackToHome={() => onSelectView('home')}
+              selectedLanguage={selectedLanguage}
+              onLanguageChange={onLanguageChange}
+              isDesktopMode={true}
+              onOpenPracticeAppearance={onOpenPracticeAppearance}
+            />
           ) : currentView === 'bookmarks' ? (
-            /* BOOKMARKS (DESKTOP) */
-            <div className="max-w-[1600px] mx-auto">
-              <BookmarksDashboard
-                bookmarks={bookmarks}
-                onUpdateBookmarks={onUpdateBookmarks}
-                appConfig={activeApp}
-                userId={currentUserUid || undefined}
-                onNavigateToPractice={() => onSelectView('home')}
-                onLaunchBookmarkQuiz={onLaunchBookmarkQuiz}
-              />
-            </div>
+            /* BOOKMARKS (DESKTOP WIDE) */
+            <BookmarksDashboard
+              bookmarks={bookmarks}
+              onUpdateBookmarks={onUpdateBookmarks}
+              appConfig={activeApp}
+              userId={currentUserUid || undefined}
+              onNavigateToPractice={() => onSelectView('home')}
+              onLaunchBookmarkQuiz={onLaunchBookmarkQuiz}
+            />
           ) : currentView === 'performance' ? (
-            /* PERFORMANCE ANALYTICS (DESKTOP) */
-            <div className="max-w-[1600px] mx-auto">
-              <PerformanceBoard
-                activeApp={activeApp}
-                apps={state.apps || []}
-                questions={state.questions || []}
-                mockTests={mockTests}
-                mockTestAttempts={mockTestAttempts}
-                bookmarks={bookmarks}
-                userId={currentUserUid || undefined}
-                onOpenBookmarks={() => onSelectView('bookmarks')}
-                onOpenMockTests={() => onSelectView('mock-tests')}
-                onOpenSyllabus={(subjectId) => {
-                  if (onSelectSubject && subjectId) onSelectSubject(subjectId);
-                  onSelectView('syllabus');
-                }}
-              />
-            </div>
+            /* PERFORMANCE ANALYTICS (DESKTOP WIDE) */
+            <PerformanceBoard
+              activeApp={activeApp}
+              apps={state.apps || []}
+              questions={state.questions || []}
+              mockTests={mockTests}
+              mockTestAttempts={mockTestAttempts}
+              bookmarks={bookmarks}
+              userId={currentUserUid || undefined}
+              onStartTopicPractice={(subjectId, unitId, topicId, subtopic) => {
+                onSelectSubtopic(subjectId, unitId, topicId, subtopic || '');
+              }}
+              onStartFocusedQuiz={onStartFocusedQuiz}
+              onOpenBookmarks={() => onSelectView('bookmarks')}
+              onOpenMockTests={() => onSelectView('mock-tests')}
+              onOpenSyllabus={(subjectId) => {
+                if (onSelectSubject && subjectId) onSelectSubject(subjectId);
+                onSelectView('syllabus');
+              }}
+            />
           ) : currentView === 'leaderboard' ? (
-            /* LEADERBOARD (DESKTOP) */
-            <div className="max-w-[1600px] mx-auto">
-              <LeaderboardView
-                activeApp={activeApp}
-                apps={state.apps || []}
-                mockTestAttempts={mockTestAttempts}
-                userId={currentUserUid || undefined}
-                onStartPractice={() => onSelectView('syllabus')}
-                onOpenMockTests={() => onSelectView('mock-tests')}
-              />
-            </div>
+            /* LEADERBOARD (DESKTOP WIDE) */
+            <LeaderboardView
+              activeApp={activeApp}
+              apps={state.apps || []}
+              mockTestAttempts={mockTestAttempts}
+              userId={currentUserUid || undefined}
+              onStartPractice={() => onSelectView('syllabus')}
+              onOpenMockTests={() => onSelectView('mock-tests')}
+            />
           ) : currentView === 'profile' ? (
-            /* PROFILE (DESKTOP) */
-            <div className="max-w-[1600px] mx-auto">
-              <ProfileView
-                activeApp={activeApp}
-                subscriptions={state.subscriptions || []}
-                subscriptionHistory={state.subscriptionHistory || []}
-                paymentHistory={state.paymentHistory || []}
-                onOpenCheckout={onOpenCheckout}
-                onLogout={onLogout}
-                onOpenSettings={onOpenSettings}
-                onOpenSupport={onOpenSupport}
-                onOpenLeaderboard={() => onSelectView('leaderboard')}
-              />
-            </div>
+            /* PROFILE (DESKTOP WIDE) */
+            <ProfileView
+              activeApp={activeApp}
+              subscriptions={state.subscriptions || []}
+              subscriptionHistory={state.subscriptionHistory || []}
+              paymentHistory={state.paymentHistory || []}
+              onOpenCheckout={onOpenCheckout}
+              onLogout={onLogout}
+              onOpenLegal={onOpenLegal}
+              onOpenSettings={onOpenSettings}
+              onOpenSupport={onOpenSupport}
+              onOpenLeaderboard={() => onSelectView('leaderboard')}
+            />
           ) : null}
         </main>
       </div>

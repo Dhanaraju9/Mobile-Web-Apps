@@ -30,6 +30,7 @@ interface StudentHomeProps {
   onNavigateToBookmarks?: () => void;
   onOpenGenerator?: () => void;
   selectedLanguage: string;
+  isDesktopMode?: boolean;
 }
 
 export default function StudentHome({
@@ -50,6 +51,7 @@ export default function StudentHome({
   onNavigateToBookmarks,
   onOpenGenerator,
   selectedLanguage,
+  isDesktopMode = false,
 }: StudentHomeProps) {
   const examPrefix = (activeApp?.name || 'Exam').split(' ')[0] || 'Exam';
   const syllabusList = activeApp?.syllabus || [];
@@ -607,7 +609,7 @@ export default function StudentHome({
   };
 
   return (
-    <div className="space-y-6 pb-6 md:pb-8 font-sans">
+    <div className="w-full max-w-full space-y-6 pb-6 md:pb-8 font-sans">
       
       {/* HEADER BAR (Always Visible on Home Screen) */}
       <div className="flex items-center justify-between px-1">
@@ -672,7 +674,7 @@ export default function StudentHome({
                   const activeTheme = PREMIUM_POSTER_THEMES[activePosterIdx % PREMIUM_POSTER_THEMES.length];
                   return (
                     <div
-                      className={`relative h-[184px] sm:h-[224px] md:h-[264px] lg:h-[284px] w-full overflow-hidden rounded-2xl sm:rounded-3xl shadow-xl shadow-indigo-950/15 border border-white/25 ring-1 ring-slate-200/80 bg-gradient-to-r ${activeTheme.baseBg} select-none`}
+                      className={`relative h-[184px] sm:h-[224px] md:h-[264px] lg:h-[284px] ${isDesktopMode ? 'xl:h-[310px]' : ''} w-full overflow-hidden rounded-2xl sm:rounded-3xl shadow-xl shadow-indigo-950/15 border border-white/25 ring-1 ring-slate-200/80 bg-gradient-to-r ${activeTheme.baseBg} select-none`}
                     >
                       {/* Simultaneous edge-to-edge push transition (NO mode="wait", opacity stays 1 — ZERO blank dark gap!) */}
                       <AnimatePresence initial={false} custom={slideDirection}>
@@ -1011,7 +1013,7 @@ export default function StudentHome({
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5"
+                className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5' : 'grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5'}
               >
                 {filteredSubjects.map((subj, idx) => {
                   const subjectImg = getSubjectImage(subj, idx);
@@ -1098,10 +1100,11 @@ export default function StudentHome({
             )}
           </div>
 
+          <div className={isDesktopMode ? 'grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-stretch' : 'space-y-4'}>
           {/* Mock Test Series Gateway Card */}
           <div 
             onClick={() => onNavigateToMockTests?.()}
-            className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 bg-gradient-to-br from-sky-600 via-indigo-600 to-violet-700 text-white shadow-md cursor-pointer border border-sky-400/50 hover:scale-[1.01] transition-all group"
+            className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 bg-gradient-to-br from-sky-600 via-indigo-600 to-violet-700 text-white shadow-md cursor-pointer border border-sky-400/50 hover:scale-[1.01] transition-all group flex flex-col justify-between"
           >
             <div className="absolute right-4 top-3 opacity-20 text-5xl sm:text-6xl group-hover:scale-110 transition-transform">🏆</div>
             <div className="relative z-10 space-y-2 max-w-xl">
@@ -1114,7 +1117,7 @@ export default function StudentHome({
                 Generate custom full-length, subject-wise, or current affairs mock tests with real negative marking rules, timer, and detailed solution reviews.
               </p>
             </div>
-            <div className="relative z-10 mt-4 flex items-center justify-between pt-2.5 border-t border-white/25">
+            <div className="relative z-10 mt-4 flex items-center justify-between pt-2.5 border-t border-white/25 flex-wrap gap-2">
               <span className="text-xs font-bold text-amber-200 flex items-center gap-1">
                 <Sparkles className="w-3.5 h-3.5" /> Full-Length, Subject & Monthly CA Tests
               </span>
@@ -1138,13 +1141,13 @@ export default function StudentHome({
           {/* PREMIUM CURRENT AFFAIRS CARD BANNER */}
           <div 
             onClick={onNavigateToCurrentAffairs}
-            className="w-full relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 p-6 sm:p-8 text-white shadow-xl cursor-pointer border-2 border-emerald-400/60 hover:scale-[1.01] transition-all group mt-4 mb-4"
+            className={`w-full relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 p-6 sm:p-8 text-white shadow-xl cursor-pointer border-2 border-emerald-400/60 hover:scale-[1.01] transition-all group flex flex-col justify-between ${isDesktopMode ? '' : 'mt-4 mb-4'}`}
           >
             <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-25 pointer-events-none">
               <img src="https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=800&q=80" alt="Current Affairs" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
             </div>
 
-            <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 my-auto">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/25 border border-white/40 text-amber-100 text-[10px] font-black uppercase tracking-wider">
                   <span>⚡</span> Premium Feature • Updated Daily
@@ -1163,6 +1166,7 @@ export default function StudentHome({
                 <ChevronRight className="h-4 w-4" />
               </div>
             </div>
+          </div>
           </div>
 
       {/* Notifications Modal */}

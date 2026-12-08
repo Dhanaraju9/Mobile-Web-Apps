@@ -415,7 +415,7 @@ export default function PremiumResultScreen({
       )}
 
       {/* Main Container */}
-      <div className="relative z-10 w-full max-w-5xl xl:max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 space-y-3.5">
+      <div className="relative z-10 w-full max-w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3 space-y-3.5">
 
         {/* 1. Header Navigation Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">

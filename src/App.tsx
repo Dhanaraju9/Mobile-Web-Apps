@@ -993,6 +993,33 @@ export default function App() {
               setActivePracticeSession(null);
               return;
             }
+
+            if (activePracticeSession && activeApp) {
+              const { subjectId, unitId, topicId, practiceMode, setId, setName } = activePracticeSession;
+              const mode = practiceMode || (setId !== undefined || setName ? 'sets' : 'subtopics');
+              try {
+                const currentSubject = activeApp.syllabus.find(s => s.id === subjectId);
+                const unitObj = currentSubject?.units?.find(u => u.id === unitId);
+                const topicObj = unitObj?.topics?.find(t => t.id === topicId) || currentSubject?.units?.flatMap(u => u.topics || []).find(t => t?.id === topicId);
+                const realUnitId = unitObj?.id || currentSubject?.units?.find(u => u.topics?.some(t => t.id === topicId))?.id || unitId;
+
+                if (topicObj) {
+                  const topicSelection = {
+                    unitId: realUnitId,
+                    unitName: unitObj?.name || 'Unit',
+                    topic: topicObj
+                  };
+                  localStorage.setItem(`syllabus_selected_topic_for_subtopics_${activeApp.id}`, JSON.stringify(topicSelection));
+                  localStorage.setItem(`syllabus_selected_unit_id_${activeApp.id}`, realUnitId);
+                  localStorage.setItem(`syllabus_selected_subject_id_${activeApp.id}`, subjectId);
+                  localStorage.setItem(`syllabus_subtopics_active_tab_${activeApp.id}_${topicId}`, mode);
+                }
+              } catch (err) {}
+
+              setSelectedSyllabusSubjectId(subjectId);
+            }
+
+            setCurrentStudentView('syllabus');
             setActivePracticeSession(null);
           }}
           onQuestionAnswered={(qId, selectedOpt, isCorrect) => {
@@ -1009,13 +1036,31 @@ export default function App() {
             if (subjectId) setSelectedSyllabusSubjectId(subjectId);
             handleNavigateView('syllabus');
           }}
-          onSelectSet={(subjectId, unitId, topicId, setId, setName) => {
-            handleStartPractice({ subjectId, unitId, topicId, setId, setName, practiceMode: 'sets' });
+          selectedSyllabusSubjectId={selectedSyllabusSubjectId}
+          onSelectSet={(subjectId, unitId, topicId, setId, setName, customQuestions) => {
+            handleStartPractice({ subjectId, unitId, topicId, setId, setName, customQuestions, practiceMode: 'sets' });
           }}
-          onOpenTheoryNotes={(subjectId, unitId, topicId) => {}}
+          onStartFocusedQuiz={(quizQuestions, quizTitle) => {
+            if (!quizQuestions || quizQuestions.length === 0) return;
+            const firstQ = quizQuestions[0];
+            const session = {
+              subjectId: firstQ.subjectId || activeApp?.syllabus?.[0]?.id || 'focused',
+              unitId: firstQ.unitId || '',
+              topicId: firstQ.topicId || '',
+              setName: quizTitle,
+              customQuestions: quizQuestions,
+              practiceMode: 'sets' as const,
+            };
+            setActivePracticeSession(session);
+            try {
+              localStorage.setItem('aspirant_active_practice_session', JSON.stringify(session));
+            } catch {}
+          }}
+          onOpenLegal={(type) => handleOpenLegal(type)}
+          notifications={state.notifications || []}
           onRefresh={fetchState}
           isSaving={isSaving}
-          selectedLanguage={(selectedLanguage === 'te' || selectedLanguage === 'hi' ? selectedLanguage : 'en')}
+          selectedLanguage={selectedLanguage}
           onLanguageChange={handleSelectLanguage}
           onSwitchExperience={() => setIsExperienceSelectorOpen(true)}
           onOpenSettings={() => {
@@ -1030,7 +1075,10 @@ export default function App() {
           }}
           onOpenSupport={() => setIsSupportModalOpen(true)}
           onOpenAdmin={handleOpenAdminTrigger}
-          onOpenSubscriptions={() => setIsSubscriptionPlansModalOpen(true)}
+          onOpenSubscriptions={() => {
+            window.history.pushState({ plans: true }, '');
+            setIsSubscriptionPlansModalOpen(true);
+          }}
           onOpenGenerator={() => setIsMockGeneratorOpen(true)}
           onStartMockTest={(test) => setActiveMockTest(test)}
           onDeleteMockTest={async (testId) => {
@@ -1038,7 +1086,10 @@ export default function App() {
             setFirestoreMockTests(prev => prev.filter(t => t.id !== testId));
           }}
           onOpenCheckout={(pack) => handleOpenCheckout(pack)}
-          onOpenSubscriptionPlans={() => setIsSubscriptionPlansModalOpen(true)}
+          onOpenSubscriptionPlans={() => {
+            window.history.pushState({ plans: true }, '');
+            setIsSubscriptionPlansModalOpen(true);
+          }}
           bookmarks={bookmarks}
           onUpdateBookmarks={(newBookmarks) => setBookmarks(newBookmarks)}
           onLaunchBookmarkQuiz={(quizConfig: BookmarkQuizLaunchConfig) => {
@@ -1202,6 +1253,11 @@ export default function App() {
                     setSettingsInitialTab('font');
                     setIsSettingsModalOpen(true);
                   }}
+                  onOpenPracticeAppearance={() => {
+                    window.history.pushState({ settings: true }, '');
+                    setSettingsInitialTab('theme');
+                    setIsSettingsModalOpen(true);
+                  }}
                   selectedLanguage={selectedLanguage}
                   onLanguageChange={handleSelectLanguage}
                 />
@@ -1352,6 +1408,11 @@ export default function App() {
                       onBackToHome={() => handleNavigateView('home')}
                       selectedLanguage={selectedLanguage}
                       onLanguageChange={handleSelectLanguage}
+                      onOpenPracticeAppearance={() => {
+                        window.history.pushState({ settings: true }, '');
+                        setSettingsInitialTab('theme');
+                        setIsSettingsModalOpen(true);
+                      }}
                     />
                   </div>
                 )}
@@ -1409,6 +1470,40 @@ export default function App() {
         </ErrorBoundary>
       </main>
 
+      {/* 4. Tiny Elegant Footer */}
+      <footer className="border-t border-slate-200/55 bg-white py-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center text-[11px] text-slate-400 font-semibold uppercase tracking-wider space-y-2">
+          <p>© 2026 Exam Preparation Portal. All Rights Reserved.</p>
+          <div className="flex items-center justify-center gap-4 lowercase normal-case text-slate-500 font-medium">
+            <button
+              onClick={() => setIsSupportModalOpen(true)}
+              className="hover:text-blue-600 underline font-bold cursor-pointer transition-colors text-blue-900"
+            >
+              Help & Support
+            </button>
+            <span>•</span>
+            <button
+              onClick={() => setIsPrivacyTermsOpen(true)}
+              className="hover:text-amber-600 underline cursor-pointer transition-colors"
+            >
+              Google Play Store Privacy Policy
+            </button>
+            <span>•</span>
+            <button
+              onClick={() => setIsPrivacyTermsOpen(true)}
+              className="hover:text-amber-600 underline cursor-pointer transition-colors"
+            >
+              Terms of Service
+            </button>
+          </div>
+        </div>
+      </footer>
+
+        </div>
+      </div>
+    )}
+
+      {/* Shared Modals Available in Both Desktop & Mobile Modes */}
       {/* Mock Test Generator Full-Screen View */}
       {isMockGeneratorOpen && (
         <MockTestGenerator
@@ -1448,7 +1543,6 @@ export default function App() {
           onLanguageChange={handleSelectLanguage}
         />
       )}
-
 
       {/* Admin Panel Modal */}
       <AnimatePresence>
@@ -1603,36 +1697,6 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* 4. Tiny Elegant Footer */}
-      <footer className="border-t border-slate-200/55 bg-white py-6">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center text-[11px] text-slate-400 font-semibold uppercase tracking-wider space-y-2">
-          <p>© 2026 Exam Preparation Portal. All Rights Reserved.</p>
-          <div className="flex items-center justify-center gap-4 lowercase normal-case text-slate-500 font-medium">
-            <button
-              onClick={() => setIsSupportModalOpen(true)}
-              className="hover:text-blue-600 underline font-bold cursor-pointer transition-colors text-blue-900"
-            >
-              Help & Support
-            </button>
-            <span>•</span>
-            <button
-              onClick={() => setIsPrivacyTermsOpen(true)}
-              className="hover:text-amber-600 underline cursor-pointer transition-colors"
-            >
-              Google Play Store Privacy Policy
-            </button>
-            <span>•</span>
-            <button
-              onClick={() => setIsPrivacyTermsOpen(true)}
-              className="hover:text-amber-600 underline cursor-pointer transition-colors"
-            >
-              Terms of Service
-            </button>
-          </div>
-
-        </div>
-      </footer>
-
       <SupportCenterModal
         isOpen={isSupportModalOpen}
         onClose={() => setIsSupportModalOpen(false)}
@@ -1643,10 +1707,6 @@ export default function App() {
         isOpen={isPrivacyTermsOpen}
         onClose={() => setIsPrivacyTermsOpen(false)}
       />
-
-        </div>
-      </div>
-    )}
   </>
   );
 }

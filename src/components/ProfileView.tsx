@@ -198,7 +198,7 @@ export default function ProfileView({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-3.5 pb-12 font-sans">
+    <div className="w-full max-w-full space-y-3.5 pb-12 font-sans">
       
       {/* 1. Compact Profile Banner & Prominent Avatar Card */}
       <div className="relative bg-[#F4F7FF] rounded-2xl overflow-hidden border border-indigo-200/80 shadow-md">
@@ -450,7 +450,7 @@ export default function ProfileView({
             </div>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
             {filteredBillingRecords.map((rec) =>
               rec.kind === 'subscription' ? (
                 <div
@@ -524,7 +524,7 @@ export default function ProfileView({
             )}
 
             {filteredBillingRecords.length === 0 && (
-              <div className="p-6 text-center text-slate-400 text-xs font-bold uppercase tracking-wider bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              <div className="col-span-full p-6 text-center text-slate-400 text-xs font-bold uppercase tracking-wider bg-slate-50 rounded-xl border border-dashed border-slate-200">
                 No subscription or payment records available.
               </div>
             )}

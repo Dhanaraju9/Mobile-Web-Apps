@@ -151,14 +151,6 @@ export default function DesktopHeader({
         </h2>
       </div>
 
-      {/* Center Streak & Study Goal Metric */}
-      <div className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 border border-amber-300/80 shadow-2xs">
-        <Flame className="w-4 h-4 text-amber-500 fill-amber-500 animate-bounce" />
-        <span className="text-xs font-black text-amber-950">Daily Study Streak: 7 Days</span>
-        <span className="text-slate-300 font-light">·</span>
-        <span className="text-[11px] text-amber-800 font-semibold">125 MCQs Completed</span>
-      </div>
-
       {/* Right Area: Controls, Language, Mode, Profile */}
       <div className="flex items-center gap-2.5 shrink-0">
         {/* Practice Mode Zoom Controls */}
@@ -197,17 +189,15 @@ export default function DesktopHeader({
         )}
 
         {/* Practice Appearance Quick Button */}
-        {isPracticeMode && (
-          <button
-            type="button"
-            onClick={onOpenPracticeAppearance}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-purple-50 border border-purple-200 text-purple-900 text-xs font-bold shadow-2xs transition-all cursor-pointer"
-            title="MCQ Appearance & Themes"
-          >
-            <Palette className="w-3.5 h-3.5 text-purple-600" />
-            <span className="hidden sm:inline">Theme</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onOpenPracticeAppearance}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-purple-50 border border-purple-200 text-purple-900 text-xs font-bold shadow-2xs transition-all cursor-pointer"
+          title="Practice Appearance & MCQ Themes"
+        >
+          <Palette className="w-3.5 h-3.5 text-purple-600" />
+          <span className="hidden sm:inline">Appearance</span>
+        </button>
 
         {/* Language Switcher (Full Native Names) */}
         {supportedLanguages.length > 1 && (

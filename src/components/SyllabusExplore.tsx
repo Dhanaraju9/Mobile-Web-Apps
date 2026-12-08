@@ -376,7 +376,7 @@ export default function SyllabusExplore({
 
   if (activeApp.syllabus.length === 0) {
     return (
-      <div className="space-y-6 pb-28 font-sans max-w-4xl mx-auto px-4 pt-6">
+      <div className="space-y-6 pb-28 font-sans w-full max-w-full px-4 pt-6">
         <div className="flex items-center gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <button
             onClick={onBackToHome}
@@ -651,7 +651,7 @@ export default function SyllabusExplore({
 
             {/* Topics Grid for this specific unit */}
             {selectedUnit.topics && selectedUnit.topics.length > 0 ? (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                 {selectedUnit.topics.map((topic, idx) => {
                   const topicPercentage = getTopicPercentage(currentSubject.id, selectedUnit.id, topic);
                   const topicImg = getTopicImage(topic, selectedUnit, currentSubject.name, idx);
@@ -792,7 +792,7 @@ export default function SyllabusExplore({
             {viewMode === 'units' ? (
               /* --- UNITS CARDS GRID --- */
               subjectUnits.length > 0 ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                   {subjectUnits.map((unit, uIdx) => {
                     const unitTopics = unit.topics || [];
                     const unitMcqCount = getUnitQuestionsCount(currentSubject.id, unit);
@@ -880,7 +880,7 @@ export default function SyllabusExplore({
             ) : (
               /* --- ALL TOPICS VIEW (FLAT GRID) --- */
               allTopicsInSubject.length > 0 ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                   {allTopicsInSubject.map(({ unitId, unitName, topic }, idx) => {
                     const topicPercentage = getTopicPercentage(currentSubject.id, unitId, topic);
                     const topicImg = getTopicImage(topic, { id: unitId, name: unitName }, currentSubject.name, idx);

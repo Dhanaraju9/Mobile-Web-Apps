@@ -13,16 +13,27 @@ import {
   Check,
   Sparkles,
   Languages,
+  Palette,
 } from 'lucide-react';
 import { AppConfig, CurrentAffairsMcqPack } from '../types';
 import { getExamLanguageInfo, getLocalizedMcq, getSupportedLanguagesForApp } from '../lib/examLanguages';
 import MathText from './MathText';
+import { useMcqFontSize } from '../lib/mcqFontStore';
+import { McqFontControls } from './McqFontControls';
+import {
+  useMcqAppearance,
+  getAppearanceRuntimeStyles,
+  colorWithAlpha,
+  playPracticeSound,
+  triggerPracticeHaptic,
+} from '../lib/mcqAppearanceStore';
 
 interface CurrentAffairsMcqRunnerProps {
   pack: CurrentAffairsMcqPack;
   activeApp?: AppConfig;
   selectedLanguage?: string;
   onLanguageChange?: (lang: string) => void;
+  onOpenPracticeAppearance?: () => void;
   onClose: () => void;
   onComplete?: (packId: string, score: number, total: number) => void;
 }
@@ -32,9 +43,13 @@ export default function CurrentAffairsMcqRunner({
   activeApp,
   selectedLanguage = 'en',
   onLanguageChange,
+  onOpenPracticeAppearance,
   onClose,
   onComplete,
 }: CurrentAffairsMcqRunnerProps) {
+  const { scaledTextStyle } = useMcqFontSize();
+  const { settings: appearance } = useMcqAppearance();
+  const appearanceRt = getAppearanceRuntimeStyles(appearance);
   const questions = pack.questions || [];
   const supportedLanguages = useMemo(() => getSupportedLanguagesForApp(activeApp), [activeApp]);
   const [activeLang, setActiveLang] = useState<string>(() => {
@@ -94,6 +109,9 @@ export default function CurrentAffairsMcqRunner({
 
   const handleSelectOption = (optionKey: 'A' | 'B' | 'C' | 'D') => {
     if (!currentQ || selectedAnswers[currentQ.id] || isSubmitted) return;
+    const isCorrectChoice = optionKey === currentQ.correctOption;
+    playPracticeSound(isCorrectChoice ? 'correct' : 'incorrect', appearance.soundEffects);
+    triggerPracticeHaptic(isCorrectChoice ? 'correct' : 'incorrect', appearance.hapticFeedback);
     setSelectedAnswers((prev) => ({ ...prev, [currentQ.id]: optionKey }));
   };
 
@@ -134,11 +152,21 @@ export default function CurrentAffairsMcqRunner({
       role="dialog"
       aria-modal="true"
       aria-label={pack.title}
-      className="fixed inset-0 z-[10055] w-screen h-[100dvh] bg-[#FAF6EC] text-[#1A2A22] flex flex-col overflow-hidden font-sans"
+      className="fixed inset-0 z-[10055] w-screen h-[100dvh] flex flex-col overflow-hidden font-sans transition-colors"
+      style={{
+        backgroundColor: appearanceRt.screenBgResolved.includes('gradient') ? appearance.screenBg : appearanceRt.screenBgResolved,
+        backgroundImage: appearanceRt.patternBgImage
+          ? `${appearanceRt.patternBgImage}${appearanceRt.screenBgResolved.includes('gradient') ? `, ${appearanceRt.screenBgResolved}` : ''}`
+          : appearanceRt.screenBgResolved.includes('gradient')
+          ? appearanceRt.screenBgResolved
+          : 'none',
+        backgroundSize: appearanceRt.patternBgSize || 'auto',
+        fontFamily: appearanceRt.fontFamilyCSS,
+      }}
     >
       {/* Top Bar */}
-      <header className="shrink-0 bg-[#073B31] text-white px-3 sm:px-6 py-2.5 border-b border-emerald-900/60">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <header className="shrink-0 bg-[#073B31] text-white px-3 sm:px-6 lg:px-10 py-2.5 border-b border-emerald-900/60">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -179,6 +207,17 @@ export default function CurrentAffairsMcqRunner({
                 })}
               </div>
             )}
+            <McqFontControls variant="dark" showLabel={false} />
+            {onOpenPracticeAppearance && (
+              <button
+                type="button"
+                onClick={onOpenPracticeAppearance}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#E6C575] cursor-pointer"
+                title="Practice Appearance Settings"
+              >
+                <Palette className="w-4 h-4" />
+              </button>
+            )}
             <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold tabular-nums">
               <Clock className="w-3.5 h-3.5 text-[#E6C575]" />
               {formatTime(elapsedSeconds)}
@@ -198,8 +237,8 @@ export default function CurrentAffairsMcqRunner({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto px-3 sm:px-5 py-3 sm:py-4">
-        <div className="max-w-3xl mx-auto space-y-3">
+      <main className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-10 py-3 sm:py-5">
+        <div className="max-w-7xl mx-auto space-y-3.5">
           {questions.length === 0 ? (
             <div className="bg-white rounded-2xl border border-[#E6DAC2] p-8 text-center space-y-3">
               <p className="text-sm font-bold text-[#073B31]">No MCQs in this pack yet.</p>
@@ -352,98 +391,175 @@ export default function CurrentAffairsMcqRunner({
                 </span>
               </div>
 
-              <div className="h-1.5 w-full rounded-full bg-[#E8DFCC] overflow-hidden">
+              <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ background: colorWithAlpha(appearance.borderColor, 0.35) }}>
                 <div
-                  className="h-full bg-[#074036] transition-all duration-300"
-                  style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }}
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${((currentIdx + 1) / questions.length) * 100}%`,
+                    background: `linear-gradient(90deg, ${appearance.progressColor}, ${appearance.secondaryAccent})`,
+                  }}
                 />
               </div>
 
-              {/* Question Card */}
-              {currentQ && (
-                <div className="bg-white rounded-2xl border border-[#E6DAC2] p-3.5 sm:p-5 shadow-xs space-y-3.5">
-                  <div className="space-y-1.5">
-                    {currentQ.category && (
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-800">
-                        {currentQ.category}
-                      </span>
-                    )}
-                    <h3 className="text-[13.5px] sm:text-[15px] font-bold text-[#1A2A22] leading-snug">
-                      <MathText text={localizedCurrentQ.questionText} />
-                    </h3>
-                    {localizedCurrentQ.isFallback && (
-                      <p className="text-[11px] font-semibold text-amber-700">
-                        Showing {getExamLanguageInfo(localizedCurrentQ.resolvedLanguage).name} · {getExamLanguageInfo(activeLang).nativeName} translation pending
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Options */}
-                  <div className="space-y-2">
-                    {(['A', 'B', 'C', 'D'] as const).map((optKey) => {
-                      const chosen = selectedAnswers[currentQ.id];
-                      const isSelected = chosen === optKey;
-                      const isCorrectOpt = currentQ.correctOption === optKey;
-                      let btnStyle =
-                        'bg-[#FAF8F2] hover:bg-[#F3EDE0] border-[#E5DAC4] text-[#1A2A22]';
-                      if (chosen) {
-                        if (isCorrectOpt) {
-                          btnStyle = 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-500/30';
-                        } else if (isSelected) {
-                          btnStyle = 'bg-rose-50 border-rose-500 text-rose-950 ring-1 ring-rose-500/30';
-                        } else {
-                          btnStyle = 'bg-white border-slate-200 text-slate-500 opacity-75';
-                        }
-                      }
-
-                      return (
-                        <button
-                          key={optKey}
-                          type="button"
-                          onClick={() => handleSelectOption(optKey)}
-                          disabled={!!chosen}
-                          className={`w-full text-left px-4 py-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
-                            chosen ? 'cursor-default' : 'cursor-pointer active:scale-[0.99]'
-                          } ${btnStyle}`}
+              {/* Question + Options + Optional Desktop Split Explanation */}
+              {currentQ && (() => {
+                const chosen = selectedAnswers[currentQ.id];
+                const useSplit = appearance.explanationPlacement === 'split-desktop' && Boolean(chosen);
+                return (
+                  <div className={useSplit ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : 'w-full space-y-3.5'}>
+                    <div
+                      className={`${useSplit ? 'lg:col-span-7' : 'w-full'} p-3.5 sm:p-5 lg:p-6 space-y-3.5 transition-all`}
+                      style={{
+                        background: appearanceRt.questionBgResolved,
+                        color: appearance.questionText,
+                        borderRadius: `${appearance.questionRadius}px`,
+                        borderWidth: `${Math.max(1, appearance.borderWidth)}px`,
+                        borderStyle: 'solid',
+                        borderColor: colorWithAlpha(appearance.borderColor, 0.55),
+                        boxShadow: appearanceRt.boxShadow,
+                        backdropFilter: appearanceRt.glassBackdrop,
+                      }}
+                    >
+                      <div className="space-y-1.5">
+                        {currentQ.category && (
+                          <span
+                            className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md"
+                            style={{ background: colorWithAlpha(appearance.accentColor, 0.16), color: appearance.accentColor }}
+                          >
+                            {currentQ.category}
+                          </span>
+                        )}
+                        <h3
+                          className="font-bold leading-snug"
+                          style={{
+                            ...scaledTextStyle,
+                            color: appearance.questionText,
+                            fontSize: `calc(1rem * var(--mcq-font-scale, 1) * ${appearance.questionFontScale})`,
+                            fontWeight: appearance.mcqFontWeight,
+                            lineHeight: appearance.mcqLineHeight,
+                          }}
                         >
-                          <div className="flex items-start gap-3 min-w-0">
-                            <span className="w-6 h-6 rounded-full bg-white border border-current/20 flex items-center justify-center text-xs font-black shrink-0 mt-0.5">
-                              {optKey}
-                            </span>
-                            <span className="text-xs sm:text-sm font-semibold leading-snug">
-                              <MathText text={localizedCurrentQ.options[optKey]} />
-                            </span>
-                          </div>
-                          {chosen && isCorrectOpt && (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                          )}
-                          {chosen && isSelected && !isCorrectOpt && (
-                            <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Instant Explanation */}
-                  {selectedAnswers[currentQ.id] && (
-                    <div className="rounded-xl bg-[#F5F9F6] border border-emerald-200 p-4 space-y-1.5">
-                      <div className="flex items-center gap-1.5 text-xs font-black text-[#073B31]">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Explanation</span>
+                          <MathText text={localizedCurrentQ.questionText} />
+                        </h3>
+                        {localizedCurrentQ.isFallback && (
+                          <p className="text-[11px] font-semibold text-amber-700">
+                            Showing {getExamLanguageInfo(localizedCurrentQ.resolvedLanguage).name} · {getExamLanguageInfo(activeLang).nativeName} translation pending
+                          </p>
+                        )}
                       </div>
-                      <p className="text-xs sm:text-sm text-[#2A3F38] leading-relaxed">
-                        <MathText
-                          text={
-                            localizedCurrentQ.explanation ||
-                            `Option (${currentQ.correctOption}) is the correct answer.`
-                          }
-                        />
-                      </p>
+
+                      {/* Options */}
+                      <div className="space-y-2">
+                        {(['A', 'B', 'C', 'D'] as const).map((optKey) => {
+                          const isSelected = chosen === optKey;
+                          const isCorrectOpt = currentQ.correctOption === optKey;
+                          const optInline: React.CSSProperties = {
+                            borderRadius: `${appearance.optionRadius}px`,
+                            borderWidth: `${Math.max(1, appearance.borderWidth)}px`,
+                            borderStyle: 'solid',
+                            background: !chosen
+                              ? appearanceRt.optionsBgResolved
+                              : isCorrectOpt
+                                ? appearance.correctColor
+                                : isSelected
+                                  ? appearance.incorrectColor
+                                  : appearanceRt.optionsBgResolved,
+                            borderColor: !chosen
+                              ? colorWithAlpha(appearance.borderColor, 0.6)
+                              : isCorrectOpt
+                                ? appearance.correctColor
+                                : isSelected
+                                  ? appearance.incorrectColor
+                                  : colorWithAlpha(appearance.borderColor, 0.3),
+                            color: !chosen
+                              ? appearance.optionsText
+                              : isCorrectOpt || isSelected
+                                ? '#ffffff'
+                                : appearance.optionsText,
+                            opacity: chosen && !isCorrectOpt && !isSelected ? 0.65 : 1,
+                          };
+
+                          return (
+                            <button
+                              key={optKey}
+                              type="button"
+                              onClick={() => handleSelectOption(optKey)}
+                              disabled={!!chosen}
+                              style={optInline}
+                              className={`w-full text-left px-4 py-3 transition-all flex items-center justify-between gap-3 ${
+                                chosen ? 'cursor-default' : `cursor-pointer ${appearanceRt.hoverClass} ${appearanceRt.tapClass}`
+                              }`}
+                            >
+                              <div className="flex items-start gap-3 min-w-0">
+                                <span
+                                  className="w-6 h-6 rounded-full bg-white/90 border border-current/20 flex items-center justify-center text-xs font-black shrink-0 mt-0.5"
+                                  style={{ color: isCorrectOpt && chosen ? appearance.correctColor : isSelected && chosen ? appearance.incorrectColor : appearance.accentColor }}
+                                >
+                                  {optKey}
+                                </span>
+                                <span
+                                  className="font-semibold leading-snug"
+                                  style={{
+                                    ...scaledTextStyle,
+                                    fontSize: `calc(0.95rem * var(--mcq-font-scale, 1) * ${appearance.optionFontScale})`,
+                                    lineHeight: appearance.mcqLineHeight,
+                                  }}
+                                >
+                                  <MathText text={localizedCurrentQ.options[optKey]} />
+                                </span>
+                              </div>
+                              {chosen && isCorrectOpt && (
+                                <CheckCircle2 className="w-5 h-5 text-white shrink-0" />
+                              )}
+                              {chosen && isSelected && !isCorrectOpt && (
+                                <XCircle className="w-5 h-5 text-white shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  )}
-                </div>
-              )}
+
+                    {/* Instant Explanation */}
+                    {chosen && (
+                      <div
+                        className={`${useSplit ? 'lg:col-span-5 lg:sticky lg:top-4' : 'w-full'} p-4 sm:p-5 space-y-2 transition-all`}
+                        style={{
+                          background: appearanceRt.explanationBgResolved,
+                          color: appearance.explanationText,
+                          borderRadius: `${appearance.questionRadius}px`,
+                          borderWidth: `${Math.max(1, appearance.borderWidth)}px`,
+                          borderStyle: 'solid',
+                          borderColor: colorWithAlpha(appearance.accentColor, 0.35),
+                          boxShadow: appearanceRt.boxShadow,
+                          backdropFilter: appearanceRt.glassBackdrop,
+                        }}
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-black" style={{ color: appearance.explanationText }}>
+                          <Sparkles className="w-3.5 h-3.5" style={{ color: appearance.accentColor }} />
+                          <span>Explanation</span>
+                        </div>
+                        <p
+                          className="leading-relaxed"
+                          style={{
+                            ...scaledTextStyle,
+                            color: appearance.explanationText,
+                            fontSize: `calc(0.95rem * var(--mcq-font-scale, 1) * ${appearance.explanationFontScale})`,
+                            lineHeight: appearance.mcqLineHeight,
+                          }}
+                        >
+                          <MathText
+                            text={
+                              localizedCurrentQ.explanation ||
+                              `Option (${currentQ.correctOption}) is the correct answer.`
+                            }
+                          />
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </>
           )}
         </div>
@@ -451,8 +567,8 @@ export default function CurrentAffairsMcqRunner({
 
       {/* Bottom Navigation Footer */}
       {!isSubmitted && questions.length > 0 && (
-        <footer className="shrink-0 bg-white border-t border-[#E6DAC2] px-4 py-3">
-          <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+        <footer className="shrink-0 bg-white border-t border-[#E6DAC2] px-4 sm:px-6 lg:px-10 py-3">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}

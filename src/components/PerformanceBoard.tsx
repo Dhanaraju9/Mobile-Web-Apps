@@ -336,7 +336,7 @@ export default function PerformanceBoard({
   // 15. Skeleton Loading State
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5 animate-pulse">
+      <div className="w-full max-w-full px-3 sm:px-6 py-5 space-y-5 animate-pulse">
         <div className="h-28 rounded-3xl bg-slate-200/80" />
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
@@ -474,7 +474,7 @@ export default function PerformanceBoard({
   const ActiveTabIcon = navTabs.find((t) => t.id === activeTab)?.icon || Activity;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-1.5 sm:px-4 lg:px-6 py-1.5 sm:py-4 pb-20 sm:pb-14">
+    <div className="w-full max-w-full px-1.5 sm:px-4 lg:px-6 py-1.5 sm:py-4 pb-20 sm:pb-14">
       <div
         className={`relative overflow-hidden rounded-xl sm:rounded-3xl border transition-colors duration-300 p-2 sm:p-4 lg:p-5 space-y-3 sm:space-y-4 shadow-sm text-slate-900 ${activeTheme.canvasBg} ${activeTheme.canvasBorder}`}
       >

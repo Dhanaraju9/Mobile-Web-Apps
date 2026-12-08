@@ -143,7 +143,7 @@ export default function MockTestsList({
 
       {/* Mock Tests Cards Grid */}
       {filteredTests.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2.5 sm:gap-3.5">
           {filteredTests.map((test, idx) => {
             const attempt = getLatestAttempt(test.id);
             const isOwner = test.creatorUserId === userId;

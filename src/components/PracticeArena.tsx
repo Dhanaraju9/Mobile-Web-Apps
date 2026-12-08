@@ -11,7 +11,7 @@ import {
   Info, Clock, Languages, X, Type, Grid3X3,
   Smartphone, Tablet, Laptop, Monitor,
   BookOpen, Eye, EyeOff, Rotate3d,
-  Bookmark, BookmarkCheck
+  Bookmark, BookmarkCheck, Palette
 } from 'lucide-react';
 import { isBookmarked, toggleBookmarkMCQ, fetchBookmarks } from '../services/bookmarkService';
 import { recordLeaderboardActivity } from '../services/leaderboardService';
@@ -88,6 +88,8 @@ interface PracticeArenaProps {
   onSelectSubtopic?: (subjectId: string, unitId: string, topicId: string, subtopic: string) => void;
   onSelectSet?: (subjectId: string, unitId: string, topicId: string, setId: number, setName: string, questionList?: Question[]) => void;
   onOpenSettings?: () => void;
+  onOpenPracticeAppearance?: () => void;
+  isDesktopMode?: boolean;
   selectedLanguage: string;
   onLanguageChange?: (lang: string) => void;
   shuffleOptions?: boolean;
@@ -478,6 +480,8 @@ export default function PracticeArena({
   onSelectSubtopic,
   onSelectSet,
   onOpenSettings,
+  onOpenPracticeAppearance,
+  isDesktopMode = false,
   selectedLanguage,
   onLanguageChange,
   shuffleOptions = true,
@@ -1372,14 +1376,20 @@ export default function PracticeArena({
   const hasAnsweredCurrent = !!selectedAnswers[currentQ?.id] || isTestSubmitted;
   const isSplitView = hasAnsweredCurrent && !!currentExplanationText;
 
-  // Active outer container width - matches exact widening as Focus Mode across desktop & widescreen devices
-  const activeContainerClass = screenSize === 'small'
-    ? (isSplitView ? 'max-w-xl md:max-w-4xl lg:max-w-5xl' : 'max-w-xl')
-    : screenSize === 'medium'
-      ? (isSplitView ? 'max-w-3xl md:max-w-5xl lg:max-w-6xl' : 'max-w-3xl')
-      : screenSize === 'xl'
-        ? (isSplitView ? 'max-w-full 2xl:max-w-[1800px]' : 'max-w-4xl lg:max-w-5xl')
-        : (isSplitView ? 'max-w-5xl xl:max-w-7xl 2xl:max-w-[1720px]' : 'max-w-3xl lg:max-w-4xl');
+  // Active outer container width - fills entire workspace cleanly in Desktop Mode while preserving Screen Size presets
+  const activeContainerClass = isDesktopMode
+    ? (screenSize === 'small'
+        ? (isSplitView ? 'max-w-2xl md:max-w-4xl lg:max-w-5xl' : 'max-w-2xl')
+        : screenSize === 'medium'
+          ? (isSplitView ? 'max-w-4xl lg:max-w-6xl' : 'max-w-4xl')
+          : 'max-w-none w-full')
+    : (screenSize === 'small'
+        ? (isSplitView ? 'max-w-xl md:max-w-4xl lg:max-w-5xl' : 'max-w-xl')
+        : screenSize === 'medium'
+          ? (isSplitView ? 'max-w-3xl md:max-w-5xl lg:max-w-6xl' : 'max-w-3xl')
+          : screenSize === 'xl'
+            ? (isSplitView ? 'max-w-full 2xl:max-w-[1800px]' : 'max-w-4xl lg:max-w-5xl')
+            : (isSplitView ? 'max-w-5xl xl:max-w-7xl 2xl:max-w-[1720px]' : 'max-w-3xl lg:max-w-4xl'));
 
   const appearanceRt = getAppearanceRuntimeStyles(appearance);
   const progressPct = activeQuestions.length > 0 ? Math.round(((safeIdx + 1) / activeQuestions.length) * 100) : 0;
@@ -1536,6 +1546,23 @@ export default function PracticeArena({
             />
           )}
 
+          {/* Bilingual View Toggle (when regional language selected) */}
+          {practiceLanguage !== 'en' && (
+            <button
+              type="button"
+              onClick={() => setIsBilingualView(!isBilingualView)}
+              className="h-7 sm:h-8 px-2 rounded-lg flex items-center justify-center text-[10px] sm:text-xs font-black transition-all cursor-pointer border shrink-0"
+              style={
+                isBilingualView
+                  ? { background: appearance.accentColor, color: '#ffffff', borderColor: appearance.accentColor }
+                  : { background: 'var(--bg-secondary)', color: appearance.accentColor, borderColor: colorWithAlpha(appearance.borderColor, 0.75) }
+              }
+              title="Toggle Bilingual View"
+            >
+              Bilingual
+            </button>
+          )}
+
           {/* Question Palette */}
           <button
             type="button"
@@ -1551,6 +1578,30 @@ export default function PracticeArena({
           >
             <Grid3X3 className="h-3.5 w-3.5" />
           </button>
+
+          {/* 3D Motion Settings */}
+          <button
+            type="button"
+            onClick={() => setIsMotionModalOpen(true)}
+            className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-[var(--bg-secondary)] hover:bg-indigo-50 text-indigo-600 flex items-center justify-center transition-colors cursor-pointer border border-[var(--card-border)] shrink-0"
+            title="3D Motion & Flashcard Transitions"
+            aria-label="3D Motion Settings"
+          >
+            <Rotate3d className="h-3.5 w-3.5" />
+          </button>
+
+          {/* Practice Appearance Theme Customizer */}
+          {onOpenPracticeAppearance && (
+            <button
+              type="button"
+              onClick={onOpenPracticeAppearance}
+              className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-[var(--bg-secondary)] hover:bg-purple-50 text-purple-600 flex items-center justify-center transition-colors cursor-pointer border border-[var(--card-border)] shrink-0"
+              title="Practice Appearance & Themes"
+              aria-label="Practice Appearance Settings"
+            >
+              <Palette className="h-3.5 w-3.5" />
+            </button>
+          )}
 
           {/* Display & Font Settings */}
           {onOpenSettings && (
@@ -1591,7 +1642,7 @@ export default function PracticeArena({
               ✕
             </button>
           </div>
-          <div className="grid grid-cols-5 sm:grid-cols-8 gap-2 max-h-60 overflow-y-auto p-1 custom-scrollbar">
+          <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-12 gap-2 max-h-60 overflow-y-auto p-1 custom-scrollbar">
             {activeQuestions.map((q, idx) => {
               const userAns = selectedAnswers[q.id];
               const isCorrect = userAns && userAns.toUpperCase().trim() === String(q.correctOption || '').toUpperCase().trim();
@@ -2072,7 +2123,9 @@ export default function PracticeArena({
                 className={`w-full mx-auto ${
                   useDesktopSplit
                     ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'
-                    : 'max-w-3xl lg:max-w-4xl flex flex-col'
+                    : isDesktopMode && (screenSize === 'large' || screenSize === 'xl')
+                      ? 'w-full flex flex-col'
+                      : 'max-w-3xl lg:max-w-4xl flex flex-col'
                 }`}
                 style={!useDesktopSplit ? { gap: appearanceRt.cardSpacingCss } : undefined}
               >

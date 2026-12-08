@@ -15,7 +15,8 @@ import {
   LogOut,
   ChevronRight,
   GraduationCap,
-  Palette
+  Palette,
+  Monitor
 } from 'lucide-react';
 import { AppConfig } from '../../types';
 
@@ -59,7 +60,7 @@ export default function DesktopSidebar({
   ];
 
   return (
-    <aside className="w-72 shrink-0 bg-gradient-to-b from-[#F3F4FE] via-[#F8F9FF] to-[#EFF3FC] border-r border-indigo-200/80 flex flex-col h-screen sticky top-0 overflow-y-auto z-30 select-none shadow-xs">
+    <aside className="w-64 xl:w-[264px] shrink-0 bg-gradient-to-b from-[#F3F4FE] via-[#F8F9FF] to-[#EFF3FC] border-r border-indigo-200/80 flex flex-col h-screen sticky top-0 overflow-y-auto z-30 select-none shadow-xs">
       {/* Brand Header */}
       <div className="p-5 border-b border-indigo-200/70 bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white flex items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-3 min-w-0">
@@ -157,8 +158,8 @@ export default function DesktopSidebar({
           <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 via-purple-50 to-teal-50 border border-indigo-200/80 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black text-indigo-900 uppercase tracking-wide flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Active: Desktop
+                <Monitor className="w-3.5 h-3.5 text-indigo-600" />
+                Desktop Workspace
               </span>
             </div>
             <p className="text-[11px] text-slate-600 leading-snug">

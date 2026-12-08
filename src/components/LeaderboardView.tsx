@@ -601,7 +601,7 @@ export default function LeaderboardView({
 
   return (
     <div
-      className="w-full max-w-7xl mx-auto px-1.5 sm:px-4 lg:px-6 py-1.5 sm:py-4 pb-20 sm:pb-14 font-sans"
+      className="w-full max-w-full px-1.5 sm:px-4 lg:px-6 py-1.5 sm:py-4 pb-20 sm:pb-14 font-sans"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
