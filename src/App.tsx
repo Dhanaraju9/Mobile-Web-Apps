@@ -47,6 +47,7 @@ import SubscriptionCheckout from './components/SubscriptionCheckout';
 import SubscriptionPlansModal from './components/SubscriptionPlansModal';
 import SettingsModal from './components/SettingsModal';
 import SupportCenterModal from './components/SupportCenterModal';
+import AboutAppScreen from './components/AboutAppScreen';
 import { PrivacyTermsModal } from './components/PrivacyTermsModal';
 import { getSavedFontSettings, applyFontSettingsToDOM } from './lib/fontSettings';
 import { getSavedTheme, applyGlobalTheme } from './lib/themeRegistry';
@@ -65,6 +66,12 @@ import {
 } from './lib/experienceMode';
 import ExperienceSelectorModal from './components/ExperienceSelectorModal';
 import DesktopLayout from './components/desktop/DesktopLayout';
+import {
+  syncAppEntitlementsFromServer,
+  clearLocalSubscriptionCacheOnLogout,
+  normalizeSubscriptionAppId,
+  recordRecentAppAccess,
+} from './lib/subscriptionAccess';
 import { App as CapacitorApp } from '@capacitor/app';
 
 export default function App() {
@@ -94,13 +101,31 @@ export default function App() {
   });
 
   const TARGET_STUDENT_APP_ID = DEFAULT_CONSOLIDATED_APP_ID;
-  const [activeAppId, setActiveAppId] = useState<string>(TARGET_STUDENT_APP_ID);
 
   // Dual Experience Mode State: 'desktop' | 'mobile'
   const [experienceMode, setExperienceMode] = useState<UiExperienceMode>(() => {
     const saved = getStoredExperienceMode();
     if (saved) return saved;
     return detectDeviceDefaultExperience();
+  });
+
+  const [activeAppId, setActiveAppId] = useState<string>(() => {
+    const initialMode = getStoredExperienceMode() || detectDeviceDefaultExperience();
+    const isAdmin = localStorage.getItem('aspirant_admin_logged_in') === 'true';
+    if (initialMode === 'desktop' || isAdmin) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const queryApp = params.get('app') || params.get('exam');
+        if (queryApp) {
+          return resolveConsolidatedAppId(queryApp);
+        }
+        const savedDesktopApp = localStorage.getItem('aspirant_desktop_active_app_id');
+        if (savedDesktopApp) {
+          return resolveConsolidatedAppId(savedDesktopApp);
+        }
+      } catch {}
+    }
+    return TARGET_STUDENT_APP_ID;
   });
 
   // Initial Experience Selector Modal: shown ONLY if user has never chosen an experience before!
@@ -193,12 +218,30 @@ export default function App() {
     return localStorage.getItem('aspirant_admin_logged_in') === 'true';
   });
 
-  // Enforce student restriction: Non-admin users are strictly locked to APPSC Group 2 EN
+  // Mode-aware Exam Isolation & Mobile URL-Bypass Protection:
+  // - Mobile / Tablet (non-admin): STRICTLY locked to configured exam (TARGET_STUDENT_APP_ID), blocks ?app= URL bypasses, hides 271-app hub.
+  // - Desktop: Allows browsing & switching across all 271 apps, persists active desktop selection, and records recent access.
   useEffect(() => {
-    if (!isAdminLoggedIn && activeAppId !== TARGET_STUDENT_APP_ID) {
-      setActiveAppId(TARGET_STUDENT_APP_ID);
+    if (experienceMode === 'mobile' && !isAdminLoggedIn) {
+      if (activeAppId !== TARGET_STUDENT_APP_ID) {
+        setActiveAppId(TARGET_STUDENT_APP_ID);
+      }
+      // Strip any ?app= or ?exam= query parameters to prevent direct URL bypass on Mobile/Tablet
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('app') || url.searchParams.has('exam')) {
+          url.searchParams.delete('app');
+          url.searchParams.delete('exam');
+          window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        }
+      } catch {}
+    } else if (experienceMode === 'desktop' && activeAppId) {
+      try {
+        localStorage.setItem('aspirant_desktop_active_app_id', activeAppId);
+      } catch {}
+      recordRecentAppAccess(activeAppId);
     }
-  }, [isAdminLoggedIn, activeAppId]);
+  }, [experienceMode, isAdminLoggedIn, activeAppId]);
   const [isAdminLoginModalOpen, setIsAdminLoginModalOpen] = useState<boolean>(false);
   const [adminEmail, setAdminEmail] = useState<string>('');
   const [adminPassword, setAdminPassword] = useState<string>('');
@@ -245,7 +288,7 @@ export default function App() {
   const [currentUserName, setCurrentUserName] = useState<string>('');
   const [isAuthReady, setIsAuthReady] = useState<boolean>(false);
 
-  // Real-time Firebase Authentication State Listener & Session Persistence
+  // Real-time Firebase Authentication State Listener & Unified Session Persistence
   useEffect(() => {
     const unsubscribe = subscribeToAuthChanges((firebaseUser) => {
       setIsAuthReady(true);
@@ -261,7 +304,23 @@ export default function App() {
         if (firebaseUser.uid) {
           localStorage.setItem('aspirant_user_uid', firebaseUser.uid);
         }
+        try {
+          const existingProfile = JSON.parse(localStorage.getItem('aspirant_auth_user') || '{}');
+          localStorage.setItem(
+            'aspirant_auth_user',
+            JSON.stringify({
+              ...existingProfile,
+              uid: firebaseUser.uid,
+              fullName: firebaseUser.displayName || existingProfile.fullName || firebaseUser.email?.split('@')[0] || 'Aspirant',
+              email: firebaseUser.email || existingProfile.email || '',
+              photoURL: firebaseUser.photoURL || existingProfile.photoURL || '',
+              provider: (firebaseUser as any).providerData?.[0]?.providerId || existingProfile.provider || 'firebase',
+            })
+          );
+        } catch {}
         setIsLoggedIn(true);
+        // Pull verified per-exam entitlements for this unified Firebase account
+        syncAppEntitlementsFromServer(firebaseUser.uid).catch(() => {});
       } else {
         setCurrentUserUid('');
         setCurrentUserEmail('');
@@ -275,6 +334,7 @@ export default function App() {
     localStorage.setItem(`aspirant_user_logged_in_${activeAppId}`, 'true');
     localStorage.setItem('aspirant_user_logged_in', 'true');
     setIsLoggedIn(true);
+    syncAppEntitlementsFromServer().catch(() => {});
   };
 
   const handleUserLogout = async () => {
@@ -287,6 +347,10 @@ export default function App() {
     localStorage.removeItem('aspirant_user_logged_in');
     localStorage.removeItem('aspirant_user_email');
     localStorage.removeItem('aspirant_user_uid');
+    localStorage.removeItem('aspirant_auth_user');
+    localStorage.removeItem('aspirant_active_practice_session');
+    clearLocalSubscriptionCacheOnLogout();
+    setActivePracticeSession(null);
     setIsLoggedIn(false);
   };
 
@@ -397,9 +461,16 @@ export default function App() {
     setActiveAppId(appId);
   };
 
-  // Student Navigation View State
-  const [currentStudentView, setCurrentStudentView] = useState<'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks'>('home');
+  // Student Navigation View State ('apps-hub' is strictly Desktop-only)
+  const [currentStudentView, setCurrentStudentView] = useState<'home' | 'apps-hub' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks'>('home');
   const [selectedSyllabusSubjectId, setSelectedSyllabusSubjectId] = useState<string>('');
+
+  // Ensure Mobile/Tablet mode never stays on Desktop-only 'apps-hub'
+  useEffect(() => {
+    if (experienceMode === 'mobile' && currentStudentView === 'apps-hub') {
+      setCurrentStudentView('home');
+    }
+  }, [experienceMode, currentStudentView]);
 
   // Multi-Screen Shell: Keep visited screens mounted for instant 0ms switching
   const [visitedViews, setVisitedViews] = useState<Record<string, boolean>>(() => ({ home: true }));
@@ -409,8 +480,17 @@ export default function App() {
   }, [currentStudentView]);
 
   useEffect(() => {
-    // When switching active exam app, reset visited views to ensure clean per-app state
+    // When switching active exam app, reset visited views & clear any stale cross-app practice session
     setVisitedViews({ [currentStudentView]: true });
+    setSelectedSyllabusSubjectId('');
+    setActivePracticeSession(prev => {
+      if (!prev) return null;
+      if (prev.appId && normalizeSubscriptionAppId(prev.appId) !== normalizeSubscriptionAppId(activeAppId)) {
+        try { localStorage.removeItem('aspirant_active_practice_session'); } catch {}
+        return null;
+      }
+      return prev;
+    });
   }, [activeAppId]);
 
   // Bookmarks State
@@ -437,8 +517,9 @@ export default function App() {
     return () => window.removeEventListener(BOOKMARKS_CHANGED_EVENT, onBookmarksChanged);
   }, []);
 
-  // Practice state
+  // Practice state (strictly scoped per appId so sessions never leak across exams)
   const [activePracticeSession, setActivePracticeSession] = useState<{
+    appId?: string;
     subjectId: string;
     unitId: string;
     topicId: string;
@@ -453,7 +534,12 @@ export default function App() {
   } | null>(() => {
     try {
       const saved = localStorage.getItem('aspirant_active_practice_session');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && (!parsed.appId || normalizeSubscriptionAppId(parsed.appId) === normalizeSubscriptionAppId(activeAppId))) {
+          return parsed;
+        }
+      }
     } catch (e) {}
     return null;
   });
@@ -483,6 +569,7 @@ export default function App() {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<'font' | 'size' | 'theme' | 'spacing' | 'screensize' | 'reset'>('font');
   const [isSupportModalOpen, setIsSupportModalOpen] = useState<boolean>(false);
+  const [isAboutModalOpen, setIsAboutModalOpen] = useState<boolean>(false);
 
 
   useEffect(() => {
@@ -501,7 +588,11 @@ export default function App() {
   // Mobile Hardware Back Button Navigation Handler (Capacitor Native + Browser PopState)
   useEffect(() => {
     const handleBackAction = () => {
-      if (isSettingsModalOpen) {
+      if (isAboutModalOpen) {
+        setIsAboutModalOpen(false);
+      } else if (isSupportModalOpen) {
+        setIsSupportModalOpen(false);
+      } else if (isSettingsModalOpen) {
         setIsSettingsModalOpen(false);
       } else if (isSubscriptionPlansModalOpen) {
         setIsSubscriptionPlansModalOpen(false);
@@ -546,11 +637,12 @@ export default function App() {
         capListener.remove();
       }
     };
-  }, [isSettingsModalOpen, isSubscriptionPlansModalOpen, selectedPackage, isAdminOpen, legalView, activePracticeSession, currentStudentView]);
+  }, [isAboutModalOpen, isSupportModalOpen, isSettingsModalOpen, isSubscriptionPlansModalOpen, selectedPackage, isAdminOpen, legalView, activePracticeSession, currentStudentView]);
 
   const closeAllDesktopOverlays = () => {
     setIsSettingsModalOpen(false);
     setIsSupportModalOpen(false);
+    setIsAboutModalOpen(false);
     setIsMockGeneratorOpen(false);
     setIsSubscriptionPlansModalOpen(false);
     setSelectedPackage(null);
@@ -558,10 +650,11 @@ export default function App() {
     setIsAdminOpen(false);
   };
 
-  const handleNavigateView = (view: 'home' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks') => {
+  const handleNavigateView = (view: 'home' | 'apps-hub' | 'profile' | 'performance' | 'leaderboard' | 'syllabus' | 'current-affairs' | 'mock-tests' | 'bookmarks') => {
+    const safeView = experienceMode === 'mobile' && view === 'apps-hub' ? 'home' : view;
     closeAllDesktopOverlays();
-    window.history.pushState({ view }, '');
-    setCurrentStudentView(view);
+    window.history.pushState({ view: safeView }, '');
+    setCurrentStudentView(safeView);
     setActivePracticeSession(null);
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
@@ -577,7 +670,7 @@ export default function App() {
     practiceMode?: 'sets' | 'subtopics';
   }) => {
     const mode: 'sets' | 'subtopics' = session.practiceMode || (session.setId !== undefined || session.setName ? 'sets' : 'subtopics');
-    const fullSession = { ...session, practiceMode: mode };
+    const fullSession = { ...session, appId: activeAppId, practiceMode: mode };
     
     try {
       localStorage.setItem('aspirant_active_practice_session', JSON.stringify(fullSession));
@@ -674,8 +767,9 @@ export default function App() {
       if (data.apps && data.apps.length > 0) {
         const ids = data.apps.map(a => a.id);
         const isAdmin = localStorage.getItem('aspirant_admin_logged_in') === 'true';
+        const storedMode = getStoredExperienceMode() || detectDeviceDefaultExperience();
         const resolvedCurrent = resolveConsolidatedAppId(activeAppId);
-        if (!isAdmin) {
+        if (!isAdmin && storedMode === 'mobile') {
           setActiveAppId(TARGET_STUDENT_APP_ID);
         } else if (!ids.includes(resolvedCurrent)) {
           setActiveAppId(ids.includes(TARGET_STUDENT_APP_ID) ? TARGET_STUDENT_APP_ID : ids[0]);
@@ -944,14 +1038,38 @@ export default function App() {
     );
   }
 
-  // If not logged in, show exact Design 1 Login Screen
+  // Strictly app-scoped mock tests & attempts so switching exams never leaks progress
+  const normalizedActiveExamId = normalizeSubscriptionAppId(activeApp.id);
+  const scopedFallbackMockTests = (state.mockTests || []).filter(
+    (t) => !t.appId || normalizeSubscriptionAppId(t.appId) === normalizedActiveExamId
+  );
+  const scopedFallbackMockAttempts = (state.mockTestAttempts || []).filter(
+    (a) => !a.appId || normalizeSubscriptionAppId(a.appId) === normalizedActiveExamId
+  );
+  const effectiveMockTests = firestoreMockTests.length > 0 ? firestoreMockTests : scopedFallbackMockTests;
+  const effectiveMockTestAttempts = firestoreMockAttempts.length > 0 ? firestoreMockAttempts : scopedFallbackMockAttempts;
+
+  // If not logged in, show Login Screen + Initial Experience Selector modal on first visit
   if (!isLoggedIn) {
     return (
-      <LoginScreen
-        activeApp={activeApp}
-        onLoginSuccess={handleUserLoginSuccess}
-        onOpenLegal={(type) => setLegalView(type)}
-      />
+      <>
+        <ExperienceSelectorModal
+          isOpen={isExperienceSelectorOpen}
+          onSelect={(mode) => {
+            setExperienceMode(mode);
+            setIsExperienceSelectorOpen(false);
+          }}
+          onClose={() => setIsExperienceSelectorOpen(false)}
+          isInitialChoice={getStoredExperienceMode() === null}
+          currentMode={experienceMode}
+        />
+        <LoginScreen
+          activeApp={activeApp}
+          onLoginSuccess={handleUserLoginSuccess}
+          onOpenLegal={(type) => setLegalView(type)}
+          isDesktopMode={experienceMode === 'desktop'}
+        />
+      </>
     );
   }
 
@@ -974,9 +1092,10 @@ export default function App() {
                   ? 'bg-gradient-to-br from-[#FCECC7] via-[#EFE3FF] to-[#D9EEFF]'
                   : 'bg-gradient-to-br from-[#FFE6DD] via-[#F6EAFF] to-[#E3F0FF]';
 
-  const activeDesktopOverlay: 'appearance' | 'settings' | 'support' | 'generator' | 'plans' | 'checkout' | null =
+  const activeDesktopOverlay: 'appearance' | 'settings' | 'support' | 'about' | 'generator' | 'plans' | 'checkout' | null =
     selectedPackage ? 'checkout' :
     isMockGeneratorOpen ? 'generator' :
+    isAboutModalOpen ? 'about' :
     isSupportModalOpen ? 'support' :
     isSubscriptionPlansModalOpen ? 'plans' :
     isSettingsModalOpen ? (settingsInitialTab === 'theme' ? 'appearance' : 'settings') :
@@ -1107,6 +1226,10 @@ export default function App() {
             closeAllDesktopOverlays();
             setIsSupportModalOpen(true);
           }}
+          onOpenAbout={() => {
+            closeAllDesktopOverlays();
+            setIsAboutModalOpen(true);
+          }}
           onOpenAdmin={handleOpenAdminTrigger}
           onOpenSubscriptions={() => {
             closeAllDesktopOverlays();
@@ -1117,7 +1240,14 @@ export default function App() {
             closeAllDesktopOverlays();
             setIsMockGeneratorOpen(true);
           }}
-          onStartMockTest={(test) => setActiveMockTest(test)}
+          onStartMockTest={(test) => {
+            setActiveMockAttempt(null);
+            setActiveMockTest(test);
+          }}
+          onReviewMockAttempt={(test, attempt) => {
+            setActiveMockAttempt(attempt);
+            setActiveMockTest(test);
+          }}
           onDeleteMockTest={async (testId) => {
             await deleteMockTestFromFirestore(testId);
             setFirestoreMockTests(prev => prev.filter(t => t.id !== testId));
@@ -1149,8 +1279,8 @@ export default function App() {
               localStorage.setItem('aspirant_active_practice_session', JSON.stringify(session));
             } catch {}
           }}
-          mockTests={firestoreMockTests.length > 0 ? firestoreMockTests : (state.mockTests || [])}
-          mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
+          mockTests={effectiveMockTests}
+          mockTestAttempts={effectiveMockTestAttempts}
           currentUserUid={currentUserUid}
           currentUserName={currentUserName}
           currentUserEmail={currentUserEmail}
@@ -1159,7 +1289,7 @@ export default function App() {
           onLogout={handleUserLogout}
         />
       ) : (
-        /* Mobile / Tablet Experience: EXACT existing layout preserved! */
+        /* Mobile / Tablet Experience: EXACT existing layout preserved! Strictly single-exam locked for non-admin users. */
         <div 
           className="min-h-screen w-full overflow-x-clip flex flex-col antialiased font-sans relative bg-gradient-to-br from-[#CFDEFF] via-[#DDD7FE] to-[#CBEFFF] py-0 sm:py-2 md:py-4 px-0 sm:px-2 md:px-4 lg:px-6"
         >
@@ -1169,6 +1299,7 @@ export default function App() {
               apps={state.apps}
               activeApp={activeApp}
               setActiveAppId={(id) => {
+                if (!isAdminLoggedIn) return;
                 setActiveAppId(id);
                 setActivePracticeSession(null);
                 setCurrentStudentView('home');
@@ -1192,12 +1323,13 @@ export default function App() {
                 setIsSettingsModalOpen(true);
               }}
               onLogout={handleUserLogout}
-              currentView={currentStudentView}
+              currentView={currentStudentView === 'apps-hub' ? 'home' : currentStudentView}
               onSelectView={(view) => handleNavigateView(view)}
               selectedLanguage={(selectedLanguage === 'te' || selectedLanguage === 'hi' ? selectedLanguage : 'en')}
               practiceLanguage={selectedLanguage}
               onPracticeLanguageChange={handleSelectLanguage}
               onOpenSupport={() => setIsSupportModalOpen(true)}
+              onOpenAbout={() => setIsAboutModalOpen(true)}
               onSwitchExperience={() => setIsExperienceSelectorOpen(true)}
               showFullHeader={!activePracticeSession && currentStudentView === 'home'}
               isPracticeMode={!!activePracticeSession}
@@ -1313,7 +1445,10 @@ export default function App() {
                       currentAffairs={state.currentAffairs || []}
                       subscriptions={state.subscriptions || []}
                       notifications={state.notifications || []}
-                      onSelectApp={(id) => setActiveAppId(id)}
+                      onSelectApp={(id) => {
+                        if (!isAdminLoggedIn) return;
+                        setActiveAppId(id);
+                      }}
                       onSelectSubtopic={(subjectId, unitId, topicId, subtopic) => {
                         handleStartPractice({ subjectId, unitId, topicId, subtopic });
                       }}
@@ -1383,8 +1518,8 @@ export default function App() {
                       activeApp={activeApp}
                       apps={state.apps || []}
                       questions={state.questions || []}
-                      mockTests={firestoreMockTests.length > 0 ? firestoreMockTests : (state.mockTests || [])}
-                      mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
+                      mockTests={effectiveMockTests}
+                      mockTestAttempts={effectiveMockTestAttempts}
                       bookmarks={bookmarks}
                       userId={currentUserUid || undefined}
                       onStartTopicPractice={(subjectId, unitId, topicId, subtopic) => {
@@ -1400,6 +1535,7 @@ export default function App() {
                         if (!quizQuestions || quizQuestions.length === 0) return;
                         const firstQ = quizQuestions[0];
                         const session = {
+                          appId: activeAppId,
                           subjectId: firstQ.subjectId || activeApp?.syllabus?.[0]?.id || 'focused',
                           unitId: firstQ.unitId || '',
                           topicId: firstQ.topicId || '',
@@ -1427,7 +1563,7 @@ export default function App() {
                     <LeaderboardView
                       activeApp={activeApp}
                       apps={state.apps || []}
-                      mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
+                      mockTestAttempts={effectiveMockTestAttempts}
                       userId={currentUserUid || undefined}
                       onStartPractice={() => handleNavigateView('syllabus')}
                       onOpenMockTests={() => handleNavigateView('mock-tests')}
@@ -1458,12 +1594,19 @@ export default function App() {
                 {visitedViews['mock-tests'] && (
                   <div className={currentStudentView === 'mock-tests' ? 'block screen-open-combo' : 'hidden'} aria-hidden={currentStudentView !== 'mock-tests'}>
                     <MockTestsList
-                      mockTests={firestoreMockTests.length > 0 ? firestoreMockTests : (state.mockTests || [])}
-                      mockTestAttempts={firestoreMockAttempts.length > 0 ? firestoreMockAttempts : (state.mockTestAttempts || [])}
+                      mockTests={effectiveMockTests}
+                      mockTestAttempts={effectiveMockTestAttempts}
                       activeApp={activeApp}
                       userId={currentUserUid || 'user-guest'}
                       onOpenGenerator={() => setIsMockGeneratorOpen(true)}
-                      onStartTest={(test) => setActiveMockTest(test)}
+                      onStartTest={(test) => {
+                        setActiveMockAttempt(null);
+                        setActiveMockTest(test);
+                      }}
+                      onReviewAttempt={(test, attempt) => {
+                        setActiveMockAttempt(attempt);
+                        setActiveMockTest(test);
+                      }}
                       onDeleteTest={async (testId) => {
                         await deleteMockTestFromFirestore(testId);
                         setFirestoreMockTests(prev => prev.filter(t => t.id !== testId));
@@ -1568,7 +1711,10 @@ export default function App() {
       {activeMockTest && (
         <MockTestRunnerModal
           isOpen={!!activeMockTest}
-          onClose={() => setActiveMockTest(null)}
+          onClose={() => {
+            setActiveMockTest(null);
+            setActiveMockAttempt(null);
+          }}
           mockTest={activeMockTest}
           activeApp={activeApp}
           userId={currentUserUid || 'user-guest'}
@@ -1743,6 +1889,22 @@ export default function App() {
         isOpen={isSupportModalOpen}
         onClose={() => setIsSupportModalOpen(false)}
         appName={activeApp.name}
+        isDesktopMode={experienceMode === 'desktop'}
+      />
+
+      <AboutAppScreen
+        isOpen={isAboutModalOpen}
+        onClose={() => setIsAboutModalOpen(false)}
+        activeApp={activeApp}
+        apps={state.apps}
+        onOpenSupport={() => {
+          setIsAboutModalOpen(false);
+          setIsSupportModalOpen(true);
+        }}
+        onOpenLegal={(type) => {
+          setIsAboutModalOpen(false);
+          handleOpenLegal(type);
+        }}
         isDesktopMode={experienceMode === 'desktop'}
       />
 

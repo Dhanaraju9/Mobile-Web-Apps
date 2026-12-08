@@ -442,17 +442,538 @@ export default function SubscriptionPlansModal({
     onSelectPackage(plan.rawPackage);
   };
 
+  // Shared 24-Hour Express Pass selector (preserves exact payment flow)
+  const handleSelect24HourPass = () => {
+    const existingPass = subscriptions.find(
+      (s) => s.id === 'sub-24h' || s.billingCycle === '24 Hours'
+    );
+    const pass24: SubscriptionPackage = existingPass
+      ? {
+          ...existingPass,
+          price: Number(existingPass.price) === 49 ? 15 : Number(existingPass.price) || 15,
+          originalPrice:
+            existingPass.originalPrice && existingPass.originalPrice > 15
+              ? existingPass.originalPrice
+              : 49,
+        }
+      : {
+          id: 'sub-24h',
+          appId: activeApp.id,
+          name: '24 Hours Access',
+          price: 15,
+          originalPrice: 49,
+          billingCycle: '24 Hours',
+          currencySymbol: '₹',
+          status: 'active',
+          features: ['24 Hours Unlimited Practice', 'All Subjects Unlocked', 'Detailed Explanations'],
+          startDate: new Date().toISOString(),
+        };
+    onSelectPackage(pass24);
+  };
+
+  const activeCouponCount = useMemo(
+    () =>
+      (coupons || []).filter(
+        (c) =>
+          c &&
+          c.status === 'active' &&
+          (!c.appIds || c.appIds.length === 0 || c.appIds.includes('all') || (activeApp?.id && c.appIds.includes(activeApp.id)))
+      ).length,
+    [coupons, activeApp?.id]
+  );
+
+  // =========================================================================
+  // DESKTOP EXPERIENCE: Spacious, Full-Width, Visually Premium Daylight Plans
+  // =========================================================================
+  if (isDesktopMode) {
+    const desktopGridCols =
+      displayPlans.length === 1
+        ? 'grid-cols-1 max-w-md mx-auto'
+        : displayPlans.length === 2
+        ? 'grid-cols-2 max-w-4xl mx-auto'
+        : displayPlans.length === 3
+        ? 'grid-cols-1 md:grid-cols-3'
+        : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4';
+
+    return (
+      <div
+        className="fixed inset-y-0 right-0 left-0 lg:left-64 xl:left-[264px] z-40 overflow-y-auto font-sans flex flex-col justify-start bg-gradient-to-br from-[#F7F1FF] via-[#EEF5FF] to-[#FFF6E5] text-[#1E1B4B] min-h-screen"
+        onMouseEnter={() => setIsAutoSlidePaused(true)}
+        onMouseLeave={() => setIsAutoSlidePaused(false)}
+      >
+        {/* Soft Daylight Scenic Wash */}
+        <div className="fixed inset-y-0 right-0 left-0 lg:left-64 xl:left-[264px] overflow-hidden pointer-events-none -z-10">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeLandmark.id}
+              initial={{ opacity: 0, scale: 1.05 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 1.2, ease: 'easeInOut' }}
+              className="absolute inset-0 w-full h-full"
+            >
+              <img
+                src={activeLandmark.imageUrl}
+                alt={activeLandmark.name}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center opacity-18"
+              />
+            </motion.div>
+          </AnimatePresence>
+          <div className="absolute inset-0 bg-gradient-to-br from-[#F6F0FF]/90 via-[#EAF3FF]/82 to-[#FFF4DF]/90 backdrop-blur-[2px]" />
+        </div>
+
+        {/* Sticky Daylight Desktop Header */}
+        <header className="sticky top-0 z-40 w-full bg-[#FAF8FF]/92 backdrop-blur-xl border-b border-indigo-200/80 px-6 xl:px-10 py-4 flex items-center justify-between gap-4 shadow-xs">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex items-center gap-2 text-[#1E1B4B] hover:bg-indigo-100/80 transition-all cursor-pointer px-3.5 py-2 rounded-xl bg-white border border-indigo-200 shadow-2xs text-xs font-extrabold shrink-0"
+              aria-label="Back to Dashboard"
+            >
+              <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
+              <span>Back</span>
+            </button>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5">
+                <h2 className="text-base xl:text-lg font-black text-[#1E1B4B] tracking-tight truncate">
+                  {activeApp?.name || 'Exam Preparation'} — Subscription Plans
+                </h2>
+                <span className="inline-flex items-center gap-1 bg-gradient-to-r from-amber-100 to-orange-100 text-amber-950 border border-amber-300 font-black text-[10px] px-2.5 py-0.5 rounded-lg uppercase tracking-wider shrink-0">
+                  <Crown className="h-3 w-3 text-amber-600" />
+                  Premium Pass
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 font-semibold truncate">
+                Independent exam subscription · Instant unlock across all modules
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {/* Compact Landmark Slideshow Controls */}
+            <div className="hidden xl:flex items-center gap-2 bg-white/90 border border-indigo-200/90 px-3 py-1.5 rounded-xl text-xs text-indigo-950 font-bold shadow-2xs">
+              <MapPin className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+              <span className="max-w-[200px] truncate">{activeLandmark.name}</span>
+              <div className="flex items-center gap-0.5 pl-1 border-l border-indigo-200">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentSlideIndex(
+                      (prev) => (prev - 1 + AP_LANDMARKS.length) % AP_LANDMARKS.length
+                    )
+                  }
+                  className="p-0.5 rounded hover:bg-indigo-100 cursor-pointer"
+                  aria-label="Previous landmark"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentSlideIndex((prev) => (prev + 1) % AP_LANDMARKS.length)
+                  }
+                  className="p-0.5 rounded hover:bg-indigo-100 cursor-pointer"
+                  aria-label="Next landmark"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsHelpOpen(true)}
+              className="flex items-center gap-2 text-[#1E1B4B] font-extrabold text-xs cursor-pointer px-4 py-2 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 transition-all shadow-2xs"
+            >
+              <Headphones className="h-4 w-4 text-sky-600" />
+              <span>Billing &amp; Support</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Main Spacious Desktop Content */}
+        <main className="w-full max-w-[1460px] mx-auto px-6 xl:px-10 py-6 xl:py-8 space-y-7 flex-1">
+          {/* Row 1: Editorial Hero Banner (8 cols) + 24-Hour Express Pass (4 cols) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="lg:col-span-8 relative rounded-3xl overflow-hidden shadow-md border border-indigo-200/90 bg-gradient-to-r from-[#FFF4DC] via-[#F4EEFF] to-[#E0F3FF] px-7 py-6 flex flex-col justify-between gap-4"
+            >
+              <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-22 pointer-events-none">
+                <img
+                  src={activeLandmark.imageUrl}
+                  alt={activeLandmark.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#F4EEFF] via-[#F4EEFF]/75 to-transparent" />
+              </div>
+
+              <div className="relative z-10 space-y-2 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-indigo-800">
+                  <span className="font-serif italic text-amber-800">
+                    Mana Rashtram Mana Badhyata
+                  </span>
+                  {(activeApp?.locale === 'te' ||
+                    activeApp?.id?.includes('-te') ||
+                    (activeApp?.mediums && activeApp?.mediums.includes('Telugu'))) && (
+                    <span className="text-indigo-900">• “చదువుతోనే మంచి పాలన సాధ్యం”</span>
+                  )}
+                </div>
+
+                <h1 className="text-2xl xl:text-3xl font-black tracking-tight text-[#1E1B4B] leading-tight">
+                  Upgrade Your {activeApp?.name || 'Exam'} Preparation
+                </h1>
+
+                <p className="text-sm text-slate-700 font-medium leading-relaxed">
+                  Unlock every Prelims &amp; Mains subject, step-by-step MCQ explanations, daily
+                  current affairs, and unlimited custom mock tests with zero ads.
+                </p>
+              </div>
+
+              <div className="relative z-10 flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-3 border-t border-indigo-900/10 text-xs font-bold text-indigo-950">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  100% Secure Checkout
+                </span>
+                <span className="text-indigo-300" aria-hidden="true">
+                  •
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-amber-600" />
+                  Instant Plan Activation
+                </span>
+                {activeCouponCount > 0 && (
+                  <>
+                    <span className="text-indigo-300" aria-hidden="true">
+                      •
+                    </span>
+                    <span className="text-violet-800">
+                      {activeCouponCount} Discount Coupon{activeCouponCount > 1 ? 's' : ''} Supported
+                    </span>
+                  </>
+                )}
+              </div>
+            </motion.div>
+
+            {/* 24-Hour Express Trial Pass Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.05 }}
+              className="lg:col-span-4 rounded-3xl overflow-hidden bg-gradient-to-br from-[#D8FAF1] via-[#E5F2FF] to-[#FFE8D1] border-2 border-teal-300/90 p-6 shadow-md flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-teal-900">
+                    <Sparkles className="h-4 w-4 text-amber-600" />
+                    24-Hour Express Pass
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-lg bg-amber-400/90 text-[#1E1B4B] text-[10px] font-black uppercase tracking-wide">
+                    Instant Trial
+                  </span>
+                </div>
+
+                <div className="flex items-baseline gap-2.5 pt-1">
+                  <span className="text-3xl font-black text-[#1E1B4B] tabular-nums">₹15</span>
+                  <span className="text-sm font-bold text-slate-500 line-through tabular-nums">
+                    ₹49
+                  </span>
+                  <span className="text-xs font-extrabold text-emerald-800">/ 24 Hours</span>
+                </div>
+
+                <p className="text-xs text-slate-700 font-semibold leading-relaxed">
+                  Try complete premium access across all subjects, explanations, and practice sets
+                  for a full day.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSelect24HourPass}
+                className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 hover:brightness-105 text-white font-black text-xs tracking-wide shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-[0.99]"
+              >
+                <span>Unlock 24-Hour Pass for ₹15</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </motion.div>
+          </div>
+
+          {/* Row 2: Spacious Subscription Plan Cards */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-black text-[#1E1B4B] tracking-tight">
+                  Choose Your Learning Plan
+                </h2>
+                <p className="text-xs text-slate-600 font-semibold">
+                  Select a pass below to proceed to UPI, Cards, NetBanking, or Google Play checkout
+                  with coupon codes.
+                </p>
+              </div>
+              <span className="text-xs font-bold text-indigo-800 bg-white/85 border border-indigo-200 px-3 py-1.5 rounded-xl">
+                {displayPlans.length} Verified Plan{displayPlans.length === 1 ? '' : 's'} Available
+              </span>
+            </div>
+
+            {displayPlans.length === 0 ? (
+              <div className="bg-[#FFF8E7] rounded-3xl p-12 text-center border-2 border-amber-300 space-y-4 max-w-xl mx-auto">
+                <div className="h-16 w-16 rounded-2xl bg-[#FFF1CC] text-amber-700 flex items-center justify-center mx-auto text-3xl font-black border border-amber-400">
+                  💳
+                </div>
+                <div className="space-y-1.5">
+                  <h4 className="text-lg font-black text-[#1E1B4B]">
+                    No Subscription Plans Available
+                  </h4>
+                  <p className="text-sm text-slate-600 leading-relaxed font-medium">
+                    Subscription packages configured in the Admin Panel will appear here.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className={`grid ${desktopGridCols} gap-5 xl:gap-6 items-stretch`}>
+                {displayPlans.map((plan, idx) => {
+                  const pal = plan.palette;
+                  const discountPct =
+                    plan.originalPrice > plan.price
+                      ? Math.round(((plan.originalPrice - plan.price) / plan.originalPrice) * 100)
+                      : 0;
+                  const isFocused = selectedPlanJumpId === plan.id;
+
+                  return (
+                    <motion.div
+                      key={plan.id}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.28, delay: idx * 0.05 }}
+                      onMouseEnter={() => setSelectedPlanJumpId(plan.id)}
+                      onMouseLeave={() => setSelectedPlanJumpId(null)}
+                      style={{ backgroundColor: pal.hex }}
+                      className={`rounded-3xl p-6 flex flex-col justify-between transition-all duration-200 relative ${
+                        pal.cardBgClass
+                      } ${
+                        plan.isBestValue
+                          ? 'border-2 border-amber-500 shadow-xl ring-2 ring-amber-400/30'
+                          : isFocused
+                          ? `border-2 ${pal.borderClass} shadow-lg -translate-y-1`
+                          : `border-2 ${pal.borderClass} shadow-md hover:shadow-xl hover:-translate-y-1`
+                      }`}
+                    >
+                      {plan.isBestValue && (
+                        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-600 via-orange-600 to-rose-600 text-white font-black text-[11px] px-4 py-1 rounded-full uppercase tracking-wider shadow-md flex items-center gap-1.5 z-10 whitespace-nowrap">
+                          <Crown className="h-3.5 w-3.5 text-amber-200 fill-amber-200" />
+                          <span>Most Recommended</span>
+                        </div>
+                      )}
+
+                      <div className="space-y-5">
+                        {/* Plan Header */}
+                        <div className="flex items-start gap-3.5 pt-1">
+                          <div
+                            className={`h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 border ${pal.iconBoxClass}`}
+                          >
+                            {plan.iconType === 'sprout' && <Sprout className="h-5 w-5" />}
+                            {plan.iconType === 'target' && <Target className="h-5 w-5" />}
+                            {plan.iconType === 'flame' && <Flame className="h-5 w-5" />}
+                            {plan.iconType === 'crown' && <Crown className="h-5 w-5" />}
+                          </div>
+
+                          <div className="min-w-0">
+                            <h3 className="text-lg font-black text-[#1E1B4B] leading-snug">
+                              {plan.title}
+                            </h3>
+                            <p className={`text-xs font-extrabold ${pal.subtitleClass}`}>
+                              {plan.subtitle} · {plan.durationKey}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Spacious Price Box */}
+                        <div
+                          className={`rounded-2xl p-4 border shadow-xs text-center space-y-1.5 ${pal.priceBoxClass}`}
+                        >
+                          <div className="flex items-baseline justify-center gap-2">
+                            <span className="text-3xl xl:text-4xl font-black text-[#1E1B4B] tracking-tight tabular-nums">
+                              {plan.rawPackage.currencySymbol || '₹'}
+                              {plan.price}
+                            </span>
+                            {plan.originalPrice > plan.price && (
+                              <span className="text-sm font-bold text-slate-400 line-through tabular-nums">
+                                {plan.rawPackage.currencySymbol || '₹'}
+                                {plan.originalPrice}
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="text-xs font-bold text-slate-600">{plan.rateSubtext}</p>
+
+                          <div className="flex items-center justify-center gap-2 pt-0.5">
+                            <span
+                              className={`text-[11px] font-black px-2.5 py-0.5 rounded-lg ${plan.badgeBg}`}
+                            >
+                              {plan.savingsText}
+                            </span>
+                            {discountPct > 0 && (
+                              <span className="text-[11px] font-black text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg tabular-nums">
+                                {discountPct}% OFF
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Feature Checklist */}
+                        <ul className="space-y-2.5">
+                          {plan.features.slice(0, 5).map((feat, fIdx) => (
+                            <li key={fIdx} className="flex items-start gap-2.5 text-[13px]">
+                              <div
+                                className={`h-4.5 w-4.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${pal.checkIconClass}`}
+                              >
+                                <Check className="h-2.5 w-2.5 stroke-[3.5]" />
+                              </div>
+                              <span className="text-[#1E1B4B] font-semibold leading-snug">
+                                {feat}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {/* CTA Button */}
+                      <div className="pt-6 mt-2">
+                        <button
+                          type="button"
+                          onClick={() => handleChoosePlan(plan)}
+                          className={`w-full py-3 px-4 rounded-2xl text-sm font-black tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:scale-[1.01] active:scale-[0.99] ${plan.buttonBg}`}
+                        >
+                          <span>Choose {plan.title}</span>
+                          <ChevronRight className="h-4 w-4 stroke-[3]" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Row 3: Premium Benefits Grid + Secure Payment Methods Strip */}
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black text-[#1E1B4B] flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-amber-600" />
+                <span>Everything Included with Your Subscription</span>
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+              {[
+                {
+                  title: 'All Subjects',
+                  sub: 'Prelims & Mains',
+                  icon: Layers,
+                  bg: 'bg-gradient-to-br from-[#FFF0F5] to-[#FFE0EA] border-pink-300 text-rose-700',
+                },
+                {
+                  title: 'Verified Keys',
+                  sub: 'Step Explanations',
+                  icon: FileText,
+                  bg: 'bg-gradient-to-br from-[#F0F7FF] to-[#DCEBFF] border-sky-300 text-sky-700',
+                },
+                {
+                  title: 'Deep Analytics',
+                  sub: 'Topic Accuracy',
+                  icon: TrendingUp,
+                  bg: 'bg-gradient-to-br from-[#EEFEF5] to-[#D9FBE8] border-emerald-300 text-emerald-700',
+                },
+                {
+                  title: 'Current Affairs',
+                  sub: 'Daily & Monthly',
+                  icon: Newspaper,
+                  bg: 'bg-gradient-to-br from-[#FFFBF0] to-[#FFF1CC] border-amber-300 text-amber-700',
+                },
+                {
+                  title: 'PYQ Practice',
+                  sub: 'Exam Focused',
+                  icon: GraduationCap,
+                  bg: 'bg-gradient-to-br from-[#F5F1FF] to-[#EDE7FF] border-violet-300 text-violet-700',
+                },
+                {
+                  title: '100% Ad-Free',
+                  sub: 'Focused Reading',
+                  icon: Sparkles,
+                  bg: 'bg-gradient-to-br from-[#EEFCFB] to-[#D8F7F5] border-teal-300 text-teal-700',
+                },
+              ].map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={idx}
+                    className={`rounded-2xl p-4 border text-center flex flex-col items-center justify-center gap-2.5 transition-all hover:-translate-y-0.5 shadow-xs ${item.bg}`}
+                  >
+                    <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center shadow-2xs">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="leading-tight">
+                      <p className="text-xs font-black text-[#1E1B4B]">{item.title}</p>
+                      <p className="text-[11px] font-bold text-slate-600 mt-0.5">{item.sub}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Verified Payment Methods Strip */}
+            <div className="rounded-2xl bg-white/90 border border-indigo-200/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-emerald-100 text-emerald-700 border border-emerald-300 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-black text-[#1E1B4B]">
+                    Trusted Indian &amp; Mobile Payment Gateways
+                  </p>
+                  <p className="text-[11px] font-semibold text-slate-600">
+                    UPI, Debit/Credit Cards, NetBanking, Google Play Billing &amp; Promo Coupons
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <UpiLogo className="h-5" />
+                <GPayLogo className="h-5" />
+                <PhonePeLogo className="h-5" />
+                <PaytmLogo className="h-5" />
+              </div>
+            </div>
+          </section>
+        </main>
+
+        {/* Support Center Modal */}
+        <SupportCenterModal
+          isOpen={isHelpOpen}
+          onClose={() => setIsHelpOpen(false)}
+          appName={activeApp?.name || 'Exam Preparation Portal'}
+          isDesktopMode={true}
+        />
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // MOBILE / TABLET EXPERIENCE: Preserved Layout & Full Payment Functionality
+  // =========================================================================
   return (
-    <div 
-      className={`fixed inset-y-0 right-0 overflow-y-auto font-sans flex flex-col justify-start items-center bg-[#FFF8E7] text-[#1E1B4B] min-h-screen ${
-        isDesktopMode ? 'left-0 lg:left-64 xl:left-[264px] z-40' : 'left-0 z-50'
-      }`}
+    <div
+      className="fixed inset-y-0 right-0 left-0 z-50 overflow-y-auto font-sans flex flex-col justify-start items-center bg-[#FFF8E7] text-[#1E1B4B] min-h-screen"
       onMouseEnter={() => setIsAutoSlidePaused(true)}
       onMouseLeave={() => setIsAutoSlidePaused(false)}
     >
-      {/* ======================================================== */}
       {/* 1. FULL-SCREEN BRIGHT DAYLIGHT SLIDESHOW BACKGROUND */}
-      {/* ======================================================== */}
       <div className="fixed inset-0 w-full h-full overflow-hidden pointer-events-none -z-10">
         <AnimatePresence mode="wait">
           <motion.div
@@ -460,7 +981,7 @@ export default function SubscriptionPlansModal({
             initial={{ opacity: 0, scale: 1.08 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.97 }}
-            transition={{ duration: 1.4, ease: "easeInOut" }}
+            transition={{ duration: 1.4, ease: 'easeInOut' }}
             className="absolute inset-0 w-full h-full"
           >
             <img
@@ -476,9 +997,7 @@ export default function SubscriptionPlansModal({
         <div className="absolute inset-0 bg-gradient-to-b from-[#FFF8E7]/90 via-[#DCEBFF]/75 to-[#FFF1CC]/90 backdrop-blur-[2px]" />
       </div>
 
-      {/* ======================================================== */}
       {/* 2. TOP BRIGHT STICKY HEADER */}
-      {/* ======================================================== */}
       <header className="sticky top-0 z-40 w-full bg-[#FFF8E7]/95 backdrop-blur-xl border-b border-amber-300/80 px-4 sm:px-8 py-3.5 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-3">
           <button
@@ -521,435 +1040,329 @@ export default function SubscriptionPlansModal({
         </div>
       </header>
 
-      {/* ======================================================== */}
-      {/* 3. MAIN FULL-WIDTH CONTAINER */}
-      {/* ======================================================== */}
-      <main
-        className={`w-full py-4 sm:py-5 flex-1 ${
-          isDesktopMode
-            ? 'max-w-full px-4 sm:px-6 lg:px-7'
-            : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5'
-        }`}
-      >
-        <div className={isDesktopMode ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' : 'space-y-4 sm:space-y-5'}>
-          {isDesktopMode && (
-            <aside className="hidden lg:flex flex-col lg:col-span-3 lg:sticky lg:top-20 space-y-3">
-              <div className="rounded-3xl bg-white/95 border border-amber-300/90 p-3.5 shadow-sm space-y-2.5">
-                <div className="px-2 py-1 flex items-center justify-between">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-[#1E1B4B]">
-                    Choose Pass &amp; Plan
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold">
-                    Instant Unlock
-                  </span>
-                </div>
+      {/* 3. MAIN CONTAINER */}
+      <main className="w-full py-4 sm:py-5 flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-5">
+        <div className="space-y-4 sm:space-y-5">
+          {/* HERO SECTION - COMPACT STATE LANDMARK BANNER */}
+          <div className="relative rounded-2xl overflow-hidden shadow-md border border-amber-300 bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] px-4 py-3 sm:px-5 sm:py-3.5">
+            <div className="absolute right-0 top-0 bottom-0 w-full md:w-1/2 opacity-20 pointer-events-none">
+              <img
+                src={activeLandmark.imageUrl}
+                alt={activeLandmark.name}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#FFF8E7] via-[#FFF8E7]/75 to-transparent" />
+            </div>
 
-                <div className="space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const existingPass = subscriptions.find(s => s.id === 'sub-24h' || s.billingCycle === '24 Hours');
-                      const pass24: SubscriptionPackage = existingPass
-                        ? {
-                            ...existingPass,
-                            price: Number(existingPass.price) === 49 ? 15 : Number(existingPass.price) || 15,
-                            originalPrice: existingPass.originalPrice && existingPass.originalPrice > 15 ? existingPass.originalPrice : 49,
-                          }
-                        : {
-                            id: 'sub-24h',
-                            appId: activeApp.id,
-                            name: '24 Hours Access',
-                            price: 15,
-                            originalPrice: 49,
-                            billingCycle: '24 Hours',
-                            currencySymbol: '₹',
-                            status: 'active',
-                            features: ['24 Hours Unlimited Practice', 'All Subjects Unlocked', 'Detailed Explanations'],
-                            startDate: new Date().toISOString()
-                          };
-                      onSelectPackage(pass24);
-                    }}
-                    className="w-full text-left px-3 py-2.5 rounded-2xl bg-gradient-to-r from-[#FF5E2B] to-[#F59E0B] text-white shadow-sm hover:brightness-105 transition-all cursor-pointer flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-xs font-black truncate">24-Hour Express Pass</div>
-                      <div className="text-[10.5px] font-semibold text-white/90 truncate">Open payment options</div>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-lg bg-white/20 text-white text-xs font-black tabular-nums shrink-0">
-                      ₹15
-                    </span>
-                  </button>
-
-                  {displayPlans.map((plan) => {
-                    const isFocused = selectedPlanJumpId === plan.id;
-                    return (
-                      <button
-                        key={`nav-${plan.id}`}
-                        type="button"
-                        onClick={() => {
-                          setSelectedPlanJumpId(plan.id);
-                          handleChoosePlan(plan);
-                        }}
-                        className={`w-full text-left px-3 py-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                          isFocused
-                            ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-indigo-600 shadow-sm'
-                            : 'bg-[#FFFDF7] hover:bg-[#FFF5DC] border-amber-200/90 text-[#1E1B4B]'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-black truncate">{plan.title}</div>
-                          <div className={`text-[10.5px] font-semibold truncate ${isFocused ? 'text-white/90' : 'text-slate-600'}`}>
-                            {plan.durationKey} · {plan.savingsText}
-                          </div>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-lg text-xs font-black tabular-nums shrink-0 ${
-                            isFocused ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-950'
-                          }`}
-                        >
-                          ₹{plan.price}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1E1B4B]/10">
+              <div className="flex items-center gap-1.5 bg-white/90 border border-amber-300 px-2.5 py-0.5 rounded-full text-[11px] text-[#1E1B4B] font-bold shadow-2xs">
+                <MapPin className="h-3 w-3 text-amber-600 shrink-0" />
+                <span className="font-extrabold">{activeLandmark.name}</span>
+                <span className="text-slate-600 text-[10px] hidden sm:inline">
+                  • {activeLandmark.district}
+                </span>
               </div>
 
-              <div className="rounded-3xl bg-gradient-to-br from-[#E2F2FF] via-[#EDE7FF] to-[#D9FBE8] border border-sky-200 p-4 space-y-2.5 shadow-sm">
-                <div className="text-[11px] font-black uppercase tracking-wider text-indigo-950">
-                  Payment &amp; Billing Help
-                </div>
-                <p className="text-xs font-medium text-slate-700 leading-relaxed">
-                  Click any plan to open wide payment options (UPI, Cards, NetBanking, Google Play) with coupon support.
-                </p>
+              <div className="flex items-center gap-1 bg-white/90 border border-amber-300 px-1.5 py-0.5 rounded-full shadow-2xs">
                 <button
                   type="button"
-                  onClick={() => setIsHelpOpen(true)}
-                  className="w-full py-2 px-3 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-xs font-extrabold text-sky-950 flex items-center justify-center gap-1.5 cursor-pointer"
+                  onClick={() =>
+                    setCurrentSlideIndex(
+                      (prev) => (prev - 1 + AP_LANDMARKS.length) % AP_LANDMARKS.length
+                    )
+                  }
+                  className="p-0.5 rounded-full hover:bg-amber-100 text-[#1E1B4B] transition-colors cursor-pointer"
+                  title="Previous Landmark"
                 >
-                  <Headphones className="w-3.5 h-3.5 text-sky-700" />
-                  <span>Contact Billing Support</span>
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+
+                <div className="flex items-center gap-1 px-1">
+                  {AP_LANDMARKS.map((landmark, dotIdx) => (
+                    <button
+                      key={dotIdx}
+                      type="button"
+                      onClick={() => setCurrentSlideIndex(dotIdx)}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                        dotIdx === currentSlideIndex
+                          ? 'w-4 bg-gradient-to-r from-amber-500 to-emerald-600'
+                          : 'w-1.5 bg-slate-300 hover:bg-slate-400'
+                      }`}
+                      title={landmark.name}
+                    />
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentSlideIndex((prev) => (prev + 1) % AP_LANDMARKS.length)
+                  }
+                  className="p-0.5 rounded-full hover:bg-amber-100 text-[#1E1B4B] transition-colors cursor-pointer"
+                  title="Next Landmark"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
-            </aside>
-          )}
-
-          <div className={isDesktopMode ? 'lg:col-span-9 min-w-0 space-y-5' : 'space-y-4 sm:space-y-5'}>
-        {/* ======================================================== */}
-        {/* HERO SECTION - COMPACT STATE LANDMARK BANNER (~50% reduced) */}
-        {/* ======================================================== */}
-        <div className="relative rounded-2xl overflow-hidden shadow-md border border-amber-300 bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] px-4 py-3 sm:px-5 sm:py-3.5">
-          {/* Daylight Landmark Image Accent on Right */}
-          <div className="absolute right-0 top-0 bottom-0 w-full md:w-1/2 opacity-20 pointer-events-none">
-            <img
-              src={activeLandmark.imageUrl}
-              alt={activeLandmark.name}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#FFF8E7] via-[#FFF8E7]/75 to-transparent" />
-          </div>
-
-          {/* Top Bar inside Hero: Active Landmark Location & Slide Controls */}
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#1E1B4B]/10">
-            <div className="flex items-center gap-1.5 bg-white/90 border border-amber-300 px-2.5 py-0.5 rounded-full text-[11px] text-[#1E1B4B] font-bold shadow-2xs">
-              <MapPin className="h-3 w-3 text-amber-600 shrink-0" />
-              <span className="font-extrabold">{activeLandmark.name}</span>
-              <span className="text-slate-600 text-[10px] hidden sm:inline">• {activeLandmark.district}</span>
             </div>
 
-            {/* Slide Navigation Dots & Arrows */}
-            <div className="flex items-center gap-1 bg-white/90 border border-amber-300 px-1.5 py-0.5 rounded-full shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setCurrentSlideIndex((prev) => (prev - 1 + AP_LANDMARKS.length) % AP_LANDMARKS.length)}
-                className="p-0.5 rounded-full hover:bg-amber-100 text-[#1E1B4B] transition-colors cursor-pointer"
-                title="Previous Andhra Landmark"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </button>
-
-              <div className="flex items-center gap-1 px-1">
-                {AP_LANDMARKS.map((landmark, dotIdx) => (
-                  <button
-                    key={dotIdx}
-                    type="button"
-                    onClick={() => setCurrentSlideIndex(dotIdx)}
-                    className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                      dotIdx === currentSlideIndex 
-                        ? 'w-4 bg-gradient-to-r from-amber-500 to-emerald-600' 
-                        : 'w-1.5 bg-slate-300 hover:bg-slate-400'
-                    }`}
-                    title={landmark.name}
-                  />
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCurrentSlideIndex((prev) => (prev + 1) % AP_LANDMARKS.length)}
-                className="p-0.5 rounded-full hover:bg-amber-100 text-[#1E1B4B] transition-colors cursor-pointer"
-                title="Next Andhra Landmark"
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Central Slogan and Aspirants Badge */}
-          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 pt-2.5">
-            <div className="space-y-0.5 text-center sm:text-left max-w-xl">
-              <div className="flex items-center justify-center sm:justify-start gap-2">
-                <span className="font-serif italic text-amber-800 text-[10px] font-bold tracking-wide">
-                  Mana Rashtram Mana Badhyata
-                </span>
-                {(activeApp?.locale === 'te' || activeApp?.id?.includes('-te') || (activeApp?.mediums && activeApp?.mediums.includes('Telugu'))) && (
-                  <span className="text-[10px] font-bold text-indigo-900">
-                    • “చదువుతోనే మంచి పాలన సాధ్యం”
+            <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 pt-2.5">
+              <div className="space-y-0.5 text-center sm:text-left max-w-xl">
+                <div className="flex items-center justify-center sm:justify-start gap-2">
+                  <span className="font-serif italic text-amber-800 text-[10px] font-bold tracking-wide">
+                    Mana Rashtram Mana Badhyata
                   </span>
-                )}
+                  {(activeApp?.locale === 'te' ||
+                    activeApp?.id?.includes('-te') ||
+                    (activeApp?.mediums && activeApp?.mediums.includes('Telugu'))) && (
+                    <span className="text-[10px] font-bold text-indigo-900">
+                      • “చదువుతోనే మంచి పాలన సాధ్యం”
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="text-sm sm:text-base font-black tracking-tight text-[#1E1B4B] uppercase leading-snug font-sans">
+                  A Brighter {activeApp?.stateName || 'State'} Begins with Better Learners
+                </h1>
+
+                <p className="text-[8px] font-black text-emerald-800 uppercase tracking-widest">
+                  Prepare Today For A Stronger {activeApp?.stateName || 'State'}
+                </p>
               </div>
 
-              <h1 className="text-sm sm:text-base font-black tracking-tight text-[#1E1B4B] uppercase leading-snug font-sans">
-                A Brighter {activeApp?.stateName || 'State'} Begins with Better Learners
-              </h1>
-
-              <p className="text-[8px] font-black text-emerald-800 uppercase tracking-widest">
-                Prepare Today For A Stronger {activeApp?.stateName || 'State'}
-              </p>
-            </div>
-
-            {/* Right Side Compact Aspirants Stat Badge */}
-            <div className="shrink-0 flex flex-col items-center sm:items-end gap-1">
-              <div className="bg-[#D9FBE8] border border-emerald-300 rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-xs">
-                <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black shrink-0">
-                  <BarChart2 className="h-4 w-4" />
+              <div className="shrink-0 flex flex-col items-center sm:items-end gap-1">
+                <div className="bg-[#D9FBE8] border border-emerald-300 rounded-xl px-3 py-1.5 flex items-center gap-2.5 shadow-xs">
+                  <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black shrink-0">
+                    <BarChart2 className="h-4 w-4" />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-xs font-black text-[#1E1B4B] leading-tight">Join Thousands</p>
+                    <p className="text-[10px] text-emerald-900 font-semibold leading-tight">
+                      of Aspirants Achieving Their Dreams
+                    </p>
+                  </div>
                 </div>
-                <div className="text-left">
-                  <p className="text-xs font-black text-[#1E1B4B] leading-tight">Join Thousands</p>
-                  <p className="text-[10px] text-emerald-900 font-semibold leading-tight">of Aspirants Achieving Their Dreams</p>
-                </div>
-              </div>
 
-              <span className="font-serif italic text-indigo-900 text-[10px] font-bold tracking-wider">
-                People • Progress • Prosperity
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* ======================================================== */}
-        {/* 5. 24-HOUR ACCESS PASS HIGHLIGHT BANNER */}
-        <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#D8F7F5] via-[#D9FBE8] to-[#FFE4D1] text-[#1E1B4B] p-3 shadow-sm border border-teal-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-white border border-teal-200 flex items-center justify-center shrink-0 shadow-xs">
-              <Sparkles className="h-5 w-5 text-amber-500" />
-            </div>
-            <div className="text-left">
-              <h3 className="text-sm font-black text-[#1E1B4B] leading-tight flex flex-wrap items-center gap-1.5">
-                <span>Need Instant Exam Practice? 24-Hour Pass @ ₹15!</span>
-                <span className="bg-amber-400 text-[#1E1B4B] font-black text-[8px] px-1.5 py-0 rounded-full uppercase border border-amber-500">
-                  Instant
+                <span className="font-serif italic text-indigo-900 text-[10px] font-bold tracking-wider">
+                  People • Progress • Prosperity
                 </span>
-              </h3>
-              <p className="text-[10px] text-slate-700 font-semibold mt-0.5">
-                Full Premium Access for 24 Hours.
-              </p>
+              </div>
             </div>
           </div>
 
-          <button
-            onClick={() => {
-              const existingPass = subscriptions.find(s => s.id === 'sub-24h' || s.billingCycle === '24 Hours');
-              const pass24: SubscriptionPackage = existingPass
-                ? {
-                    ...existingPass,
-                    price: Number(existingPass.price) === 49 ? 15 : Number(existingPass.price) || 15,
-                    originalPrice: existingPass.originalPrice && existingPass.originalPrice > 15 ? existingPass.originalPrice : 49,
-                  }
-                : {
-                    id: 'sub-24h',
-                    appId: activeApp.id,
-                    name: '24 Hours Access',
-                    price: 15,
-                    originalPrice: 49,
-                    billingCycle: '24 Hours',
-                    currencySymbol: '₹',
-                    status: 'active',
-                    features: ['24 Hours Unlimited Practice', 'All Subjects Unlocked', 'Detailed Explanations'],
-                    startDate: new Date().toISOString()
-                  };
-              onSelectPackage(pass24);
-            }}
-            className="w-full sm:w-auto bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:brightness-105 text-white font-black text-[10px] py-2 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0 hover:scale-105 active:scale-95"
-          >
-            <span>GET 24-HOUR PASS FOR ₹15</span>
-            <ChevronRight className="h-3 w-3 stroke-[3]" />
-          </button>
-        </div>
-
-        {/* ======================================================== */}
-        {/* 6. LUXURY BRIGHT SUBSCRIPTION PLAN CARDS */}
-        {/* ======================================================== */}
-        <div className="space-y-8">
-          {displayPlans.length === 0 ? (
-            <div className="bg-[#FFF8E7] rounded-3xl p-10 sm:p-14 text-center border-2 border-amber-300 space-y-4 max-w-lg mx-auto my-6">
-              <div className="h-16 w-16 rounded-2xl bg-[#FFF1CC] text-amber-700 flex items-center justify-center mx-auto text-3xl font-black border border-amber-400">
-                💳
+          {/* 24-HOUR ACCESS PASS HIGHLIGHT BANNER */}
+          <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#D8F7F5] via-[#D9FBE8] to-[#FFE4D1] text-[#1E1B4B] p-3 shadow-sm border border-teal-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-white border border-teal-200 flex items-center justify-center shrink-0 shadow-xs">
+                <Sparkles className="h-5 w-5 text-amber-500" />
               </div>
-              <div className="space-y-1.5">
-                <h4 className="text-lg font-black text-[#1E1B4B]">No Subscription Plans Available</h4>
-                <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                  No subscription packages have been configured yet. Packages configured by the administrator in the Admin Panel will appear here.
+              <div className="text-left">
+                <h3 className="text-sm font-black text-[#1E1B4B] leading-tight flex flex-wrap items-center gap-1.5">
+                  <span>Need Instant Exam Practice? 24-Hour Pass @ ₹15!</span>
+                  <span className="bg-amber-400 text-[#1E1B4B] font-black text-[8px] px-1.5 py-0 rounded-full uppercase border border-amber-500">
+                    Instant
+                  </span>
+                </h3>
+                <p className="text-[10px] text-slate-700 font-semibold mt-0.5">
+                  Full Premium Access for 24 Hours.
                 </p>
               </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-3 items-stretch">
-              {displayPlans.map((plan) => {
-                const pal = plan.palette;
-                return (
-                  <div
-                    key={plan.id}
-                    style={{ backgroundColor: pal.hex }}
-                    className={`rounded-xl p-3 flex flex-col justify-between transition-all relative ${pal.cardBgClass} ${
-                      plan.isBestValue
-                        ? 'border-2 border-amber-500 shadow-md ring-1 ring-amber-400/20'
-                        : `border ${pal.borderClass} shadow-sm hover:shadow`
-                    }`}
-                  >
-                    {/* Best Value Top Crown Badge */}
-                    {plan.isBestValue && (
-                      <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-600 via-orange-600 to-red-600 text-white font-black text-[8px] px-2 py-0 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-0.5 z-10 whitespace-nowrap">
-                        <Crown className="h-2.5 w-2.5 text-amber-200 fill-amber-200" />
-                        <span>BEST VALUE</span>
-                      </div>
-                    )}
 
-                    <div className="space-y-2">
-                      {/* Card Header & Icon */}
-                      <div className="flex items-center gap-1.5 pt-0">
-                        <div
-                          className={`h-7 w-7 rounded-lg flex items-center justify-center font-black shrink-0 border ${pal.iconBoxClass}`}
-                        >
-                          {plan.iconType === 'sprout' && <Sprout className="h-3.5 w-3.5" />}
-                          {plan.iconType === 'target' && <Target className="h-3.5 w-3.5" />}
-                          {plan.iconType === 'flame' && <Flame className="h-3.5 w-3.5" />}
-                          {plan.iconType === 'crown' && <Crown className="h-3.5 w-3.5" />}
-                        </div>
-
-                        <div>
-                          <h4 className="text-[11px] font-black text-[#1E1B4B] leading-tight">
-                            {plan.title}
-                          </h4>
-                          <p className={`text-[8px] font-black tracking-wide ${pal.subtitleClass}`}>
-                            {plan.subtitle}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Price & Validity Box */}
-                      <div className={`text-center py-1 space-y-0 rounded-lg p-1.5 border shadow-sm ${pal.priceBoxClass}`}>
-                        <span className="text-lg font-black text-[#1E1B4B] tracking-tight">
-                          ₹{plan.price}
-                        </span>
-                        <p className="text-[9px] font-bold text-slate-600">
-                          {plan.rateSubtext}
-                        </p>
-
-                        {/* Savings Pill */}
-                        <div className="flex justify-center">
-                          <span
-                            className={`text-[8px] font-black px-1.5 py-0 rounded-full ${plan.badgeBg}`}
-                          >
-                            {plan.savingsText}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Feature Checklist */}
-                      <ul className="space-y-1 pt-0 text-[9px]">
-                        {plan.features.slice(0, 3).map((feat, fIdx) => (
-                          <li key={fIdx} className="flex items-start gap-1">
-                            <div
-                              className={`h-2.5 w-2.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${pal.checkIconClass}`}
-                            >
-                              <Check className="h-1.5 w-1.5 stroke-[4]" />
-                            </div>
-                            <span className="text-[#1E1B4B] font-semibold leading-tight">
-                              {feat}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {/* Card Action Button */}
-                    <div className="pt-3 mt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleChoosePlan(plan)}
-                        className={`w-full py-1.5 rounded-lg text-[10px] font-black transition-all flex items-center justify-center gap-1 cursor-pointer hover:scale-[1.01] active:scale-[0.99] ${plan.buttonBg}`}
-                      >
-                        <span>Choose Plan</span>
-                        <ChevronRight className="h-3 w-3 stroke-[3]" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* ======================================================== */}
-          {/* 7. PREMIUM FEATURES GRID (8 Luxury Pastel Accents) */}
-          {/* ======================================================== */}
-          <div className="space-y-4 pt-4">
-            <h3 className="text-base font-black text-[#1E1B4B] flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-amber-600" />
-              <span>Premium Features Included</span>
-            </h3>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              {[
-                { title: 'All Subjects', sub: 'Unlocked', icon: Layers, bg: 'bg-[#FFE0EA] border-pink-300 text-rose-700' },
-                { title: 'Detailed', sub: 'Explanations', icon: FileText, bg: 'bg-[#DCEBFF] border-sky-300 text-sky-700' },
-                { title: 'Subject-wise', sub: 'Analytics', icon: TrendingUp, bg: 'bg-[#D9FBE8] border-emerald-300 text-emerald-700' },
-                { title: 'Daily', sub: 'Current Affairs', icon: Newspaper, bg: 'bg-[#FFF1CC] border-amber-300 text-amber-700' },
-                { title: 'Previous Year', sub: 'Papers (PYQs)', icon: GraduationCap, bg: 'bg-[#EDE7FF] border-violet-300 text-violet-700' },
-                { title: '100% Ad-Free', sub: 'Learning', icon: Sparkles, bg: 'bg-[#D8F7F5] border-teal-300 text-teal-700' },
-              ].map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={idx}
-                    className={`rounded-2xl p-3.5 border-2 text-center flex flex-col items-center justify-center gap-2 transition-all hover:scale-105 shadow-xs ${item.bg}`}
-                  >
-                    <div className="h-9 w-9 rounded-xl bg-white flex items-center justify-center shadow-2xs">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div className="leading-tight">
-                      <p className="text-[11px] font-black text-[#1E1B4B]">{item.title}</p>
-                      <p className="text-[10px] font-bold text-slate-600">{item.sub}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <button
+              onClick={handleSelect24HourPass}
+              className="w-full sm:w-auto bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:brightness-105 text-white font-black text-[10px] py-2 px-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0 hover:scale-105 active:scale-95"
+            >
+              <span>GET 24-HOUR PASS FOR ₹15</span>
+              <ChevronRight className="h-3 w-3 stroke-[3]" />
+            </button>
           </div>
+
+          {/* LUXURY BRIGHT SUBSCRIPTION PLAN CARDS (Mobile / Tablet) */}
+          <div className="space-y-8">
+            {displayPlans.length === 0 ? (
+              <div className="bg-[#FFF8E7] rounded-3xl p-10 sm:p-14 text-center border-2 border-amber-300 space-y-4 max-w-lg mx-auto my-6">
+                <div className="h-16 w-16 rounded-2xl bg-[#FFF1CC] text-amber-700 flex items-center justify-center mx-auto text-3xl font-black border border-amber-400">
+                  💳
+                </div>
+                <div className="space-y-1.5">
+                  <h4 className="text-lg font-black text-[#1E1B4B]">
+                    No Subscription Plans Available
+                  </h4>
+                  <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                    No subscription packages have been configured yet. Packages configured by the
+                    administrator in the Admin Panel will appear here.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-3 items-stretch">
+                {displayPlans.map((plan) => {
+                  const pal = plan.palette;
+                  return (
+                    <div
+                      key={plan.id}
+                      style={{ backgroundColor: pal.hex }}
+                      className={`rounded-xl p-3 flex flex-col justify-between transition-all relative ${
+                        pal.cardBgClass
+                      } ${
+                        plan.isBestValue
+                          ? 'border-2 border-amber-500 shadow-md ring-1 ring-amber-400/20'
+                          : `border ${pal.borderClass} shadow-sm hover:shadow`
+                      }`}
+                    >
+                      {plan.isBestValue && (
+                        <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-600 via-orange-600 to-red-600 text-white font-black text-[8px] px-2 py-0 rounded-full uppercase tracking-wider shadow-sm flex items-center gap-0.5 z-10 whitespace-nowrap">
+                          <Crown className="h-2.5 w-2.5 text-amber-200 fill-amber-200" />
+                          <span>BEST VALUE</span>
+                        </div>
+                      )}
+
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-1.5 pt-0">
+                          <div
+                            className={`h-7 w-7 rounded-lg flex items-center justify-center font-black shrink-0 border ${pal.iconBoxClass}`}
+                          >
+                            {plan.iconType === 'sprout' && <Sprout className="h-3.5 w-3.5" />}
+                            {plan.iconType === 'target' && <Target className="h-3.5 w-3.5" />}
+                            {plan.iconType === 'flame' && <Flame className="h-3.5 w-3.5" />}
+                            {plan.iconType === 'crown' && <Crown className="h-3.5 w-3.5" />}
+                          </div>
+
+                          <div>
+                            <h4 className="text-[11px] font-black text-[#1E1B4B] leading-tight">
+                              {plan.title}
+                            </h4>
+                            <p className={`text-[8px] font-black tracking-wide ${pal.subtitleClass}`}>
+                              {plan.subtitle}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div
+                          className={`text-center py-1 space-y-0 rounded-lg p-1.5 border shadow-sm ${pal.priceBoxClass}`}
+                        >
+                          <span className="text-lg font-black text-[#1E1B4B] tracking-tight">
+                            ₹{plan.price}
+                          </span>
+                          <p className="text-[9px] font-bold text-slate-600">{plan.rateSubtext}</p>
+
+                          <div className="flex justify-center">
+                            <span
+                              className={`text-[8px] font-black px-1.5 py-0 rounded-full ${plan.badgeBg}`}
+                            >
+                              {plan.savingsText}
+                            </span>
+                          </div>
+                        </div>
+
+                        <ul className="space-y-1 pt-0 text-[9px]">
+                          {plan.features.slice(0, 3).map((feat, fIdx) => (
+                            <li key={fIdx} className="flex items-start gap-1">
+                              <div
+                                className={`h-2.5 w-2.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${pal.checkIconClass}`}
+                              >
+                                <Check className="h-1.5 w-1.5 stroke-[4]" />
+                              </div>
+                              <span className="text-[#1E1B4B] font-semibold leading-tight">
+                                {feat}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="pt-3 mt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleChoosePlan(plan)}
+                          className={`w-full py-1.5 rounded-lg text-[10px] font-black transition-all flex items-center justify-center gap-1 cursor-pointer hover:scale-[1.01] active:scale-[0.99] ${plan.buttonBg}`}
+                        >
+                          <span>Choose Plan</span>
+                          <ChevronRight className="h-3 w-3 stroke-[3]" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* PREMIUM FEATURES GRID */}
+            <div className="space-y-4 pt-4">
+              <h3 className="text-base font-black text-[#1E1B4B] flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-amber-600" />
+                <span>Premium Features Included</span>
+              </h3>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {[
+                  {
+                    title: 'All Subjects',
+                    sub: 'Unlocked',
+                    icon: Layers,
+                    bg: 'bg-[#FFE0EA] border-pink-300 text-rose-700',
+                  },
+                  {
+                    title: 'Detailed',
+                    sub: 'Explanations',
+                    icon: FileText,
+                    bg: 'bg-[#DCEBFF] border-sky-300 text-sky-700',
+                  },
+                  {
+                    title: 'Subject-wise',
+                    sub: 'Analytics',
+                    icon: TrendingUp,
+                    bg: 'bg-[#D9FBE8] border-emerald-300 text-emerald-700',
+                  },
+                  {
+                    title: 'Daily',
+                    sub: 'Current Affairs',
+                    icon: Newspaper,
+                    bg: 'bg-[#FFF1CC] border-amber-300 text-amber-700',
+                  },
+                  {
+                    title: 'Previous Year',
+                    sub: 'Papers (PYQs)',
+                    icon: GraduationCap,
+                    bg: 'bg-[#EDE7FF] border-violet-300 text-violet-700',
+                  },
+                  {
+                    title: '100% Ad-Free',
+                    sub: 'Learning',
+                    icon: Sparkles,
+                    bg: 'bg-[#D8F7F5] border-teal-300 text-teal-700',
+                  },
+                ].map((item, idx) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={idx}
+                      className={`rounded-2xl p-3.5 border-2 text-center flex flex-col items-center justify-center gap-2 transition-all hover:scale-105 shadow-xs ${item.bg}`}
+                    >
+                      <div className="h-9 w-9 rounded-xl bg-white flex items-center justify-center shadow-2xs">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <div className="leading-tight">
+                        <p className="text-[11px] font-black text-[#1E1B4B]">{item.title}</p>
+                        <p className="text-[10px] font-bold text-slate-600">{item.sub}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
       </main>
 
-      {/* ======================================================== */}
-      {/* NEED HELP / SUPPORT MODAL (LUXURY IVORY & CHAMPAGNE GOLD) */}
-      {/* ======================================================== */}
+      {/* NEED HELP / SUPPORT MODAL */}
       <SupportCenterModal
         isOpen={isHelpOpen}
         onClose={() => setIsHelpOpen(false)}
         appName={activeApp?.name || 'Exam Preparation Portal'}
-        isDesktopMode={isDesktopMode}
+        isDesktopMode={false}
       />
     </div>
   );

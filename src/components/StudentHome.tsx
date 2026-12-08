@@ -919,15 +919,15 @@ export default function StudentHome({
           >
             {/* Section Header + One-Tap PRELIMS / MAINS Toggle Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#EA580C] via-[#F97316] to-[#F59E0B] p-3.5 sm:p-4 text-white shadow-sm">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 ">
                 <div className="h-10 w-10 rounded-xl bg-white/20 border border-white/30 text-white flex items-center justify-center font-bold shrink-0">
                   <BookOpen className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-xs sm:text-[13.5px] font-black text-white leading-tight">
+                  <h3 className="text-[13.5px] sm:text-[13.5px] font-black text-white leading-tight">
                     {subjectFilter === 'prelims' ? `${examPrefix} Prelims Subjects Dashboard` : `${examPrefix} Mains Subjects Dashboard`}
                   </h3>
-                  <p className="text-[9.5px] text-amber-100 font-semibold">
+                  <p className="text-[9.5px] sm:text-[9.5px] text-amber-100 font-semibold leading-snug mt-0.5">
                     {filteredSubjects.length} {filteredSubjects.length === 1 ? 'Subject' : 'Subjects'} ready for practice
                   </p>
                 </div>
@@ -1112,17 +1112,17 @@ export default function StudentHome({
             <div className="absolute right-4 top-3 opacity-20 text-5xl sm:text-6xl group-hover:scale-110 transition-transform">🏆</div>
             <div className="relative z-10 space-y-2 max-w-xl">
               <span className="px-2.5 py-0.5 rounded-full bg-amber-300 text-[#1E1B4B] text-[10px] font-black uppercase tracking-wider shadow-2xs">
-                ⚡ Mock Test Simulator
+                ⚡ Custom Mock Test Studio
               </span>
-              <h3 className="text-lg sm:text-2xl font-black">{examPrefix} Grand Mock Test Series</h3>
+              <h3 className="text-lg sm:text-2xl font-black">{examPrefix} Custom Mock Tests</h3>
               <div className="h-1 w-16 bg-gradient-to-r from-amber-300 to-yellow-200 rounded-full shadow-xs"></div>
               <p className="text-xs sm:text-sm text-sky-50 leading-relaxed font-medium">
-                Generate custom full-length, subject-wise, or current affairs mock tests with real negative marking rules, timer, and detailed solution reviews.
+                Create custom full-length, subject-wise, or current affairs mock tests with real negative marking rules, timer, scoring, and solution reviews.
               </p>
             </div>
             <div className="relative z-10 mt-4 flex items-center justify-between pt-2.5 border-t border-white/25 flex-wrap gap-2">
               <span className="text-xs font-bold text-amber-200 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" /> Full-Length, Subject & Monthly CA Tests
+                <Sparkles className="w-3.5 h-3.5" /> Full-Length, Subject &amp; Monthly CA Tests
               </span>
               <div className="flex items-center gap-2">
                 {onOpenGenerator && (
@@ -1135,7 +1135,7 @@ export default function StudentHome({
                   </button>
                 )}
                 <span className="px-3.5 py-1.5 bg-white text-[#1E1B4B] font-black rounded-xl text-xs flex items-center gap-1 shadow-xs group-hover:bg-amber-100 transition-colors">
-                  Open Test Series <ChevronRight className="h-4 w-4" />
+                  My Mock Tests <ChevronRight className="h-4 w-4" />
                 </span>
               </div>
             </div>

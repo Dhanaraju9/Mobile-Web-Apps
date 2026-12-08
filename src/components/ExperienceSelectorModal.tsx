@@ -68,7 +68,7 @@ export default function ExperienceSelectorModal({
           <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100/90 border border-indigo-200/80 text-indigo-900 text-xs font-bold tracking-wide">
               <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Learning Academy • Dual Experience UI</span>
+              <span>Learning Academy • Unified 271-Exam Ecosystem</span>
             </div>
 
             <h2 id="experience-selection-title" className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight leading-tight">
@@ -76,7 +76,7 @@ export default function ExperienceSelectorModal({
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-              We provide two finely tuned interface experiences. Choose your preferred presentation mode below — you can switch anytime from Settings or the top navigation.
+              Select the interface built for how you study today. Your choice is remembered automatically, and you can switch anytime from Settings.
             </p>
           </div>
 
@@ -94,7 +94,7 @@ export default function ExperienceSelectorModal({
               }`}
             >
               {/* Recommendation pill */}
-              <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-purple-100 text-purple-900 border border-purple-300">
                   <Monitor className="w-3.5 h-3.5 text-purple-700" />
                   Desktop Experience
@@ -111,38 +111,47 @@ export default function ExperienceSelectorModal({
               {/* Graphical Illustration Container */}
               <div className="h-36 sm:h-40 rounded-2xl bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 p-3.5 flex flex-col justify-between text-white shadow-inner relative overflow-hidden mb-5">
                 {/* Simulated Desktop App Wireframe */}
-                <div className="flex items-center gap-1.5 border-b border-white/15 pb-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-rose-400/90" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-amber-400/90" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-400/90" />
-                  <div className="ml-2 h-2.5 w-24 bg-white/20 rounded-full" />
+                <div className="flex items-center justify-between border-b border-white/15 pb-2">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-2.5 h-2.5 rounded-full bg-rose-400/90" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-amber-400/90" />
+                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-400/90" />
+                    <div className="ml-2 h-2.5 w-24 bg-white/20 rounded-full" />
+                  </div>
+                  <span className="text-[9px] font-bold text-amber-200 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-400/30">
+                    271 Apps Hub
+                  </span>
                 </div>
                 
                 <div className="flex-1 flex gap-2 pt-2">
                   {/* Mini Sidebar */}
                   <div className="w-16 bg-white/10 rounded-lg p-1.5 flex flex-col gap-1.5">
-                    <div className="h-2 w-8 bg-purple-300/80 rounded" />
-                    <div className="h-1.5 w-10 bg-white/30 rounded" />
-                    <div className="h-1.5 w-9 bg-white/30 rounded" />
+                    <div className="h-2 w-10 bg-purple-300/90 rounded" />
                     <div className="h-1.5 w-11 bg-white/30 rounded" />
+                    <div className="h-1.5 w-9 bg-white/30 rounded" />
+                    <div className="h-1.5 w-10 bg-white/30 rounded" />
                   </div>
                   
                   {/* Multi-column grid */}
-                  <div className="flex-1 grid grid-cols-2 gap-2">
+                  <div className="flex-1 grid grid-cols-3 gap-1.5">
                     <div className="rounded-lg bg-indigo-500/25 border border-indigo-400/30 p-2 flex flex-col justify-between">
-                      <div className="h-2 w-12 bg-indigo-200 rounded" />
-                      <div className="h-3 w-16 bg-purple-300 rounded font-mono text-[9px]" />
+                      <div className="h-2 w-8 bg-indigo-200 rounded" />
+                      <div className="h-2.5 w-10 bg-purple-300 rounded" />
                     </div>
                     <div className="rounded-lg bg-sky-500/25 border border-sky-400/30 p-2 flex flex-col justify-between">
-                      <div className="h-2 w-10 bg-sky-200 rounded" />
-                      <div className="h-3 w-14 bg-sky-300 rounded" />
+                      <div className="h-2 w-8 bg-sky-200 rounded" />
+                      <div className="h-2.5 w-10 bg-sky-300 rounded" />
+                    </div>
+                    <div className="rounded-lg bg-emerald-500/25 border border-emerald-400/30 p-2 flex flex-col justify-between">
+                      <div className="h-2 w-8 bg-emerald-200 rounded" />
+                      <div className="h-2.5 w-10 bg-emerald-300 rounded" />
                     </div>
                   </div>
                 </div>
 
                 <div className="absolute right-2 bottom-2 text-right">
                   <span className="text-[10px] font-mono text-purple-200 font-bold bg-purple-950/80 px-2 py-0.5 rounded border border-purple-500/40">
-                    Spacious 1440px+
+                    All 271 Exams • Switcher
                   </span>
                 </div>
               </div>
@@ -151,29 +160,29 @@ export default function ExperienceSelectorModal({
               <div className="space-y-3 mb-6">
                 <div>
                   <h3 className="text-lg font-black text-slate-900 group-hover:text-purple-900 transition-colors">
-                    Large Screen Desktop Workspace
+                    All 271 Educational Apps Workspace
                   </h3>
                   <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                    Designed for monitors and laptops with expansive multi-column dashboard layouts, persistent sidebar navigation, and spacious MCQ exam practice.
+                    Full desktop marketplace for monitors and laptops — search, browse, and switch across all 271 Central & State exam apps with one unified account.
                   </p>
                 </div>
 
                 <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-purple-600 shrink-0 stroke-[2.5]" />
-                    <span>Multi-column subject & category layouts</span>
+                    <span>Access & search all 271 Central and State exam apps</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-purple-600 shrink-0 stroke-[2.5]" />
-                    <span>Professional persistent sidebar navigation</span>
+                    <span>Instant searchable exam switcher with recents & favorites</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-purple-600 shrink-0 stroke-[2.5]" />
-                    <span>Spacious two-pane MCQ reading arena & palette</span>
+                    <span>Independent subscription access & progress per exam</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-purple-600 shrink-0 stroke-[2.5]" />
-                    <span>Rich daylight palette with royal purple & teal</span>
+                    <span>Spacious multi-column dashboard & two-pane MCQ arena</span>
                   </li>
                 </ul>
               </div>
@@ -200,7 +209,7 @@ export default function ExperienceSelectorModal({
               }`}
             >
               {/* Recommendation pill */}
-              <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-teal-100 text-teal-900 border border-teal-300">
                   <Smartphone className="w-3.5 h-3.5 text-teal-700" />
                   Mobile / Tablet Experience
@@ -236,7 +245,7 @@ export default function ExperienceSelectorModal({
 
                 <div className="absolute right-2 bottom-2 text-right">
                   <span className="text-[10px] font-mono text-teal-200 font-bold bg-teal-950/80 px-2 py-0.5 rounded border border-teal-500/40">
-                    Touch-Optimized
+                    Dedicated Exam App
                   </span>
                 </div>
               </div>
@@ -245,29 +254,29 @@ export default function ExperienceSelectorModal({
               <div className="space-y-3 mb-6">
                 <div>
                   <h3 className="text-lg font-black text-slate-900 group-hover:text-teal-900 transition-colors">
-                    Compact Touch Experience
+                    Dedicated Single-Exam App Mode
                   </h3>
                   <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                    Preserves the complete, lightweight, battle-tested mobile/tablet layout with easy thumb reach, slide-in navigation, and focused practice flows.
+                    Compact, distraction-free mobile & tablet interface dedicated strictly to your configured examination — no switching to other exam apps.
                   </p>
                 </div>
 
                 <ul className="text-xs text-slate-700 space-y-1.5 pt-1">
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-teal-600 shrink-0 stroke-[2.5]" />
-                    <span>Preserved original compact mobile navigation</span>
+                    <span>Focused exclusively on your dedicated examination</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-teal-600 shrink-0 stroke-[2.5]" />
-                    <span>Thumb-friendly slide-in navigation drawer</span>
+                    <span>Compact thumb-friendly slide-in navigation drawer</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-teal-600 shrink-0 stroke-[2.5]" />
-                    <span>Distraction-free single-column MCQ arena</span>
+                    <span>Distraction-free single-column MCQ practice arena</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-teal-600 shrink-0 stroke-[2.5]" />
-                    <span>Fast touch interactions & fluid performance</span>
+                    <span>Same unified account & synced exam progress</span>
                   </li>
                 </ul>
               </div>
@@ -284,10 +293,9 @@ export default function ExperienceSelectorModal({
           </div>
 
           {/* Footer Persistence Note */}
-          <div className="mt-6 text-center">
-            <p className="text-[11px] text-slate-500 font-medium">
-              💡 Your selection is saved to your browser so you won't be asked again on refresh. You can switch anytime in Settings.
-            </p>
+          <div className="mt-6 text-center flex items-center justify-center gap-2 text-[11px] text-slate-500 font-medium">
+            <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span>Your preference is saved automatically in browser storage. Switch anytime in Settings.</span>
           </div>
         </motion.div>
       </div>

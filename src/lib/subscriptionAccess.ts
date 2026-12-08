@@ -1,5 +1,6 @@
 import { AppState, SubscriptionRecord } from '../types';
 import { DEFAULT_CONSOLIDATED_APP_ID, resolveConsolidatedAppId } from './allIndiaExamRegistry';
+import { getFreshFirebaseIdToken } from './supabase';
 
 export interface PerAppSubscriptionEntitlement {
   id: string;
@@ -30,6 +31,7 @@ export const SUBSCRIPTIONS_BY_APP_KEY = 'aspirant_subscriptions_by_app_v1';
 export const RECENT_APPS_STORAGE_KEY = 'aspirant_recent_apps_v1';
 export const FAVORITE_APPS_STORAGE_KEY = 'aspirant_favorite_apps_v1';
 export const ENTITLEMENTS_UPDATED_EVENT = 'aspirant_entitlements_updated';
+export const SUBSCRIPTION_ENTITLEMENTS_UPDATED_EVENT = ENTITLEMENTS_UPDATED_EVENT;
 
 const WORKER_TOKEN_CACHE = new Map<string, { token: string; expiresAt: number }>();
 
@@ -147,8 +149,24 @@ export function saveAppEntitlement(entitlement: PerAppSubscriptionEntitlement): 
 
 export function getActiveAppSubscription(
   appId: string,
-  opts?: { userId?: string; userEmail?: string; dbState?: Partial<AppState> }
+  optsOrUserId?: string | { userId?: string; userEmail?: string; dbState?: Partial<AppState> },
+  legacyEmailOrState?: string | Partial<AppState>,
+  legacyState?: Partial<AppState>
 ): PerAppSubscriptionEntitlement | null {
+  const opts =
+    typeof optsOrUserId === 'object' && optsOrUserId !== null
+      ? optsOrUserId
+      : {
+          userId: typeof optsOrUserId === 'string' ? optsOrUserId : undefined,
+          userEmail: typeof legacyEmailOrState === 'string' ? legacyEmailOrState : undefined,
+          dbState:
+            typeof legacyEmailOrState === 'object' && legacyEmailOrState !== null
+              ? legacyEmailOrState
+              : typeof legacyState === 'object' && legacyState !== null
+              ? legacyState
+              : undefined,
+        };
+
   if (typeof window === 'undefined' && !opts?.dbState) return null;
   const targetAppId = normalizeSubscriptionAppId(appId);
   const uid = String(opts?.userId || (typeof window !== 'undefined' ? localStorage.getItem('aspirant_user_uid') : '') || '').trim();
@@ -299,16 +317,32 @@ export function getActiveAppSubscription(
 
 export function hasActiveAppSubscription(
   appId: string,
-  opts?: { userId?: string; userEmail?: string; dbState?: Partial<AppState> }
+  optsOrUserId?: string | { userId?: string; userEmail?: string; dbState?: Partial<AppState> },
+  legacyEmailOrState?: string | Partial<AppState>,
+  legacyState?: Partial<AppState>
 ): boolean {
-  return Boolean(getActiveAppSubscription(appId, opts));
+  return Boolean(getActiveAppSubscription(appId, optsOrUserId, legacyEmailOrState, legacyState));
 }
 
-export function getAllActiveSubscribedAppIds(opts?: {
-  userId?: string;
-  userEmail?: string;
-  dbState?: Partial<AppState>;
-}): string[] {
+export function getAllActiveSubscribedAppIds(
+  optsOrUserId?: string | { userId?: string; userEmail?: string; dbState?: Partial<AppState> },
+  legacyEmailOrState?: string | Partial<AppState>,
+  legacyState?: Partial<AppState>
+): string[] {
+  const opts =
+    typeof optsOrUserId === 'object' && optsOrUserId !== null
+      ? optsOrUserId
+      : {
+          userId: typeof optsOrUserId === 'string' ? optsOrUserId : undefined,
+          userEmail: typeof legacyEmailOrState === 'string' ? legacyEmailOrState : undefined,
+          dbState:
+            typeof legacyEmailOrState === 'object' && legacyEmailOrState !== null
+              ? legacyEmailOrState
+              : typeof legacyState === 'object' && legacyState !== null
+              ? legacyState
+              : undefined,
+        };
+
   const activeSet = new Set<string>();
   const uid = String(opts?.userId || (typeof window !== 'undefined' ? localStorage.getItem('aspirant_user_uid') : '') || '').trim();
   const email = String(opts?.userEmail || (typeof window !== 'undefined' ? localStorage.getItem('aspirant_user_email') : '') || '')
@@ -338,13 +372,17 @@ export function getAllActiveSubscribedAppIds(opts?: {
   return Array.from(activeSet);
 }
 
-export async function syncAppEntitlementsFromServer(idToken: string): Promise<PerAppSubscriptionEntitlement[]> {
-  if (!idToken) return [];
+export async function syncAppEntitlementsFromServer(idToken?: string): Promise<PerAppSubscriptionEntitlement[]> {
+  let token = idToken && idToken.includes('.') ? idToken : '';
+  if (!token) {
+    token = (await getFreshFirebaseIdToken(false)) || '';
+  }
+  if (!token) return [];
   try {
     const res = await fetch('/api/subscriptions/my-entitlements', {
       method: 'GET',
       headers: {
-        Authorization: `Bearer ${idToken}`,
+        Authorization: `Bearer ${token}`,
       },
     });
     if (!res.ok) return [];
@@ -357,6 +395,26 @@ export async function syncAppEntitlementsFromServer(idToken: string): Promise<Pe
   } catch (err) {
     console.warn('Could not sync per-app entitlements:', err);
     return [];
+  }
+}
+
+export function clearLocalSubscriptionCacheOnLogout(): void {
+  WORKER_TOKEN_CACHE.clear();
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem('aspirant_active_subscription');
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k.startsWith('aspirant_active_subscription_')) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+    window.dispatchEvent(new CustomEvent(ENTITLEMENTS_UPDATED_EVENT, { detail: { cleared: true } }));
+  } catch {
+    // ignore
   }
 }
 

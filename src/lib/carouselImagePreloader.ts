@@ -6,7 +6,7 @@
  * Eliminates blank cards, black flashes, and loading gaps.
  */
 
-import { CarouselSceneItem, INDIAN_LUXURY_SCENES } from './carouselTransitions';
+import { CarouselSceneItem, INDIAN_LUXURY_SCENES, DESKTOP_LOGIN_CAROUSEL_SCENES } from './carouselTransitions';
 
 // Global In-Memory Cache for HTMLImageElements to keep bitmaps warm in RAM/GPU
 const memoryImageCache = new Map<string, HTMLImageElement>();
@@ -130,16 +130,15 @@ export async function preloadAllCarouselScenes(
   return Promise.all(promises);
 }
 
-// Immediately warm all standard Indian Luxury scenes upon script parsing
+// Immediately warm all standard Indian Luxury & Desktop 1:1 scenes upon script parsing
 if (typeof window !== 'undefined') {
-  // Use requestIdleCallback or immediate setTimeout to kick off preloading
+  const warmAll = () => {
+    preloadAllCarouselScenes(INDIAN_LUXURY_SCENES);
+    preloadAllCarouselScenes(DESKTOP_LOGIN_CAROUSEL_SCENES);
+  };
   if ('requestIdleCallback' in window) {
-    (window as any).requestIdleCallback(() => {
-      preloadAllCarouselScenes(INDIAN_LUXURY_SCENES);
-    }, { timeout: 1000 });
+    (window as any).requestIdleCallback(warmAll, { timeout: 1000 });
   } else {
-    setTimeout(() => {
-      preloadAllCarouselScenes(INDIAN_LUXURY_SCENES);
-    }, 50);
+    setTimeout(warmAll, 50);
   }
 }

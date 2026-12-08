@@ -1440,32 +1440,34 @@ export default function CurrentAffairsView({
         <div className={isDesktopMode ? 'flex-1 min-w-0 w-full' : 'w-full'}>
         {activeSection === 'hub' ? (
           /* HUB TOP HEADER (Left slot reserved for common side navigation button on mobile) */
-          <header className="flex items-start justify-between gap-2 pb-2.5">
-            <div className={`${isDesktopMode ? 'w-10' : 'h-10 w-10 sm:h-11 sm:w-11'} shrink-0`} aria-hidden="true" />
+          <header className="flex items-center justify-between gap-2.5 pb-2.5">
+            {!isDesktopMode && (
+              <div className="h-10 w-10 sm:h-11 sm:w-11 shrink-0" aria-hidden="true" />
+            )}
 
-            {/* Center Brand Title & Lotus Divider */}
-            <div className="flex flex-col items-center text-center flex-1 min-w-0 px-1">
-              <div className="flex items-center justify-center gap-2">
-                <HeaderCalendarIcon />
-                <span className="font-['Merriweather',Georgia,serif] italic font-normal text-[#074237] text-[20px] sm:text-[25px] leading-none tracking-tight">
-                  Monthly
-                </span>
-              </div>
-              <h1 className="font-['Merriweather',Georgia,serif] font-black text-[#074036] text-[25px] sm:text-[31px] leading-[1.08] tracking-tight mt-0.5">
-                Current Affairs
-              </h1>
-              <p className="text-[11px] sm:text-[12.5px] font-medium text-[#184B42] tracking-wide mt-0.5">
-                Stay Informed <span className="mx-1 text-[#C59438]">•</span> Stay Ahead
-              </p>
-              <div className="flex items-center justify-center gap-2 mt-1 w-full max-w-[210px]">
-                <div className="flex-1 flex items-center">
-                  <div className="h-[1.2px] flex-1 bg-gradient-to-r from-transparent via-[#D7A94E] to-[#D7A94E]" />
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D29E3B]" />
+            {/* Redesigned Editorial Brand Title Block (slightly smaller, shifted left, vibrant complementary surface) */}
+            <div className="flex-1 min-w-0">
+              <div className="inline-flex flex-col items-start text-left max-w-full rounded-2xl bg-gradient-to-r from-[#E4F7EE]/95 via-[#FBF5E4]/95 to-[#E3F2FD]/95 border border-[#D8C596]/85 shadow-[0_6px_20px_-8px_rgba(7,66,55,0.18)] px-3.5 py-2 sm:px-4.5 sm:py-2.5 backdrop-blur-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="scale-90 origin-left shrink-0">
+                    <HeaderCalendarIcon />
+                  </span>
+                  <span className="font-sans text-[11px] sm:text-[12.5px] font-extrabold uppercase tracking-[0.16em] text-[#B4690E]">
+                    Monthly
+                  </span>
+                  <span className="h-1 w-1 rounded-full bg-[#137963]/70" />
+                  <span className="hidden sm:inline-block h-[1.5px] w-7 rounded-full bg-gradient-to-r from-[#D49B35] to-transparent" />
                 </div>
-                <LotusEmblem className="w-5 h-4 shrink-0" />
-                <div className="flex-1 flex items-center">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#D29E3B]" />
-                  <div className="h-[1.2px] flex-1 bg-gradient-to-l from-transparent via-[#D7A94E] to-[#D7A94E]" />
+
+                <h1 className="font-['Merriweather',Georgia,serif] font-black text-[#063E34] text-[19px] sm:text-[23px] lg:text-[25px] leading-[1.12] tracking-tight mt-0.5 truncate max-w-full">
+                  Current Affairs
+                </h1>
+
+                <div className="flex items-center gap-2 mt-0.5">
+                  <p className="text-[10.5px] sm:text-[11.5px] font-semibold text-[#1D5B4F] tracking-wide">
+                    Stay Informed <span className="mx-1 text-[#C58E2B] font-black">•</span> Stay Ahead
+                  </p>
+                  <LotusEmblem className="w-4 h-3.5 shrink-0 opacity-90" />
                 </div>
               </div>
             </div>

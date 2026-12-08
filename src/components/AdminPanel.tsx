@@ -245,8 +245,15 @@ export default function AdminPanel({
   const [supportForm, setSupportForm] = useState<SupportConfig>(getStoredSupportConfig);
   const [isRestoreConfirmOpen, setIsRestoreConfirmOpen] = useState(false);
 
-  // App Network Admin State
+  // App Network Admin State (271-App Central Control)
   const [appNetworkSearch, setAppNetworkSearch] = useState('');
+  const [appNetworkScope, setAppNetworkScope] = useState<'all' | 'central' | 'state'>('all');
+  const [appNetworkCategory, setAppNetworkCategory] = useState<string>('all');
+  const [appNetworkState, setAppNetworkState] = useState<string>('all');
+  const [appNetworkLanguage, setAppNetworkLanguage] = useState<string>('all');
+  const [appNetworkStatus, setAppNetworkStatus] = useState<'all' | 'active' | 'inactive'>('all');
+  const [appNetworkVisibleLimit, setAppNetworkVisibleLimit] = useState<number>(48);
+  const [editingAppMeta, setEditingAppMeta] = useState<AppConfig | null>(null);
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -3537,6 +3544,49 @@ export default function AdminPanel({
           <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 lg:p-8">
             <div className={`transition-all duration-300 mx-auto ${isWideLayout ? 'w-full' : 'max-w-7xl'}`}>
 
+            {/* Active Target Exam Publishing Guardrail Banner */}
+            {activeTab !== 'dashboard' && activeTab !== 'app-network' && (
+              <div className="mb-5 rounded-2xl bg-gradient-to-r from-[#EEF2FF] via-[#F7F2FF] to-[#FFF6EA] border border-indigo-200/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="w-9 h-9 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-sm shrink-0"
+                    style={{ backgroundColor: selectedAdminApp.accentColor || '#4f46e5' }}
+                  >
+                    {selectedAdminApp.name.substring(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 bg-[#FFF3D8] border border-amber-300/80 px-2 py-0.5 rounded-md">
+                        Active Publishing Target
+                      </span>
+                      <span className="text-xs sm:text-sm font-black text-indigo-950 truncate">
+                        {selectedAdminApp.name}
+                      </span>
+                      <span className="text-[10px] font-mono text-indigo-700 bg-white/80 border border-indigo-200/70 px-1.5 py-0.5 rounded">
+                        {selectedAdminApp.id}
+                      </span>
+                      {selectedAdminApp.isActive === false && (
+                        <span className="text-[10px] font-black uppercase text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md">
+                          Paused
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-indigo-900/70 font-medium mt-0.5">
+                      Exam isolation guardrail: all subjects, MCQs, PDFs, banners &amp; subscription plans edited here publish strictly to this examination.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('app-network')}
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 border border-indigo-200 text-xs font-black transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 shadow-2xs"
+                >
+                  <Globe className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Switch Exam App ({state.apps.length})</span>
+                </button>
+              </div>
+            )}
+
           
           {/* TAB 0: MASTER DASHBOARD */}
           {activeTab === 'dashboard' && (
@@ -3611,8 +3661,8 @@ export default function AdminPanel({
                     <div className="text-xl font-black text-indigo-700 mt-0.5">{state.currentAffairs.length} Articles</div>
                   </div>
                   <div className="p-3.5 bg-[#EEF2FF]/85 rounded-2xl border border-indigo-200/80">
-                    <div className="text-[11px] text-indigo-900/75 font-medium">Mock Test Series</div>
-                    <div className="text-xl font-black text-amber-700 mt-0.5">{state.mockTests?.length || 0} Created</div>
+                    <div className="text-[11px] text-indigo-900/75 font-medium">User Custom Mock Tests</div>
+                    <div className="text-xl font-black text-amber-700 mt-0.5">{(state.mockTests || []).filter(t => !t.isOfficial).length} Saved</div>
                   </div>
                   <div className="p-3.5 bg-[#EEF2FF]/85 rounded-2xl border border-indigo-200/80">
                     <div className="text-[11px] text-indigo-900/75 font-medium">Persistence Sync</div>
@@ -6062,7 +6112,7 @@ export default function AdminPanel({
                             type="text" 
                             value={posterTitle} 
                             onChange={(e) => setPosterTitle(e.target.value)}
-                            placeholder="e.g. Grand Mock Test Series 2026"
+                            placeholder="e.g. Complete Prelims Mastery Batch 2026"
                             className="w-full p-3 bg-[#F4F6FF] border border-indigo-200/90 rounded-2xl text-xs font-bold text-indigo-950 placeholder:text-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200/70 outline-none"
                             required
                           />
@@ -6106,7 +6156,6 @@ export default function AdminPanel({
                               <option value="prelims" className="text-indigo-950 bg-[#F5F4FF]">🎯 Prelims Syllabus & Practice</option>
                               <option value="mains" className="text-indigo-950 bg-[#F5F4FF]">📖 Mains Syllabus & Study</option>
                               <option value="current-affairs" className="text-indigo-950 bg-[#F5F4FF]">⚡ Daily Current Affairs</option>
-                              <option value="mock-tests" className="text-indigo-950 bg-[#F5F4FF]">📝 Full-Length Mock Tests</option>
                               <option value="bookmarks" className="text-indigo-950 bg-[#F5F4FF]">🔖 Bookmarks Collection</option>
                               <option value="subscription" className="text-indigo-950 bg-[#F5F4FF]">⭐ Subscription & Pro Pass</option>
                               <option value="subject" className="text-indigo-950 bg-[#F5F4FF]">📚 Specific Subject</option>
@@ -6417,7 +6466,7 @@ export default function AdminPanel({
 
                 <div>
                   <label className="block text-[11px] font-bold text-indigo-950 mb-1">Notification Title</label>
-                  <input type="text" value={notifTitle} onChange={(e) => setNotifTitle(e.target.value)} placeholder="e.g. 🚨 New Mock Test Live Now!" className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500" />
+                  <input type="text" value={notifTitle} onChange={(e) => setNotifTitle(e.target.value)} placeholder="e.g. 🚨 New Practice Question Set Live Now!" className="w-full text-xs bg-[#F4F6FF] border border-indigo-200/90 rounded-xl p-2.5 font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:border-indigo-500" />
                 </div>
 
                 <div>
@@ -7158,137 +7207,498 @@ export default function AdminPanel({
                 </div>
               </div>
 
-              {/* App Search & Filter Controls */}
-              <div className="bg-[#F5F4FF]/95 p-4 rounded-2xl border border-amber-200/85 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
-                <div className="relative flex-1 w-full sm:w-auto">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-500" />
-                  <input
-                    type="text"
-                    value={appNetworkSearch}
-                    onChange={(e) => setAppNetworkSearch(e.target.value)}
-                    placeholder="Search apps by name, ID, medium (EM/TM/UM), or state..."
-                    className="w-full pl-10 pr-4 py-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                  />
-                </div>
-                <div className="text-xs font-bold text-indigo-900/75 shrink-0">
-                  Showing {state.apps.filter(a => a.name.toLowerCase().includes(appNetworkSearch.toLowerCase()) || a.id.toLowerCase().includes(appNetworkSearch.toLowerCase())).length} of {state.apps.length} Independent Apps
-                </div>
-              </div>
+              {/* App Search & Multi-Dimensional Filter Controls (271 Apps) */}
+              {(() => {
+                const isCentralExam = (app: AppConfig) => {
+                  const st = (app.stateName || app.stateId || '').toLowerCase();
+                  return !st || st === 'central' || st === 'india' || st === 'all india' || st === 'national' || st === 'central government';
+                };
+                const deriveCategory = (app: AppConfig) => {
+                  if (app.category) return app.category;
+                  const n = app.name.toLowerCase();
+                  if (n.includes('upsc') || n.includes('psc') || n.includes('group')) return 'Civil Services & PSC';
+                  if (n.includes('ssc') || n.includes('cgl') || n.includes('chsl') || n.includes('mts')) return 'SSC & Central Staff';
+                  if (n.includes('bank') || n.includes('ibps') || n.includes('sbi') || n.includes('rbi') || n.includes('lic')) return 'Banking & Insurance';
+                  if (n.includes('rrb') || n.includes('railway') || n.includes('ntpc')) return 'Railways';
+                  if (n.includes('police') || n.includes('si ') || n.includes('constable') || n.includes('nda') || n.includes('cds') || n.includes('agniveer')) return 'Police & Defence';
+                  if (n.includes('tet') || n.includes('dsc') || n.includes('ctet') || n.includes('teacher') || n.includes('bed')) return 'Teaching & TET';
+                  if (n.includes('neet') || n.includes('jee') || n.includes('gate') || n.includes('cuet') || n.includes('cat')) return 'Entrance & Higher Ed';
+                  return 'State & General Competitive';
+                };
 
-              {/* Grid of Independent Applications */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {state.apps
-                  .filter(a => 
-                    a.name.toLowerCase().includes(appNetworkSearch.toLowerCase()) || 
-                    a.id.toLowerCase().includes(appNetworkSearch.toLowerCase()) ||
-                    (a.stateName && a.stateName.toLowerCase().includes(appNetworkSearch.toLowerCase()))
+                const allCategories = Array.from(new Set(state.apps.map(deriveCategory))).sort();
+                const allStates = Array.from(
+                  new Set(
+                    state.apps
+                      .filter((a) => !isCentralExam(a))
+                      .map((a) => a.stateName || a.stateId || '')
+                      .filter(Boolean)
                   )
-                  .map((app) => {
-                    const isCurrentlyActive = app.id === activeApp.id;
-                    const appQuestionsCount = state.questions.filter(q => q.appId === app.id).length;
-                    const subjectCount = (app.syllabus || []).length;
-                    const unitCount = (app.syllabus || []).reduce((sum, s) => sum + (s.units?.length || 0), 0);
+                ).sort();
+                const allLangMap = new Map<string, string>();
+                state.apps.forEach((a) => {
+                  getSupportedLanguagesForApp(a).forEach((l) => {
+                    if (!allLangMap.has(l.code)) allLangMap.set(l.code, l.name);
+                  });
+                });
+                const allLanguages = Array.from(allLangMap.entries()).sort((a, b) => a[1].localeCompare(b[1]));
 
-                    return (
-                      <div
-                        key={app.id}
-                        className={`bg-[#F5F4FF]/95 rounded-2xl p-5 border transition-all duration-200 flex flex-col justify-between space-y-4 relative shadow-xs ${
-                          isCurrentlyActive 
-                            ? 'border-emerald-500 shadow-lg shadow-emerald-500/10 ring-2 ring-emerald-400/30' 
-                            : 'border-amber-200/85 hover:border-indigo-300'
-                        }`}
-                      >
-                        {isCurrentlyActive && (
-                          <div className="absolute -top-3 right-4 px-3 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[10px] uppercase tracking-wider shadow-md flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                            Live Active App
-                          </div>
-                        )}
+                const q = appNetworkSearch.trim().toLowerCase();
+                const filteredApps = state.apps.filter((app) => {
+                  const central = isCentralExam(app);
+                  if (appNetworkScope === 'central' && !central) return false;
+                  if (appNetworkScope === 'state' && central) return false;
+                  if (appNetworkCategory !== 'all' && deriveCategory(app) !== appNetworkCategory) return false;
+                  if (appNetworkState !== 'all' && (app.stateName || app.stateId || '') !== appNetworkState) return false;
+                  if (appNetworkLanguage !== 'all') {
+                    const langs = getSupportedLanguagesForApp(app);
+                    if (!langs.some((l) => l.code === appNetworkLanguage)) return false;
+                  }
+                  const activeFlag = app.isActive !== false;
+                  if (appNetworkStatus === 'active' && !activeFlag) return false;
+                  if (appNetworkStatus === 'inactive' && activeFlag) return false;
+                  if (q) {
+                    const langsText = getSupportedLanguagesForApp(app).map((l) => `${l.name} ${l.nativeName} ${l.code}`).join(' ').toLowerCase();
+                    const hay = `${app.name} ${app.id} ${app.stateName || ''} ${deriveCategory(app)} ${langsText}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                  }
+                  return true;
+                });
 
-                        <div className="space-y-3">
-                          <div className="flex items-start gap-3.5">
-                            <div 
-                              className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-white text-base shadow-md shrink-0"
-                              style={{ backgroundColor: app.accentColor || '#4f46e5' }}
-                            >
-                              {app.name.substring(0, 2).toUpperCase()}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <h4 className="text-sm font-black text-indigo-950 leading-snug truncate" title={app.name}>
-                                {app.name}
-                              </h4>
-                              <p className="text-[10px] font-mono text-indigo-900/70 mt-0.5 truncate">
-                                ID: <span className="text-indigo-700 font-bold">{app.id}</span>
-                              </p>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                <span className="px-2 py-0.5 rounded bg-[#ECEBFF] text-indigo-950 text-[10px] font-bold border border-indigo-200/80">
-                                  {app.stateName || 'India'}
-                                </span>
-                                <span className="px-2 py-0.5 rounded bg-[#FFF3D8] text-amber-800 text-[10px] font-bold border border-amber-300/80">
-                                  Mediums: {app.mediums ? app.mediums.join(', ') : 'EM, TM, UM'}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
+                const visibleApps = filteredApps.slice(0, appNetworkVisibleLimit);
+                const activeAppsCount = state.apps.filter((a) => a.isActive !== false).length;
+                const centralCount = state.apps.filter(isCentralExam).length;
 
-                          <div className="grid grid-cols-3 gap-2 bg-[#EEF2FF]/85 p-3 rounded-xl border border-indigo-200/80 text-center">
-                            <div>
-                              <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">Subjects</p>
-                              <p className="text-xs font-black text-indigo-950 mt-0.5">{subjectCount}</p>
-                            </div>
-                            <div>
-                              <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">Units</p>
-                              <p className="text-xs font-black text-indigo-950 mt-0.5">{unitCount}</p>
-                            </div>
-                            <div>
-                              <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">MCQs</p>
-                              <p className="text-xs font-black text-amber-700 mt-0.5">{appQuestionsCount}</p>
-                            </div>
-                          </div>
-
-                          <div className="space-y-1 text-[11px] text-indigo-900/75">
-                            <div className="flex justify-between font-mono text-[10px]">
-                              <span>Android Package:</span>
-                              <span className="text-indigo-950 font-semibold truncate max-w-[160px]">{app.packageName || `com.aspirant.${app.id.replace(/-/g, '.')}`}</span>
-                            </div>
-                            <div className="flex justify-between font-mono text-[10px]">
-                              <span>Tenant ID:</span>
-                              <span className="text-indigo-950 font-semibold truncate max-w-[160px]">{app.tenantId || `tenant_${app.id}`}</span>
-                            </div>
-                          </div>
+                return (
+                  <>
+                    <div className="bg-[#F5F4FF]/95 p-4 sm:p-5 rounded-2xl border border-amber-200/85 space-y-3.5 shadow-xs">
+                      <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-500" />
+                          <input
+                            type="text"
+                            value={appNetworkSearch}
+                            onChange={(e) => {
+                              setAppNetworkSearch(e.target.value);
+                              setAppNetworkVisibleLimit(48);
+                            }}
+                            placeholder="Search all 271 apps by exam name, ID, category, state, or language..."
+                            className="w-full pl-10 pr-4 py-2.5 bg-[#F4F6FF] border border-indigo-200/90 rounded-xl text-xs font-medium text-indigo-950 placeholder:text-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                          />
                         </div>
 
-                        <div className="pt-2 border-t border-indigo-200/60 flex items-center justify-between gap-3">
-                          {isCurrentlyActive ? (
-                            <div className="w-full py-2.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-black text-center flex items-center justify-center gap-2">
-                              <CheckCircle2 className="w-4 h-4" />
-                              Currently Live Active App
-                            </div>
-                          ) : (
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {([
+                            { id: 'all', label: `All (${state.apps.length})` },
+                            { id: 'central', label: `Central (${centralCount})` },
+                            { id: 'state', label: `State-Wise (${state.apps.length - centralCount})` },
+                          ] as const).map((tab) => (
                             <button
-                              onClick={async () => {
-                                await logAuditAction(
-                                  'ADMIN_APP_SWITCH',
-                                  app.id,
-                                  'app',
-                                  `Administrator switched live application context to ${app.name} (${app.id})`
-                                );
-                                setSelectedAppId(app.id);
-                                onSelectApp?.(app.id);
-                                setSuccessMsg(`Successfully switched active exam application to ${app.name}`);
-                                setTimeout(() => setSuccessMsg(null), 4000);
+                              key={tab.id}
+                              type="button"
+                              onClick={() => {
+                                setAppNetworkScope(tab.id);
+                                if (tab.id === 'central') setAppNetworkState('all');
+                                setAppNetworkVisibleLimit(48);
                               }}
-                              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-xs font-black transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                              className={`px-3 py-2 rounded-xl text-xs font-black transition-all cursor-pointer border ${
+                                appNetworkScope === tab.id
+                                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                                  : 'bg-white text-indigo-900 border-indigo-200/80 hover:bg-indigo-50'
+                              }`}
                             >
-                              <Globe className="w-4 h-4" />
-                              Switch Active Live Exam Application
+                              {tab.label}
                             </button>
-                          )}
+                          ))}
                         </div>
                       </div>
-                    );
-                  })}
-              </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <select
+                          value={appNetworkCategory}
+                          onChange={(e) => {
+                            setAppNetworkCategory(e.target.value);
+                            setAppNetworkVisibleLimit(48);
+                          }}
+                          className="px-3 py-2 rounded-xl bg-white border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          <option value="all">All Categories</option>
+                          {allCategories.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </select>
+
+                        <select
+                          value={appNetworkState}
+                          onChange={(e) => {
+                            setAppNetworkState(e.target.value);
+                            setAppNetworkVisibleLimit(48);
+                          }}
+                          disabled={appNetworkScope === 'central'}
+                          className="px-3 py-2 rounded-xl bg-white border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                        >
+                          <option value="all">All States &amp; UTs</option>
+                          {allStates.map((st) => (
+                            <option key={st} value={st}>{st}</option>
+                          ))}
+                        </select>
+
+                        <select
+                          value={appNetworkLanguage}
+                          onChange={(e) => {
+                            setAppNetworkLanguage(e.target.value);
+                            setAppNetworkVisibleLimit(48);
+                          }}
+                          className="px-3 py-2 rounded-xl bg-white border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          <option value="all">All Languages</option>
+                          {allLanguages.map(([code, label]) => (
+                            <option key={code} value={code}>{label}</option>
+                          ))}
+                        </select>
+
+                        <select
+                          value={appNetworkStatus}
+                          onChange={(e) => {
+                            setAppNetworkStatus(e.target.value as any);
+                            setAppNetworkVisibleLimit(48);
+                          }}
+                          className="px-3 py-2 rounded-xl bg-white border border-indigo-200/90 text-xs font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                          <option value="all">All Status ({activeAppsCount} Active)</option>
+                          <option value="active">Active Only</option>
+                          <option value="inactive">Paused / Inactive</option>
+                        </select>
+                      </div>
+
+                      <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-bold text-indigo-900/75 pt-1">
+                        <span>
+                          Showing <strong className="text-indigo-950">{visibleApps.length}</strong> of <strong className="text-indigo-950">{filteredApps.length}</strong> matching apps ({state.apps.length} total)
+                        </span>
+                        {(appNetworkSearch || appNetworkScope !== 'all' || appNetworkCategory !== 'all' || appNetworkState !== 'all' || appNetworkLanguage !== 'all' || appNetworkStatus !== 'all') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAppNetworkSearch('');
+                              setAppNetworkScope('all');
+                              setAppNetworkCategory('all');
+                              setAppNetworkState('all');
+                              setAppNetworkLanguage('all');
+                              setAppNetworkStatus('all');
+                              setAppNetworkVisibleLimit(48);
+                            }}
+                            className="text-indigo-700 hover:text-indigo-950 underline cursor-pointer"
+                          >
+                            Reset all filters
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Grid of Independent Applications */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                      {visibleApps.map((app) => {
+                        const isCurrentlyActive = app.id === activeApp.id;
+                        const isAppEnabled = app.isActive !== false;
+                        const appQuestionsCount = state.questions.filter(q => q.appId === app.id).length;
+                        const subjectCount = (app.syllabus || []).length;
+                        const unitCount = (app.syllabus || []).reduce((sum, s) => sum + (s.units?.length || 0), 0);
+                        const supportedLangs = getSupportedLanguagesForApp(app);
+                        const categoryLabel = deriveCategory(app);
+
+                        return (
+                          <div
+                            key={app.id}
+                            className={`bg-[#F5F4FF]/95 rounded-2xl p-5 border transition-all duration-200 flex flex-col justify-between space-y-4 relative shadow-xs ${
+                              isCurrentlyActive 
+                                ? 'border-emerald-500 shadow-lg shadow-emerald-500/10 ring-2 ring-emerald-400/30' 
+                                : !isAppEnabled
+                                  ? 'border-rose-200/90 opacity-85'
+                                  : 'border-amber-200/85 hover:border-indigo-300'
+                            }`}
+                          >
+                            {isCurrentlyActive && (
+                              <div className="absolute -top-3 right-4 px-3 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[10px] uppercase tracking-wider shadow-md flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                                Live Active App
+                              </div>
+                            )}
+
+                            <div className="space-y-3">
+                              <div className="flex items-start gap-3.5">
+                                <div 
+                                  className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-white text-base shadow-md shrink-0"
+                                  style={{ backgroundColor: app.accentColor || '#4f46e5' }}
+                                >
+                                  {app.name.substring(0, 2).toUpperCase()}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <h4 className="text-sm font-black text-indigo-950 leading-snug truncate" title={app.name}>
+                                      {app.name}
+                                    </h4>
+                                    <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase shrink-0 border ${
+                                      isAppEnabled
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                                    }`}>
+                                      {isAppEnabled ? 'Active' : 'Paused'}
+                                    </span>
+                                  </div>
+                                  <p className="text-[10px] font-mono text-indigo-900/70 mt-0.5 truncate">
+                                    ID: <span className="text-indigo-700 font-bold">{app.id}</span>
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                    <span className="px-2 py-0.5 rounded bg-[#ECEBFF] text-indigo-950 text-[10px] font-bold border border-indigo-200/80">
+                                      {isCentralExam(app) ? 'Central Govt' : (app.stateName || 'India')}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-900 text-[10px] font-bold border border-sky-200/80">
+                                      {categoryLabel}
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded bg-[#FFF3D8] text-amber-800 text-[10px] font-bold border border-amber-300/80">
+                                      {supportedLangs.map((l) => l.name).join(', ')}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-3 gap-2 bg-[#EEF2FF]/85 p-3 rounded-xl border border-indigo-200/80 text-center">
+                                <div>
+                                  <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">Subjects</p>
+                                  <p className="text-xs font-black text-indigo-950 mt-0.5">{subjectCount}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">Units</p>
+                                  <p className="text-xs font-black text-indigo-950 mt-0.5">{unitCount}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[9px] uppercase font-black tracking-wider text-indigo-900/65">MCQs</p>
+                                  <p className="text-xs font-black text-amber-700 mt-0.5">{appQuestionsCount}</p>
+                                </div>
+                              </div>
+
+                              <div className="space-y-1 text-[11px] text-indigo-900/75">
+                                <div className="flex justify-between font-mono text-[10px]">
+                                  <span>Android Package:</span>
+                                  <span className="text-indigo-950 font-semibold truncate max-w-[160px]">{app.packageName || `com.aspirant.${app.id.replace(/-/g, '.')}`}</span>
+                                </div>
+                                <div className="flex justify-between font-mono text-[10px]">
+                                  <span>Tenant ID:</span>
+                                  <span className="text-indigo-950 font-semibold truncate max-w-[160px]">{app.tenantId || `tenant_${app.id}`}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="pt-2 border-t border-indigo-200/60 space-y-2">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingAppMeta({ ...app })}
+                                  className="flex-1 py-2 px-3 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 border border-indigo-200/90 text-[11px] font-black transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5 text-indigo-600" />
+                                  Edit Metadata
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const nextStatus = !isAppEnabled;
+                                    const updatedApps = state.apps.map((item) =>
+                                      item.id === app.id ? { ...item, isActive: nextStatus } : item
+                                    );
+                                    await onSaveState({ ...state, apps: updatedApps });
+                                    await logAuditAction(
+                                      'ADMIN_APP_AVAILABILITY',
+                                      app.id,
+                                      'app',
+                                      `${nextStatus ? 'Enabled' : 'Paused'} availability for ${app.name} (${app.id})`
+                                    );
+                                    setSuccessMsg(`${app.name} marked as ${nextStatus ? 'Active' : 'Paused'}.`);
+                                    setTimeout(() => setSuccessMsg(null), 3500);
+                                  }}
+                                  className={`py-2 px-3 rounded-xl text-[11px] font-black transition-colors cursor-pointer border ${
+                                    isAppEnabled
+                                      ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200'
+                                      : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                                  }`}
+                                >
+                                  {isAppEnabled ? 'Pause' : 'Enable'}
+                                </button>
+                              </div>
+
+                              {isCurrentlyActive ? (
+                                <div className="w-full py-2.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-black text-center flex items-center justify-center gap-2">
+                                  <CheckCircle2 className="w-4 h-4" />
+                                  Currently Live Active App
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await logAuditAction(
+                                      'ADMIN_APP_SWITCH',
+                                      app.id,
+                                      'app',
+                                      `Administrator switched live application context to ${app.name} (${app.id})`
+                                    );
+                                    setSelectedAppId(app.id);
+                                    onSelectApp?.(app.id);
+                                    setSuccessMsg(`Successfully switched active exam application to ${app.name}`);
+                                    setTimeout(() => setSuccessMsg(null), 4000);
+                                  }}
+                                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-indigo-600 hover:brightness-105 text-white text-xs font-black transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                                >
+                                  <Globe className="w-4 h-4" />
+                                  Switch Active Live Exam Application
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {filteredApps.length > appNetworkVisibleLimit && (
+                      <div className="text-center pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setAppNetworkVisibleLimit((n) => n + 48)}
+                          className="px-6 py-2.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-900 border border-indigo-200 font-black text-xs shadow-xs cursor-pointer transition-colors"
+                        >
+                          Load More Applications ({filteredApps.length - appNetworkVisibleLimit} remaining)
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Inline Edit App Metadata Modal */}
+                    {editingAppMeta && (
+                      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4">
+                        <div className="bg-gradient-to-br from-[#FAF8FF] via-[#F4F6FF] to-[#FFF6EA] border border-indigo-200 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+                          <div className="flex items-center justify-between border-b border-indigo-200/70 pb-3">
+                            <div>
+                              <h4 className="text-base font-black text-indigo-950">Edit Exam App Metadata</h4>
+                              <p className="text-[11px] font-mono text-indigo-700">{editingAppMeta.id}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setEditingAppMeta(null)}
+                              className="p-1.5 rounded-lg text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          <div className="space-y-3">
+                            <div>
+                              <label className="text-[11px] font-black uppercase text-indigo-900">Display Name</label>
+                              <input
+                                type="text"
+                                value={editingAppMeta.name}
+                                onChange={(e) => setEditingAppMeta({ ...editingAppMeta, name: e.target.value })}
+                                className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                              />
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="text-[11px] font-black uppercase text-indigo-900">Category</label>
+                                <input
+                                  type="text"
+                                  value={editingAppMeta.category || editingAppMeta.examCategory || deriveCategory(editingAppMeta)}
+                                  onChange={(e) => setEditingAppMeta({ ...editingAppMeta, category: e.target.value, examCategory: e.target.value })}
+                                  className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[11px] font-black uppercase text-indigo-900">State / Jurisdiction</label>
+                                <input
+                                  type="text"
+                                  value={editingAppMeta.stateName || ''}
+                                  onChange={(e) => setEditingAppMeta({ ...editingAppMeta, stateName: e.target.value })}
+                                  placeholder="e.g. Andhra Pradesh or Central"
+                                  className="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-950 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                              <div>
+                                <label className="text-[11px] font-black uppercase text-indigo-900">Accent Color</label>
+                                <div className="mt-1 flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    value={editingAppMeta.accentColor || '#4f46e5'}
+                                    onChange={(e) => setEditingAppMeta({ ...editingAppMeta, accentColor: e.target.value })}
+                                    className="w-10 h-10 rounded-xl border border-indigo-200 cursor-pointer bg-white p-0.5"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={editingAppMeta.accentColor || '#4f46e5'}
+                                    onChange={(e) => setEditingAppMeta({ ...editingAppMeta, accentColor: e.target.value })}
+                                    className="flex-1 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-mono font-bold text-indigo-950"
+                                  />
+                                </div>
+                              </div>
+                              <label className="flex items-center gap-2.5 mt-4 sm:mt-5 cursor-pointer bg-white px-3.5 py-2.5 rounded-xl border border-indigo-200">
+                                <input
+                                  type="checkbox"
+                                  checked={editingAppMeta.isActive !== false}
+                                  onChange={(e) => setEditingAppMeta({ ...editingAppMeta, isActive: e.target.checked })}
+                                  className="w-4 h-4 accent-indigo-600 rounded"
+                                />
+                                <span className="text-xs font-black text-indigo-950">App Active &amp; Visible</span>
+                              </label>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-end gap-2 pt-2 border-t border-indigo-200/70">
+                            <button
+                              type="button"
+                              onClick={() => setEditingAppMeta(null)}
+                              className="px-4 py-2 rounded-xl bg-white border border-indigo-200 text-indigo-900 text-xs font-bold hover:bg-indigo-50 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const trimmedName = editingAppMeta.name.trim();
+                                if (!trimmedName) return;
+                                const updatedCategory = editingAppMeta.category?.trim() || editingAppMeta.examCategory?.trim();
+                                const updatedApps = state.apps.map((item) =>
+                                  item.id === editingAppMeta.id
+                                    ? {
+                                        ...item,
+                                        name: trimmedName,
+                                        category: updatedCategory || item.category || item.examCategory,
+                                        examCategory: updatedCategory || item.examCategory || item.category,
+                                        stateName: editingAppMeta.stateName?.trim() || item.stateName,
+                                        accentColor: editingAppMeta.accentColor || item.accentColor,
+                                        isActive: editingAppMeta.isActive !== false,
+                                      }
+                                    : item
+                                );
+                                await onSaveState({ ...state, apps: updatedApps });
+                                await logAuditAction(
+                                  'ADMIN_APP_METADATA_UPDATE',
+                                  editingAppMeta.id,
+                                  'app',
+                                  `Updated metadata for ${trimmedName} (${editingAppMeta.id})`
+                                );
+                                setEditingAppMeta(null);
+                                setSuccessMsg(`Saved metadata updates for ${trimmedName}.`);
+                                setTimeout(() => setSuccessMsg(null), 3500);
+                              }}
+                              className="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-black shadow-md hover:brightness-105 cursor-pointer flex items-center gap-1.5"
+                            >
+                              <Save className="w-3.5 h-3.5" />
+                              Save Changes
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               {/* Requirement 7: Institutional Android Dedicated Device / Kiosk Note */}
               <div className="bg-[#F5F4FF]/95 rounded-2xl p-6 border border-amber-200/85 space-y-3 shadow-xs">

@@ -24,6 +24,8 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { recordPurchaseInSupabase as recordPurchaseInFirestore } from '../services/supabaseService';
 import { getEnabledGatewaysForApp } from '../lib/paymentGateways';
+import { fetchWithFirebaseAuth } from '../lib/supabase';
+import { saveAppEntitlement, syncAppEntitlementsFromServer } from '../lib/subscriptionAccess';
 
 interface SubscriptionCheckoutProps {
   activeApp: AppConfig;
@@ -348,20 +350,28 @@ export default function SubscriptionCheckout({
 
     const historyItem = {
       id: `sub-${Date.now()}`,
+      appId: activeApp.id,
+      appName: activeApp.name,
       planName: selectedPackage.name,
       date: startDateStr,
       type: 'purchase' as const,
       status: 'active' as const,
       expiryDate: expiryDateStr,
+      amount: paidAmount,
     };
 
     const paymentItem = {
       id: `pay-${Date.now()}`,
+      appId: activeApp.id,
+      appName: activeApp.name,
       date: startDateStr,
       amount: paidAmount,
       currencySymbol,
       status: 'success' as const,
       method: methodLabel,
+      orderId,
+      transactionId: paymentId,
+      expiryDate: expiryDateObj.toISOString(),
     };
 
     await onSaveState({
@@ -371,26 +381,31 @@ export default function SubscriptionCheckout({
       paymentHistory: [paymentItem, ...(state.paymentHistory || [])],
     });
 
-    try {
-      localStorage.setItem(
-        'aspirant_active_subscription',
-        JSON.stringify({
-          planId: selectedPackage.id,
-          planName: selectedPackage.name,
-          appId: activeApp.id,
-          orderId,
-          paymentId,
-          amount: paidAmount,
-          method: methodLabel,
-          startDate: startDateStr,
-          expiryDate: expiryDateStr,
-          expiryIso: expiryDateObj.toISOString(),
-          status: 'active',
-        })
-      );
-    } catch {
-      // ignore storage errors
-    }
+    // Persist strictly per-app independent entitlement (never leaks to any other exam app)
+    saveAppEntitlement({
+      id: `ent_${activeApp.id}_${Date.now()}`,
+      userId: userInfo.uid || userInfo.email || 'student_guest',
+      userEmail: userInfo.email,
+      appId: activeApp.id,
+      examId: activeApp.id,
+      subscriptionId: orderId,
+      planId: selectedPackage.id,
+      planName: selectedPackage.name,
+      subscriptionStatus: 'active',
+      subscriptionExpiry: expiryDateObj.toISOString(),
+      startDate: new Date().toISOString(),
+      source: methodLabel,
+      amount: paidAmount,
+      currency: 'INR',
+      currencySymbol,
+      contentAccessPermissions: {
+        mcqs: true,
+        mockTests: true,
+        pdfs: true,
+        theory: true,
+      },
+    });
+    syncAppEntitlementsFromServer().catch(() => {});
 
     try {
       await recordPurchaseInFirestore({
@@ -433,8 +448,8 @@ export default function SubscriptionCheckout({
     const userInfo = resolveAuthenticatedUser();
 
     try {
-      // 1. Server-side order creation (enforces Admin gateway toggle & server price)
-      const createRes = await fetch('/api/payments/create-order', {
+      // 1. Server-side order creation (enforces Admin gateway toggle, Firebase Auth token & server price)
+      const createRes = await fetchWithFirebaseAuth('/api/payments/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -486,7 +501,7 @@ export default function SubscriptionCheckout({
             prefill: { name: userInfo.name, email: userInfo.email },
             theme: { color: '#0C2E6B' },
             handler: async (response: any) => {
-              const verifyRes = await fetch('/api/payments/verify', {
+              const verifyRes = await fetchWithFirebaseAuth('/api/payments/verify', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -558,7 +573,7 @@ export default function SubscriptionCheckout({
             setPaymentError(cfResult.error.message || 'Cashfree checkout cancelled.');
             return;
           }
-          const verifyRes = await fetch('/api/payments/verify', {
+          const verifyRes = await fetchWithFirebaseAuth('/api/payments/verify', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -610,7 +625,7 @@ export default function SubscriptionCheckout({
         .substring(2, 6)
         .toUpperCase()}`;
 
-      const verifyRes = await fetch('/api/payments/verify', {
+      const verifyRes = await fetchWithFirebaseAuth('/api/payments/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

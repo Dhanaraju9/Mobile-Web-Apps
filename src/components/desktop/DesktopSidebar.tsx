@@ -17,18 +17,23 @@ import {
   Palette,
   User,
   Monitor,
-  Smartphone
+  Smartphone,
+  LayoutGrid,
+  Info,
+  ClipboardList,
 } from 'lucide-react';
 import { AppConfig } from '../../types';
 
 interface DesktopSidebarProps {
   activeApp: AppConfig;
+  appsCount?: number;
   currentView: string;
-  activeOverlay?: 'appearance' | 'settings' | 'support' | 'generator' | 'plans' | 'checkout' | null;
+  activeOverlay?: 'appearance' | 'settings' | 'support' | 'about' | 'generator' | 'plans' | 'checkout' | null;
   onSelectView: (view: any) => void;
   onOpenSettings: () => void;
   onOpenPracticeAppearance: () => void;
   onOpenSupport: () => void;
+  onOpenAbout: () => void;
   onOpenAdmin: () => void;
   onOpenSubscriptions: () => void;
   onOpenGenerator?: () => void;
@@ -52,6 +57,7 @@ interface SidebarNavItem {
 
 export default function DesktopSidebar({
   activeApp,
+  appsCount = 271,
   currentView,
   activeOverlay = null,
   onSelectView,
@@ -68,10 +74,20 @@ export default function DesktopSidebar({
 }: DesktopSidebarProps) {
   const studyNavItems: SidebarNavItem[] = [
     {
+      id: 'apps-hub',
+      label: 'All Exam Apps Hub',
+      icon: LayoutGrid,
+      count: appsCount,
+      activeGradient: 'from-[#5B21B6] via-[#4F46E5] to-[#0891B2] shadow-indigo-500/25',
+      idleBox: 'bg-gradient-to-r from-[#EAE4FF] to-[#DFEEFF] border-indigo-300/90 text-indigo-950 hover:from-[#DFD6FF] hover:to-[#D1E7FF]',
+      iconChip: 'bg-gradient-to-br from-[#5B21B6] to-[#0891B2] text-white',
+      badgeIdle: 'bg-indigo-200/85 text-indigo-950',
+    },
+    {
       id: 'home',
       label: 'Dashboard & Subjects',
       icon: Home,
-      badge: 'Sunset',
+      badge: 'Active',
       activeGradient: 'from-[#FF5E2B] via-[#F97316] to-[#F59E0B] shadow-orange-500/25',
       idleBox: 'bg-gradient-to-r from-[#FFE5D0] to-[#FFF1DF] border-orange-200/90 text-orange-950 hover:from-[#FFD9BA] hover:to-[#FFE8CB]',
       iconChip: 'bg-gradient-to-br from-[#FF6B2B] to-[#F59E0B] text-white',

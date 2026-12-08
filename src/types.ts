@@ -8,6 +8,7 @@ import type { CarouselSceneItem } from './lib/carouselTransitions';
 export interface AppConfig {
   id: string;
   name: string;
+  category?: string;
   examCategory?: string; // e.g., 'State PSC', 'Police', 'Railway', 'SSC', 'Teaching', 'Forest', 'Central'
   mediums?: string[]; // e.g., ['EM', 'TM', 'HM', 'UM']
   packageId?: string;
@@ -307,6 +308,8 @@ export interface NotificationItem {
 
 export interface PaymentHistoryItem {
   id: string;
+  appId?: string;
+  appName?: string;
   date: string;
   amount: number;
   currencySymbol: string;
@@ -320,6 +323,8 @@ export interface PaymentHistoryItem {
 
 export interface SubscriptionHistoryItem {
   id: string;
+  appId?: string;
+  appName?: string;
   planName: string;
   date: string;
   type: 'purchase' | 'renewal' | 'upgrade' | 'downgrade' | 'cancellation' | 'trial';

@@ -1,11 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { MockTest, MockTestAttempt, AppConfig } from '../types';
-import { 
-  Award, Clock, CheckCircle2, Play, Plus, Search, Filter, 
-  Trash2, ShieldCheck, Zap, RotateCcw, Sparkles, BookOpen, 
-  Calendar, FileText, ChevronRight, Layers, Flame
+import {
+  Award,
+  Clock,
+  Play,
+  Search,
+  Trash2,
+  Zap,
+  BookOpen,
+  Eye,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 
 interface MockTestsListProps {
   mockTests: MockTest[];
@@ -14,6 +19,7 @@ interface MockTestsListProps {
   userId?: string;
   onOpenGenerator: () => void;
   onStartTest: (test: MockTest) => void;
+  onReviewAttempt?: (test: MockTest, attempt: MockTestAttempt) => void;
   onDeleteTest?: (testId: string) => void;
 }
 
@@ -24,22 +30,33 @@ export default function MockTestsList({
   userId = 'user-guest',
   onOpenGenerator,
   onStartTest,
-  onDeleteTest
+  onReviewAttempt,
+  onDeleteTest,
 }: MockTestsListProps) {
-  const [activeTab, setActiveTab] = useState<'all' | 'official' | 'custom'>('all');
+  const [activeTab, setActiveTab] = useState<'all' | 'attempted' | 'unattempted'>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  // Filtered Tests
+  // Helper to find latest attempt for a test
+  const getLatestAttempt = (testId: string) => {
+    const attempts = (mockTestAttempts || []).filter((a) => a.mockTestId === testId);
+    if (attempts.length === 0) return null;
+    return attempts[attempts.length - 1];
+  };
+
+  // Filtered User-Created Mock Tests (Official tests hidden from UI; underlying records remain intact)
   const filteredTests = useMemo(() => {
-    return (mockTests || []).filter(t => {
+    return (mockTests || []).filter((t) => {
       if (!t) return false;
+      if (t.isOfficial || t.creatorType === 'admin' || t.creatorType === 'system') return false;
+
       // App isolation check
       if (t.appId && t.appId !== activeApp?.id && t.appId !== 'all') return false;
 
-      // Ownership & Official check
-      if (activeTab === 'official' && !t.isOfficial) return false;
-      if (activeTab === 'custom' && t.isOfficial) return false;
+      // Attempt status filter
+      const hasAttempt = (mockTestAttempts || []).some((a) => a.mockTestId === t.id);
+      if (activeTab === 'attempted' && !hasAttempt) return false;
+      if (activeTab === 'unattempted' && hasAttempt) return false;
 
       // Type Filter
       if (typeFilter !== 'all' && t.config?.testType !== typeFilter) return false;
@@ -54,18 +71,10 @@ export default function MockTestsList({
 
       return true;
     });
-  }, [mockTests, activeApp?.id, activeTab, typeFilter, searchQuery]);
-
-  // Helper to find latest attempt for a test
-  const getLatestAttempt = (testId: string) => {
-    const attempts = (mockTestAttempts || []).filter(a => a.mockTestId === testId);
-    if (attempts.length === 0) return null;
-    return attempts[attempts.length - 1]; // Latest
-  };
+  }, [mockTests, mockTestAttempts, activeApp?.id, activeTab, typeFilter, searchQuery]);
 
   return (
     <div className="space-y-2.5 sm:space-y-4 font-sans">
-      
       {/* Top Banner Header — Compact Mobile-Friendly */}
       <div className="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#FFF1CC] via-[#FFF8E7] to-[#DCEBFF] text-[#1E1B4B] shadow-sm border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 relative overflow-hidden">
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 z-10 min-w-0">
@@ -73,7 +82,7 @@ export default function MockTestsList({
             {activeApp?.name || 'Exam'}
           </span>
           <h1 className="text-sm sm:text-base font-black tracking-tight text-[#1E1B4B] truncate">
-            Mock Tests & Test Series
+            My Custom Mock Tests &amp; History
           </h1>
         </div>
 
@@ -89,20 +98,19 @@ export default function MockTestsList({
 
       {/* Compact Filter Toolbar */}
       <div className="bg-[#FFF8E7] p-2 sm:p-3 rounded-xl sm:rounded-2xl border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 shadow-xs">
-        
-        {/* Main Tab Switcher */}
+        {/* History Status Switcher */}
         <div className="grid grid-cols-3 sm:flex items-center gap-1 bg-[#FFFDF7] p-1 rounded-lg sm:rounded-xl border border-amber-300 w-full sm:w-auto shadow-2xs">
           {[
-            { id: 'all', label: 'All Tests' },
-            { id: 'official', label: 'Official' },
-            { id: 'custom', label: 'My Custom' }
-          ].map(tab => (
+            { id: 'all', label: 'All My Tests' },
+            { id: 'attempted', label: 'Attempted' },
+            { id: 'unattempted', label: 'New' },
+          ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
-                activeTab === tab.id 
-                  ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-xs' 
+                activeTab === tab.id
+                  ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-xs'
                   : 'text-[#1E1B4B] hover:bg-[#FFF1CC]'
               }`}
             >
@@ -131,14 +139,13 @@ export default function MockTestsList({
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search tests..."
+              placeholder="Search custom tests..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-2.5 py-1.5 bg-[#FFFDF7] border border-amber-300 rounded-lg sm:rounded-xl text-xs font-semibold text-[#1E1B4B] placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
             />
           </div>
         </div>
-
       </div>
 
       {/* Mock Tests Cards Grid */}
@@ -146,7 +153,7 @@ export default function MockTestsList({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-2.5 sm:gap-3.5">
           {filteredTests.map((test, idx) => {
             const attempt = getLatestAttempt(test.id);
-            const isOwner = test.creatorUserId === userId;
+            const isOwner = test.creatorUserId === userId || !test.creatorUserId;
             const cardThemes = [
               'bg-gradient-to-b from-[#FFFCF0] via-[#FFF8E7] to-[#FFF1CC] border-amber-300',
               'bg-gradient-to-b from-[#F4F9FF] via-[#F7FAFF] to-[#DCEBFF] border-sky-300',
@@ -168,9 +175,7 @@ export default function MockTestsList({
                 <div className="space-y-1.5">
                   {/* Compact Metadata Header */}
                   <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px]">
-                    <span className={`font-extrabold ${test.isOfficial ? 'text-amber-800' : 'text-indigo-700'}`}>
-                      {test.isOfficial ? 'Official Test' : 'Custom Test'}
-                    </span>
+                    <span className="font-extrabold text-indigo-700">Custom Mock Test</span>
                     <span className="font-bold text-indigo-800 capitalize">
                       {test.config?.stage || 'Prelims'}
                     </span>
@@ -200,7 +205,9 @@ export default function MockTestsList({
                   <div className="grid grid-cols-3 gap-1.5 pt-0.5 text-[10px] sm:text-[11px] font-bold text-[#1E1B4B]">
                     <div className="px-2 py-1 rounded-lg bg-[#FFFDF8]/90 border border-amber-200/80 flex items-center justify-center gap-1">
                       <BookOpen className="w-3 h-3 text-indigo-600 shrink-0" />
-                      <span className="tabular-nums">{test.questionsCount || test.questionIds?.length || 0} Qs</span>
+                      <span className="tabular-nums">
+                        {test.questionsCount || test.questionIds?.length || 0} Qs
+                      </span>
                     </div>
 
                     <div className="px-2 py-1 rounded-lg bg-[#FFFDF8]/90 border border-amber-200/80 flex items-center justify-center gap-1">
@@ -241,6 +248,18 @@ export default function MockTestsList({
                       </button>
                     )}
 
+                    {attempt && onReviewAttempt && (
+                      <button
+                        type="button"
+                        onClick={() => onReviewAttempt(test, attempt)}
+                        className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 font-extrabold text-[11px] shadow-2xs transition-all cursor-pointer flex items-center gap-1 active:scale-95 whitespace-nowrap"
+                        title="Review Score & Solutions"
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>Review</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => onStartTest(test)}
@@ -251,7 +270,6 @@ export default function MockTestsList({
                     </button>
                   </div>
                 </div>
-
               </motion.div>
             );
           })}
@@ -263,10 +281,11 @@ export default function MockTestsList({
           </div>
           <div className="space-y-1">
             <h3 className="text-sm sm:text-base font-black text-[#1E1B4B]">
-              No Mock Tests Found
+              No Custom Mock Tests Yet
             </h3>
             <p className="text-xs text-slate-600 font-semibold max-w-sm mx-auto">
-              There are no mock tests matching your filter criteria. Create your own custom mock test in seconds.
+              Create your own timed mock test with custom subjects, units, topics, marking rules,
+              and instant solution review.
             </p>
           </div>
           <button
@@ -278,7 +297,6 @@ export default function MockTestsList({
           </button>
         </div>
       )}
-
     </div>
   );
 }

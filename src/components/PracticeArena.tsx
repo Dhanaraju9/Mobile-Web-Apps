@@ -1438,21 +1438,32 @@ export default function PracticeArena({
   };
 
   return (
-    <div
-      data-practice-appearance-zone="true"
-      className={`relative space-y-4 lg:space-y-5 pb-28 w-full ${activeContainerClass} mx-auto px-2 sm:px-4 py-2 sm:py-3 rounded-2xl transition-all overflow-x-clip`}
-      style={{
-        backgroundColor: appearanceRt.screenBgResolved.includes('gradient') ? appearance.screenBg : appearanceRt.screenBgResolved,
-        backgroundImage: appearanceRt.patternBgImage
-          ? `${appearanceRt.patternBgImage}${appearanceRt.screenBgResolved.includes('gradient') ? `, ${appearanceRt.screenBgResolved}` : ''}`
-          : appearanceRt.screenBgResolved.includes('gradient')
-          ? appearanceRt.screenBgResolved
-          : 'none',
-        backgroundSize: appearanceRt.patternBgSize || 'auto',
-        fontFamily: appearanceRt.fontFamilyCSS,
-        transitionDuration: appearanceRt.transitionDuration,
-      }}
-    >
+    <>
+      {isMotionModalOpen && (
+        <PracticeMotionModal
+          isOpen={isMotionModalOpen}
+          onClose={() => setIsMotionModalOpen(false)}
+          config={motionConfig}
+          onChange={(newConfig) => setMotionConfig(newConfig)}
+          title="3D Motion & Transition Studio"
+          fullViewport={isFocusReadingMode}
+        />
+      )}
+      <div
+        data-practice-appearance-zone="true"
+        className={`${isMotionModalOpen && !isFocusReadingMode ? 'hidden ' : ''}relative space-y-4 lg:space-y-5 pb-28 w-full ${activeContainerClass} mx-auto px-2 sm:px-4 py-2 sm:py-3 rounded-2xl transition-all overflow-x-clip`}
+        style={{
+          backgroundColor: appearanceRt.screenBgResolved.includes('gradient') ? appearance.screenBg : appearanceRt.screenBgResolved,
+          backgroundImage: appearanceRt.patternBgImage
+            ? `${appearanceRt.patternBgImage}${appearanceRt.screenBgResolved.includes('gradient') ? `, ${appearanceRt.screenBgResolved}` : ''}`
+            : appearanceRt.screenBgResolved.includes('gradient')
+            ? appearanceRt.screenBgResolved
+            : 'none',
+          backgroundSize: appearanceRt.patternBgSize || 'auto',
+          fontFamily: appearanceRt.fontFamilyCSS,
+          transitionDuration: appearanceRt.transitionDuration,
+        }}
+      >
       {/* Optional Lightweight Ambient Effects */}
       {appearance.ambientGlow && (
         <div
@@ -1582,7 +1593,10 @@ export default function PracticeArena({
           {/* 3D Motion Settings */}
           <button
             type="button"
-            onClick={() => setIsMotionModalOpen(true)}
+            onClick={() => {
+              setIsMotionModalOpen(true);
+              safeScrollToTop();
+            }}
             className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-[var(--bg-secondary)] hover:bg-indigo-50 text-indigo-600 flex items-center justify-center transition-colors cursor-pointer border border-[var(--card-border)] shrink-0"
             title="3D Motion & Flashcard Transitions"
             aria-label="3D Motion Settings"
@@ -2827,14 +2841,7 @@ export default function PracticeArena({
 
 
 
-      {/* 3D Motion and Flashcard Transition Settings Modal */}
-      <PracticeMotionModal
-        isOpen={isMotionModalOpen}
-        onClose={() => setIsMotionModalOpen(false)}
-        config={motionConfig}
-        onChange={(newConfig) => setMotionConfig(newConfig)}
-        title="MCQ Motion & 3D Transition Settings"
-      />
-    </div>
+      </div>
+    </>
   );
 }

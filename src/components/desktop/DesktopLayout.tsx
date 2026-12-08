@@ -1,6 +1,7 @@
 import React from 'react';
 import DesktopSidebar from './DesktopSidebar';
 import DesktopHeader from './DesktopHeader';
+import DesktopAppsMarketplace from './DesktopAppsMarketplace';
 import StudentHome from '../StudentHome';
 import SyllabusExplore from '../SyllabusExplore';
 import PracticeArena from '../PracticeArena';
@@ -10,6 +11,7 @@ import { BookmarksDashboard } from '../BookmarksDashboard';
 import PerformanceBoard from '../PerformanceBoard';
 import LeaderboardView from '../LeaderboardView';
 import ProfileView from '../ProfileView';
+import { recordRecentAppAccess } from '../../lib/subscriptionAccess';
 import {
   AppConfig,
   AppState,
@@ -52,10 +54,12 @@ interface DesktopLayoutProps {
   onOpenSettings: () => void;
   onOpenPracticeAppearance: () => void;
   onOpenSupport: () => void;
+  onOpenAbout: () => void;
   onOpenAdmin: () => void;
   onOpenSubscriptions: () => void;
   onOpenGenerator: () => void;
   onStartMockTest: (test: MockTest) => void;
+  onReviewMockAttempt?: (test: MockTest, attempt: MockTestAttempt) => void;
   onDeleteMockTest: (testId: string) => void;
   onOpenCheckout: (pack: SubscriptionPackage) => void;
   onOpenSubscriptionPlans: () => void;
@@ -70,7 +74,7 @@ interface DesktopLayoutProps {
   isLoggedIn: boolean;
   isAdminLoggedIn: boolean;
   onLogout: () => void;
-  activeOverlay?: 'appearance' | 'settings' | 'support' | 'generator' | 'plans' | 'checkout' | null;
+  activeOverlay?: 'appearance' | 'settings' | 'support' | 'about' | 'generator' | 'plans' | 'checkout' | null;
 }
 
 export default function DesktopLayout({
@@ -97,10 +101,12 @@ export default function DesktopLayout({
   onOpenSettings,
   onOpenPracticeAppearance,
   onOpenSupport,
+  onOpenAbout,
   onOpenAdmin,
   onOpenSubscriptions,
   onOpenGenerator,
   onStartMockTest,
+  onReviewMockAttempt,
   onDeleteMockTest,
   onOpenCheckout,
   onOpenSubscriptionPlans,
@@ -119,33 +125,42 @@ export default function DesktopLayout({
 }: DesktopLayoutProps) {
   const screenCanvasClass = activePracticeSession
     ? 'bg-gradient-to-br from-[#DFE8FF] via-[#ECE7FF] to-[#E0F5FF]'
-    : currentView === 'home'
-      ? 'bg-gradient-to-br from-[#FFD6B3] via-[#FFE5CC] to-[#FFD2C4]'
-      : currentView === 'syllabus'
-        ? 'bg-gradient-to-br from-[#F2DCFF] via-[#FFE2EF] to-[#FFE5CE]'
-        : currentView === 'mock-tests'
-          ? 'bg-gradient-to-br from-[#FFEEC9] via-[#FFF4DC] to-[#FFE8DB]'
-          : currentView === 'current-affairs'
-            ? 'bg-gradient-to-br from-[#D5F4EE] via-[#EEF8E9] to-[#DCEBFF]'
-            : currentView === 'bookmarks'
-              ? 'bg-gradient-to-br from-[#FCE3F0] via-[#F3E8FF] to-[#E5EEFF]'
-              : currentView === 'performance'
-                ? 'bg-gradient-to-br from-[#D0E7FF] via-[#E5F2FF] to-[#E8DFFF]'
-                : currentView === 'leaderboard'
-                  ? 'bg-gradient-to-br from-[#FCECC7] via-[#EFE3FF] to-[#D9EEFF]'
-                  : 'bg-gradient-to-br from-[#FFE6DD] via-[#F6EAFF] to-[#E3F0FF]';
+    : currentView === 'apps-hub'
+      ? 'bg-gradient-to-br from-[#ECE6FF] via-[#E8F1FF] to-[#E5FAF4]'
+      : currentView === 'home'
+        ? 'bg-gradient-to-br from-[#FFD6B3] via-[#FFE5CC] to-[#FFD2C4]'
+        : currentView === 'syllabus'
+          ? 'bg-gradient-to-br from-[#F2DCFF] via-[#FFE2EF] to-[#FFE5CE]'
+          : currentView === 'mock-tests'
+            ? 'bg-gradient-to-br from-[#FFEEC9] via-[#FFF4DC] to-[#FFE8DB]'
+            : currentView === 'current-affairs'
+              ? 'bg-gradient-to-br from-[#D5F4EE] via-[#EEF8E9] to-[#DCEBFF]'
+              : currentView === 'bookmarks'
+                ? 'bg-gradient-to-br from-[#FCE3F0] via-[#F3E8FF] to-[#E5EEFF]'
+                : currentView === 'performance'
+                  ? 'bg-gradient-to-br from-[#D0E7FF] via-[#E5F2FF] to-[#E8DFFF]'
+                  : currentView === 'leaderboard'
+                    ? 'bg-gradient-to-br from-[#FCECC7] via-[#EFE3FF] to-[#D9EEFF]'
+                    : 'bg-gradient-to-br from-[#FFE6DD] via-[#F6EAFF] to-[#E3F0FF]';
+
+  const handleDesktopSelectApp = (appId: string) => {
+    recordRecentAppAccess(appId);
+    setActiveAppId(appId);
+  };
 
   return (
     <div className="min-h-screen w-full flex bg-gradient-to-br from-[#FFEAD6] via-[#FAF2FF] to-[#E8F8FF] font-sans text-slate-900 antialiased overflow-x-hidden selection:bg-orange-200 selection:text-orange-950">
       {/* 1. DESKTOP SIDEBAR */}
       <DesktopSidebar
         activeApp={activeApp}
+        appsCount={state.apps?.length || 271}
         currentView={currentView}
         activeOverlay={activeOverlay}
         onSelectView={onSelectView}
         onOpenSettings={onOpenSettings}
         onOpenPracticeAppearance={onOpenPracticeAppearance}
         onOpenSupport={onOpenSupport}
+        onOpenAbout={onOpenAbout}
         onOpenAdmin={onOpenAdmin}
         onOpenSubscriptions={onOpenSubscriptions}
         onOpenGenerator={onOpenGenerator}
@@ -161,7 +176,7 @@ export default function DesktopLayout({
         <DesktopHeader
           apps={state.apps}
           activeApp={activeApp}
-          onSelectApp={setActiveAppId}
+          onSelectApp={handleDesktopSelectApp}
           onRefresh={onRefresh}
           isSaving={isSaving}
           currentView={currentView}
@@ -174,6 +189,7 @@ export default function DesktopLayout({
           isPracticeMode={!!activePracticeSession}
           userName={currentUserName || 'Aspirant'}
           userEmail={currentUserEmail}
+          userUid={currentUserUid}
           isLoggedIn={isLoggedIn}
           onLogout={onLogout}
         />
@@ -218,6 +234,22 @@ export default function DesktopLayout({
                 onLanguageChange={onLanguageChange}
               />
             </div>
+          ) : currentView === 'apps-hub' ? (
+            /* ALL 271 EDUCATIONAL APPLICATIONS MARKETPLACE (DESKTOP ONLY) */
+            <DesktopAppsMarketplace
+              apps={state.apps || []}
+              activeApp={activeApp}
+              onSelectApp={(appId) => {
+                handleDesktopSelectApp(appId);
+                onSelectView('home');
+              }}
+              onOpenSubscriptionsForApp={(appId) => {
+                handleDesktopSelectApp(appId);
+                onOpenSubscriptionPlans();
+              }}
+              currentUserEmail={currentUserEmail}
+              currentUserUid={currentUserUid}
+            />
           ) : currentView === 'home' ? (
             /* DASHBOARD & SUBJECTS (Exact Mobile Design & Features + Wide Desktop Grid) */
             <StudentHome
@@ -228,7 +260,7 @@ export default function DesktopLayout({
               currentAffairs={state.currentAffairs || []}
               subscriptions={state.subscriptions || []}
               notifications={notifications}
-              onSelectApp={setActiveAppId}
+              onSelectApp={handleDesktopSelectApp}
               onSelectSubtopic={onSelectSubtopic}
               onSelectSubject={(subjectId) => {
                 onSelectSubject?.(subjectId);
@@ -257,7 +289,7 @@ export default function DesktopLayout({
               selectedLanguage={selectedLanguage}
             />
           ) : currentView === 'mock-tests' ? (
-            /* MOCK TESTS (DESKTOP WIDE) */
+            /* USER-CREATED MOCK TESTS (DESKTOP WIDE) */
             <MockTestsList
               mockTests={mockTests}
               mockTestAttempts={mockTestAttempts}
@@ -265,6 +297,7 @@ export default function DesktopLayout({
               userId={currentUserUid || 'user-guest'}
               onOpenGenerator={onOpenGenerator}
               onStartTest={onStartMockTest}
+              onReviewAttempt={onReviewMockAttempt}
               onDeleteTest={onDeleteMockTest}
             />
           ) : currentView === 'current-affairs' ? (

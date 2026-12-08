@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { getCuratedTopicImage, SmartCardImage } from '../lib/subjectVisuals';
+import { hasActiveAppSubscription, ENTITLEMENTS_UPDATED_EVENT } from '../lib/subscriptionAccess';
 
 export interface SubtopicsViewProps {
   activeApp: AppConfig;
@@ -138,44 +139,31 @@ export default function SubtopicsView({
     } catch (e) {}
   }, [activeTab, activeApp?.id, topic?.id]);
 
-  // Check if user is premium with valid unexpired subscription
-  const isPremium = useMemo(() => {
-    try {
-      const purchasesRaw = localStorage.getItem('aspirant_purchases') || localStorage.getItem('user_subscriptions');
-      if (purchasesRaw) {
-        const purchases = JSON.parse(purchasesRaw);
-        if (Array.isArray(purchases) && purchases.length > 0) {
-          const hasActivePurchase = purchases.some((p: any) => {
-            if (!p.expiryDate) return true;
-            return new Date(p.expiryDate).getTime() > Date.now();
-          });
-          if (hasActivePurchase) return true;
-        }
-      }
-      const dbRaw = localStorage.getItem('aspirant_db_state');
-      if (dbRaw) {
-        const db = JSON.parse(dbRaw);
-        const activeSub = (db.subscriptionsRecords || []).find((s: any) => {
-          return s.status === 'active' && new Date(s.expiryDate).getTime() > Date.now();
-        });
-        if (activeSub) return true;
-      }
-    } catch (e) {}
-    return false;
-  }, []);
-
   const [isLockModalOpen, setIsLockModalOpen] = useState(false);
   const [lockedItemTitle, setLockedItemTitle] = useState('');
-  const [, setRefreshVersion] = useState(0);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+
+  // Check if user has a valid, unexpired subscription STRICTLY for the active exam app
+  const isPremium = useMemo(() => {
+    if (!activeApp?.id) return false;
+    let dbState: any = undefined;
+    try {
+      const dbRaw = localStorage.getItem('aspirant_db_state');
+      if (dbRaw) dbState = JSON.parse(dbRaw);
+    } catch {}
+    return hasActiveAppSubscription(activeApp.id, { dbState });
+  }, [activeApp?.id, refreshVersion]);
 
   useEffect(() => {
     const handleReset = () => {
       setRefreshVersion(v => v + 1);
     };
     window.addEventListener('aspirant_progress_reset', handleReset);
+    window.addEventListener(ENTITLEMENTS_UPDATED_EVENT, handleReset);
     window.addEventListener('storage', handleReset);
     return () => {
       window.removeEventListener('aspirant_progress_reset', handleReset);
+      window.removeEventListener(ENTITLEMENTS_UPDATED_EVENT, handleReset);
       window.removeEventListener('storage', handleReset);
     };
   }, []);

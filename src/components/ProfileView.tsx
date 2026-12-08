@@ -27,6 +27,11 @@ import {
   UserLeaderboardProfile,
 } from '../services/leaderboardService';
 import { LeaderboardAchievementsPanel } from './LeaderboardAchievementsPanel';
+import {
+  getActiveAppSubscription,
+  normalizeSubscriptionAppId,
+  ENTITLEMENTS_UPDATED_EVENT,
+} from '../lib/subscriptionAccess';
 
 interface ProfileViewProps {
   activeApp: AppConfig;
@@ -69,26 +74,56 @@ export default function ProfileView({
   onLogout,
   onOpenLeaderboard,
 }: ProfileViewProps) {
-  // Derive active subscription status from subscriptionHistory, paymentHistory, and localStorage
-  const storedActiveSub = (() => {
-    try {
-      const raw = localStorage.getItem('aspirant_active_subscription');
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  })();
+  const [entitlementVersion, setEntitlementVersion] = useState(0);
 
-  const latestActiveSubItem = (subscriptionHistory || []).find((item) => item.status === 'active');
-  const isPremium = Boolean(
-    latestActiveSubItem ||
-      (storedActiveSub && storedActiveSub.status === 'active') ||
-      (paymentHistory && paymentHistory.some(p => p.status === 'success'))
-  );
+  useEffect(() => {
+    const onUpdate = () => setEntitlementVersion((v) => v + 1);
+    window.addEventListener(ENTITLEMENTS_UPDATED_EVENT, onUpdate);
+    window.addEventListener('storage', onUpdate);
+    return () => {
+      window.removeEventListener(ENTITLEMENTS_UPDATED_EVENT, onUpdate);
+      window.removeEventListener('storage', onUpdate);
+    };
+  }, []);
+
+  const normalizedActiveAppId = normalizeSubscriptionAppId(activeApp?.id);
+
+  // Strictly filter subscription & payment history for ONLY the active exam app
+  const displaySubHistory = useMemo(() => {
+    return (subscriptionHistory || []).filter((item) => {
+      if (!item.appId) return false;
+      return normalizeSubscriptionAppId(item.appId) === normalizedActiveAppId;
+    });
+  }, [subscriptionHistory, normalizedActiveAppId]);
+
+  const displayPayHistory = useMemo(() => {
+    return (paymentHistory || []).filter((item) => {
+      if (!item.appId) return false;
+      return normalizeSubscriptionAppId(item.appId) === normalizedActiveAppId;
+    });
+  }, [paymentHistory, normalizedActiveAppId]);
+
+  // Derive active subscription status STRICTLY for activeApp.id (never leaks across exams)
+  const activeEntitlement = useMemo(() => {
+    if (!activeApp?.id) return null;
+    let dbState: any = undefined;
+    try {
+      const dbRaw = localStorage.getItem('aspirant_db_state');
+      if (dbRaw) dbState = JSON.parse(dbRaw);
+    } catch {}
+    return getActiveAppSubscription(activeApp.id, { dbState });
+  }, [activeApp?.id, entitlementVersion]);
+
+  const latestActiveSubItem = displaySubHistory.find((item) => item.status === 'active');
+  const isPremium = Boolean(activeEntitlement || latestActiveSubItem);
   const activeExpiryLabel =
-    latestActiveSubItem?.expiryDate ||
-    storedActiveSub?.expiryDate ||
-    (isPremium ? 'Active' : 'No active subscription');
+    activeEntitlement?.subscriptionExpiry
+      ? new Date(activeEntitlement.subscriptionExpiry).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : latestActiveSubItem?.expiryDate || 'No active subscription';
 
   const [profilePic, setProfilePic] = useState<string | null>(null);
   const [coverImage, setCoverImage] = useState<string>('https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?auto=format&fit=crop&w=1200&q=80');
@@ -125,20 +160,33 @@ export default function ProfileView({
     }
   })();
 
+  const resolvedEmail = authUser?.email || localStorage.getItem('aspirant_user_email') || '';
+  const resolvedUid = authUser?.uid || localStorage.getItem('aspirant_user_uid') || '';
+  const resolvedName =
+    authUser?.fullName ||
+    authUser?.displayName ||
+    authUser?.name ||
+    (resolvedEmail ? resolvedEmail.split('@')[0] : 'Registered Aspirant');
+
+  const initials = resolvedName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part: string) => part[0]?.toUpperCase() || '')
+    .join('') || 'LA';
+
   const userData = {
-    fullName: authUser?.displayName || authUser?.name || 'Registered Aspirant',
-    username: authUser?.email ? `@${authUser.email.split('@')[0]}` : '@aspirant',
-    email: authUser?.email || '',
+    fullName: resolvedName,
+    username: resolvedEmail ? `@${resolvedEmail.split('@')[0]}` : '@aspirant',
+    email: resolvedEmail,
     dateJoined: authUser?.createdAt || 'Active Aspirant',
-    userId: authUser?.uid ? `ASP-${String(authUser.uid).slice(0, 8).toUpperCase()}` : 'ASP-MEMBER',
+    userId: resolvedUid ? `ASP-${String(resolvedUid).slice(0, 8).toUpperCase()}` : 'ASP-MEMBER',
     membershipExpiry: activeExpiryLabel,
-    isVerified: !!authUser
+    isVerified: Boolean(authUser || resolvedUid),
+    photoURL: authUser?.photoURL || null,
   };
 
-  const displaySubHistory = subscriptionHistory || [];
-  const displayPayHistory = paymentHistory || [];
-
-  // Unified Subscription & Payment History timeline
+  // Unified Subscription & Payment History timeline (strictly scoped to activeApp)
   const unifiedBillingRecords = useMemo<UnifiedBillingRecord[]>(() => {
     const subItems: UnifiedBillingRecord[] = displaySubHistory.map((item) => ({
       kind: 'subscription',
@@ -224,10 +272,10 @@ export default function ProfileView({
         <div className="px-4 sm:px-6 pb-4 -mt-14 sm:-mt-16 relative z-10 flex items-end gap-4 sm:gap-5">
           <div className="relative group shrink-0">
             <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-3xl bg-gradient-to-tr from-orange-500 to-amber-400 text-white text-3xl sm:text-4xl font-black flex items-center justify-center shadow-xl overflow-hidden border-4 border-white ring-1 ring-slate-200/80">
-              {profilePic ? (
-                <img src={profilePic} alt="Profile" className="h-full w-full object-cover" />
+              {profilePic || userData.photoURL ? (
+                <img src={profilePic || userData.photoURL} alt="Profile" className="h-full w-full object-cover" />
               ) : (
-                <span>SR</span>
+                <span>{initials}</span>
               )}
             </div>
             <button

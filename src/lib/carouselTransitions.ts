@@ -9,6 +9,12 @@ import tirumalaImg from '../assets/images/indian_scene_tirumala_1793199164313.jp
 import charminarImg from '../assets/images/indian_scene_charminar_1793199164493.jpg';
 import aspirantHubImg from '../assets/images/login_hero_card_1793198668631.jpg';
 
+import desktopAmaravatiImg from '../assets/images/desktop_login_amaravati_palace_1796727361584.jpg';
+import desktopScholarDeskImg from '../assets/images/desktop_login_scholar_desk_1796727355718.jpg';
+import desktopAcademyCampusImg from '../assets/images/desktop_login_academy_campus_1796727368734.jpg';
+import desktopBrightLibraryImg from '../assets/images/desktop_login_bright_library_1796727358055.jpg';
+import desktopGoldenCoastImg from '../assets/images/desktop_login_golden_coastline_1796727421972.jpg';
+
 // ---------------------------------------------------------------------------
 // 1. Exact Enum as required
 // ---------------------------------------------------------------------------
@@ -121,6 +127,79 @@ export const INDIAN_LUXURY_SCENES: CarouselSceneItem[] = [
     descTe: 'సిలబస్ యూనిట్లు, హై-ఈల్డ్ ప్రాక్టీస్ & స్టేట్ వైడ్ ర్యాంకింగ్స్',
   },
 ];
+
+export const DESKTOP_LOGIN_CAROUSEL_SCENES: CarouselSceneItem[] = [
+  {
+    id: 'desktop_amaravati',
+    image: desktopAmaravatiImg,
+    fallbackUrl: '/src/assets/images/desktop_login_amaravati_palace_1796727361584.jpg',
+    badgeEn: 'AP Capital Landmark',
+    badgeTe: 'అమరావతి రాజధాని & విధానసౌధ',
+    titleEn: 'Amaravati Capital & Judicial Complex',
+    titleTe: 'అమరావతి విధానసౌధ & న్యాయ సముదాయం',
+    descEn: 'Pride of Civil Administration, High Court & State Governance',
+    descTe: 'ఆంధ్రప్రదేశ్ పాలనా హృదయభూమి & నవ్యాంధ్ర ప్రగతి సౌధం',
+  },
+  {
+    id: 'desktop_scholar_desk',
+    image: desktopScholarDeskImg,
+    fallbackUrl: '/src/assets/images/desktop_login_scholar_desk_1796727355718.jpg',
+    badgeEn: 'Smart Exam Analytics',
+    badgeTe: 'స్మార్ట్ ఎగ్జామ్ అనలిటిక్స్',
+    titleEn: 'Focused Preparation & Rank Mastery',
+    titleTe: 'లక్ష్య సాధన & ర్యాంక్ మాస్టరీ',
+    descEn: 'Structured Syllabus Practice, Mock Tests & Performance Insights',
+    descTe: 'సిలబస్ సాధన, మాక్ టెస్టులు & పనితీరు విశ్లేషణ',
+  },
+  {
+    id: 'desktop_academy_campus',
+    image: desktopAcademyCampusImg,
+    fallbackUrl: '/src/assets/images/desktop_login_academy_campus_1796727368734.jpg',
+    badgeEn: 'Learning Academy',
+    badgeTe: 'లెర్నింగ్ అకాడమీ',
+    titleEn: '271 Competitive Exams • One Academy',
+    titleTe: '271 పోటీ పరీక్షలు • ఒకే అకాడమీ',
+    descEn: 'State PSC, Central Government, Banking, SSC & Railway Preparation',
+    descTe: 'స్టేట్ PSC, కేంద్ర ప్రభుత్వ, బ్యాంకింగ్, SSC & రైల్వే పరీక్షల వేదిక',
+  },
+  {
+    id: 'desktop_bright_library',
+    image: desktopBrightLibraryImg,
+    fallbackUrl: '/src/assets/images/desktop_login_bright_library_1796727358055.jpg',
+    badgeEn: 'Digital Learning Hub',
+    badgeTe: 'డిజిటల్ లెర్నింగ్ హబ్',
+    titleEn: 'Modern Aspirant Study Ecosystem',
+    titleTe: 'ఆధునిక అభ్యర్థి అధ్యయన వేదిక',
+    descEn: 'Topic-Wise MCQs, Current Affairs & Bilingual Study Excellence',
+    descTe: 'టాపిక్ వారీ MCQలు, కరెంట్ అఫైర్స్ & ద్విభాషా అభ్యాసం',
+  },
+  {
+    id: 'desktop_vizag_coast',
+    image: desktopGoldenCoastImg,
+    fallbackUrl: '/src/assets/images/desktop_login_golden_coastline_1796727421972.jpg',
+    badgeEn: 'Vizag Sunrise Promenade',
+    badgeTe: 'వైజాగ్ సూర్యోదయ తీరం',
+    titleEn: 'Visakhapatnam Jewel of Coastline',
+    titleTe: 'విశాఖపట్నం స్వయం సమృద్ధి తీరం',
+    descEn: 'Inspiring Every Aspirant Towards Excellence & Public Service',
+    descTe: 'ప్రతి అభ్యర్థికి ఉన్నత సేవా లక్ష్య దిశానిర్దేశం',
+  },
+];
+
+const DEFAULT_MOBILE_SCENE_IDS = new Set(INDIAN_LUXURY_SCENES.map((s) => s.id));
+
+/**
+ * Resolves the best-fit scenes for Desktop square login showcase:
+ * - Uses bespoke 1:1 square Desktop scenes when default scenes are active
+ * - Preserves custom admin-uploaded scenes whenever configured
+ */
+export function resolveDesktopCarouselScenes(scenes: CarouselSceneItem[]): CarouselSceneItem[] {
+  if (!Array.isArray(scenes) || scenes.length === 0) {
+    return DESKTOP_LOGIN_CAROUSEL_SCENES;
+  }
+  const hasCustomAdminScene = scenes.some((s) => !DEFAULT_MOBILE_SCENE_IDS.has(s.id));
+  return hasCustomAdminScene ? scenes : DESKTOP_LOGIN_CAROUSEL_SCENES;
+}
 
 export const CAROUSEL_SCENES_STORAGE_KEY = 'aspirant_login_carousel_scenes_v1';
 export const CAROUSEL_SCENES_UPDATED_EVENT = 'aspirant_carousel_scenes_updated';

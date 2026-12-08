@@ -32,6 +32,7 @@ interface CarouselShowcaseProps {
   showPagination?: boolean;
   aspectClassName?: string;
   isInteractive?: boolean;
+  desktopFillMode?: boolean;
 }
 
 export default function CarouselShowcase({
@@ -46,6 +47,7 @@ export default function CarouselShowcase({
   showPagination = true,
   aspectClassName = 'h-[340px] sm:h-[420px] md:h-[480px] lg:h-full lg:min-h-[600px] xl:min-h-[640px]',
   isInteractive = true,
+  desktopFillMode = false,
 }: CarouselShowcaseProps) {
   const [imageError, setImageError] = useState<Record<string, boolean>>({});
   const [isHovered, setIsHovered] = useState(false);
@@ -172,7 +174,11 @@ export default function CarouselShowcase({
     <div
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`relative w-full rounded-3xl overflow-hidden border-2 border-amber-300/80 shadow-[0_25px_60px_-15px_rgba(180,120,40,0.22)] bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100 group select-none ${aspectClassName} ${className}`}
+      className={`relative w-full rounded-3xl overflow-hidden border-2 border-amber-300/80 ${
+        desktopFillMode
+          ? 'shadow-[0_28px_65px_-16px_rgba(99,102,241,0.18)] bg-stone-900'
+          : 'shadow-[0_25px_60px_-15px_rgba(180,120,40,0.22)] bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100'
+      } group select-none ${aspectClassName} ${className}`}
       style={is3DStyle ? { perspective: '1200px', transformStyle: 'preserve-3d' } : undefined}
     >
       {/* 
@@ -191,9 +197,15 @@ export default function CarouselShowcase({
             loading="eager"
             decoding="sync"
             fetchPriority="high"
-            className="w-full h-full object-cover object-center brightness-[1.15] contrast-[1.06] saturate-[1.08]"
+            className={`block absolute inset-0 w-full h-full object-cover object-center ${
+              desktopFillMode
+                ? 'brightness-[1.02] contrast-[1.03] saturate-[1.05]'
+                : 'brightness-[1.15] contrast-[1.06] saturate-[1.08]'
+            }`}
             style={{ 
-              filter: 'brightness(1.15) contrast(1.06) saturate(1.08)',
+              filter: desktopFillMode
+                ? 'brightness(1.02) contrast(1.03) saturate(1.05)'
+                : 'brightness(1.15) contrast(1.06) saturate(1.08)',
               transform: 'translateZ(0)'
             }}
           />
@@ -245,9 +257,15 @@ export default function CarouselShowcase({
                   setImageError((prev) => ({ ...prev, [currentScene.id]: true }));
                 }
               }}
-              className="w-full h-full object-cover object-center brightness-[1.15] contrast-[1.06] saturate-[1.08] transition-transform duration-700 ease-out"
+              className={`block absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out ${
+                desktopFillMode
+                  ? 'brightness-[1.02] contrast-[1.03] saturate-[1.05]'
+                  : 'brightness-[1.15] contrast-[1.06] saturate-[1.08]'
+              }`}
               style={{ 
-                filter: 'brightness(1.15) contrast(1.06) saturate(1.08)',
+                filter: desktopFillMode
+                  ? 'brightness(1.02) contrast(1.03) saturate(1.05)'
+                  : 'brightness(1.15) contrast(1.06) saturate(1.08)',
                 backfaceVisibility: 'hidden',
                 WebkitBackfaceVisibility: 'hidden',
                 transform: 'translateZ(0)'
@@ -269,15 +287,15 @@ export default function CarouselShowcase({
             </div>
           )}
 
-          {/* Top Row: Luxury Gold Badge & Slide Indicator (Clean Floating Glass) */}
+          {/* Top Row: Luxury Gold Badge & Slide Indicator (Upgraded scale on Desktop, compact on Mobile/Tablet) */}
           {showBadges && (
-            <div className="absolute top-0 inset-x-0 p-3 sm:p-4 flex items-center justify-between w-full pointer-events-auto z-10">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/95 text-stone-950 text-[11px] sm:text-xs font-black uppercase tracking-wider backdrop-blur-md border border-amber-300/80 shadow-md">
-                <Sparkles className="w-3.5 h-3.5 text-stone-950 fill-stone-950" />
+            <div className="absolute top-0 inset-x-0 p-3 sm:p-4 lg:p-6 flex items-center justify-between w-full pointer-events-auto z-10">
+              <span className="inline-flex items-center gap-1.5 lg:gap-2 px-3 py-1 lg:px-4 lg:py-1.5 rounded-full bg-amber-500/95 text-stone-950 text-[11px] sm:text-xs lg:text-sm font-black uppercase tracking-wider backdrop-blur-md border border-amber-300/80 shadow-md lg:shadow-lg">
+                <Sparkles className="w-3.5 h-3.5 lg:w-4 lg:h-4 text-stone-950 fill-stone-950" />
                 <span>{language === 'te' ? currentScene.badgeTe : currentScene.badgeEn}</span>
               </span>
 
-              <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-stone-950/60 border border-amber-400/40 text-[11px] sm:text-xs font-mono font-bold text-amber-300 backdrop-blur-md shadow-sm">
+              <div className="flex items-center gap-1 px-2.5 py-0.5 lg:px-3.5 lg:py-1 rounded-full bg-stone-950/60 border border-amber-400/40 text-[11px] sm:text-xs lg:text-sm font-mono font-bold text-amber-300 backdrop-blur-md shadow-sm">
                 <span>{displayedIndex + 1}</span>
                 <span className="text-stone-400">/</span>
                 <span className="text-stone-300">{scenes.length}</span>
@@ -285,27 +303,42 @@ export default function CarouselShowcase({
             </div>
           )}
 
-          {/* Ultra-Slim Floating Caption Area: premium warm amber-gold daylight gradient (No dark, No white) */}
-          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-amber-600/90 via-amber-500/40 to-transparent pt-6 pb-2.5 px-3 pointer-events-auto flex flex-col items-center justify-end">
+          {/* Floating Caption Area: Compact on Mobile/Tablet, Full-Bleed Minimal Scrim on Desktop Fill Mode */}
+          <div
+            className={
+              desktopFillMode
+                ? 'absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-stone-950/70 via-stone-950/25 to-transparent pt-10 pb-5 px-7 pointer-events-auto flex flex-col items-center justify-end'
+                : 'absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-amber-700/90 via-amber-600/45 to-transparent pt-6 pb-2.5 px-3 lg:pt-16 lg:pb-6 lg:px-8 pointer-events-auto flex flex-col items-center justify-end'
+            }
+          >
             {/* Main Heading - Crisp Bold White Typography floating directly on the image */}
-            <div className="text-center px-2 sm:px-4">
-              <h2 className="text-xs sm:text-sm md:text-base font-black text-white leading-tight drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] tracking-tight">
+            <div className="text-center px-2 sm:px-4 lg:max-w-xl">
+              <h2 className="text-xs sm:text-sm md:text-base lg:text-2xl xl:text-[26px] font-black text-white leading-tight lg:leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] tracking-tight">
                 {language === 'te' ? currentScene.titleTe : currentScene.titleEn}
               </h2>
+              {(desktopFillMode
+                ? (language === 'te' ? currentScene.descTe : currentScene.descEn)
+                : (language === 'te' ? (currentScene as any).subtitleTe : (currentScene as any).subtitleEn)) && (
+                <p className="hidden lg:block mt-1 text-xs xl:text-sm font-semibold text-white/90 drop-shadow-[0_1px_5px_rgba(0,0,0,0.85)] leading-snug">
+                  {desktopFillMode
+                    ? (language === 'te' ? currentScene.descTe : currentScene.descEn)
+                    : (language === 'te' ? (currentScene as any).subtitleTe : (currentScene as any).subtitleEn)}
+                </p>
+              )}
             </div>
 
-            {/* Micro Carousel Pagination Dots floating over the image */}
+            {/* Carousel Pagination Dots */}
             {showPagination && (
-              <div className="flex items-center justify-center gap-1.5 mt-1.5">
+              <div className="flex items-center justify-center gap-1.5 lg:gap-2.5 mt-1.5 lg:mt-3">
                 {scenes.map((scene, idx) => (
                   <button
                     key={scene.id}
                     type="button"
                     onClick={() => setActiveSceneIndex(idx)}
-                    className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    className={`h-1.5 lg:h-2 rounded-full transition-all duration-300 cursor-pointer ${
                       displayedIndex === idx
-                        ? 'w-5 bg-amber-400 shadow-sm shadow-amber-400/80 ring-1 ring-black/40'
-                        : 'w-1.5 bg-white/70 hover:bg-white drop-shadow-sm'
+                        ? 'w-5 lg:w-9 bg-amber-300 shadow-sm shadow-amber-400/80 ring-1 ring-black/40'
+                        : 'w-1.5 lg:w-2.5 bg-white/75 hover:bg-white drop-shadow-sm'
                     }`}
                     aria-label={`Go to scene ${idx + 1}`}
                   />
@@ -322,29 +355,31 @@ export default function CarouselShowcase({
           <button
             type="button"
             onClick={handlePrev}
-            className="absolute left-3 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-2.5 rounded-full bg-stone-950/60 hover:bg-stone-950 border border-amber-300/60 text-white hover:text-amber-300 transition-all cursor-pointer backdrop-blur-md shadow-lg opacity-80 group-hover:opacity-100"
+            className="absolute left-3 lg:left-5 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-2.5 lg:p-3.5 rounded-full bg-stone-950/60 hover:bg-stone-950 border border-amber-300/60 text-white hover:text-amber-300 transition-all cursor-pointer backdrop-blur-md shadow-lg opacity-80 group-hover:opacity-100 hover:scale-105 active:scale-95"
             aria-label="Previous Scene"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-5 h-5 lg:w-6 lg:h-6" />
           </button>
 
           <button
             type="button"
             onClick={handleNext}
-            className="absolute right-3 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-2.5 rounded-full bg-stone-950/60 hover:bg-stone-950 border border-amber-300/60 text-white hover:text-amber-300 transition-all cursor-pointer backdrop-blur-md shadow-lg opacity-80 group-hover:opacity-100"
+            className="absolute right-3 lg:right-5 top-1/2 -translate-y-1/2 z-20 p-2 sm:p-2.5 lg:p-3.5 rounded-full bg-stone-950/60 hover:bg-stone-950 border border-amber-300/60 text-white hover:text-amber-300 transition-all cursor-pointer backdrop-blur-md shadow-lg opacity-80 group-hover:opacity-100 hover:scale-105 active:scale-95"
             aria-label="Next Scene"
           >
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="w-5 h-5 lg:w-6 lg:h-6" />
           </button>
         </>
       )}
 
-      {/* Active Transition Badge Watermark for Studio Live Feedback */}
-      <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
-        <span className="px-2.5 py-1 rounded-lg bg-stone-950/80 border border-amber-400/40 text-[10px] font-mono font-bold text-amber-300 backdrop-blur-md uppercase tracking-wider">
-          {config.transition_style} • {config.transition_duration}ms
-        </span>
-      </div>
+      {/* Studio Live Preview Feedback Badge (only shown in non-interactive Admin Studio previews) */}
+      {!isInteractive && (
+        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+          <span className="px-2.5 py-1 rounded-lg bg-stone-950/80 border border-amber-400/40 text-[10px] font-mono font-bold text-amber-300 backdrop-blur-md uppercase tracking-wider">
+            {config.transition_style} • {config.transition_duration}ms
+          </span>
+        </div>
+      )}
     </div>
   );
 }

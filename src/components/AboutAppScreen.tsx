@@ -3,15 +3,34 @@ import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowUpRight,
+  Award,
+  BarChart3,
+  BookOpen,
+  BookmarkCheck,
   Check,
+  CheckCircle2,
+  Compass,
   Copy,
+  Eye,
   FileText,
+  Globe,
+  GraduationCap,
   HelpCircle,
+  Languages,
+  Layers,
   Mail,
+  Newspaper,
+  Palette,
   Shield,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  Timer,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { AppConfig } from '../types';
 import {
+  getStoredSupportConfig,
   SupportConfig,
   TelegramBrandIcon,
   WhatsAppBrandIcon,
@@ -21,83 +40,129 @@ interface AboutAppScreenProps {
   isOpen: boolean;
   onClose: () => void;
   activeApp: AppConfig;
-  supportConfig: SupportConfig;
+  apps?: AppConfig[];
+  supportConfig?: SupportConfig;
   onOpenSupport?: () => void;
   onOpenLegal?: (type: 'privacy' | 'terms') => void;
+  isDesktopMode?: boolean;
 }
 
-const CORE_CAPABILITIES = [
+const EDUCATIONAL_GOALS = [
   {
-    index: '01.',
-    title: 'Complete Prelims & Mains Syllabus',
+    icon: Target,
+    title: 'Conceptual Mastery Over Rote Study',
     description:
-      'Switch effortlessly between Prelims and Mains subjects with hierarchical Unit, Topic, Set, and Subtopic practice built directly around the official exam syllabus.',
+      'Every MCQ pairs a verified answer key with concise reasoning so aspirants understand the underlying principle behind each question.',
+    cardClass: 'bg-gradient-to-br from-[#F4EEFF] to-[#E6F0FF] border-indigo-200/90',
+    iconClass: 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white',
   },
   {
-    index: '02.',
-    title: 'Timed Mock Tests & Marking Rules',
+    icon: Compass,
+    title: 'Structured Daily Practice Rhythm',
     description:
-      'Simulate real examination pressure with full-length and subject mock tests featuring authentic scoring, negative marking rules, and instant solution review.',
+      'Subjects flow cleanly into Units, Topics, Sets, and Subtopics—helping learners turn daily study hours into measurable completion.',
+    cardClass: 'bg-gradient-to-br from-[#E6FAF4] to-[#E3F6FF] border-teal-200/90',
+    iconClass: 'bg-gradient-to-br from-teal-600 to-emerald-600 text-white',
   },
   {
-    index: '03.',
-    title: 'Verified Explanations & Theory Notes',
+    icon: Timer,
+    title: 'Real Exam-Condition Self-Testing',
     description:
-      'Every practice question pairs the verified answer key with clear conceptual reasoning and focused study notes so every attempt strengthens recall.',
+      'Build custom timed mock tests with authentic positive and negative marking rules, instant scoring, and full question-by-question review.',
+    cardClass: 'bg-gradient-to-br from-[#FFF4DE] to-[#FFE7D6] border-amber-200/90',
+    iconClass: 'bg-gradient-to-br from-amber-600 to-orange-600 text-white',
   },
   {
-    index: '04.',
-    title: 'Curated Current Affairs Capsules',
+    icon: Languages,
+    title: 'Accessible Multilingual Preparation',
     description:
-      'Stay exam-ready with structured national, state, economy, and policy briefs filtered strictly for high-yield competitive exam relevance.',
-  },
-  {
-    index: '05.',
-    title: 'Personal Bookmarks & Analytics',
-    description:
-      'Bookmark challenging questions in one tap for targeted revision while tracking completion progress, accuracy trends, and subject readiness.',
-  },
-  {
-    index: '06.',
-    title: 'Distraction-Free Reading Studio',
-    description:
-      'Personalize typography, reading text sizes, line spacing, and comfortable light themes tailored for long, eye-friendly preparation sessions.',
+      'Study comfortably across supported Indian languages and mediums with adjustable reading scale, fonts, and daylight-friendly themes.',
+    cardClass: 'bg-gradient-to-br from-[#FFEAF2] to-[#F3EAFF] border-rose-200/90',
+    iconClass: 'bg-gradient-to-br from-rose-600 to-pink-600 text-white',
   },
 ];
 
-const STUDY_WORKFLOW = [
+const PLATFORM_FEATURES = [
   {
-    step: 'Step 1',
-    title: 'Master Syllabus Sets',
+    icon: Layers,
+    title: 'Subject, Unit & Topic Practice Arena',
     description:
-      'Pick any Prelims or Mains subject, review concise theory notes, and complete structured 10-question practice sets with immediate explanations.',
+      'Explore Prelims and Mains subjects directly from the Main Dashboard into focused 10-question practice sets and subtopic drills.',
+    badge: 'Core Practice',
+    cardClass: 'bg-gradient-to-br from-[#EEF4FF] to-[#E2EEFF] border-sky-200/90',
+    iconClass: 'bg-sky-600 text-white',
   },
   {
-    step: 'Step 2',
-    title: 'Benchmark with Mocks',
+    icon: BookOpen,
+    title: 'Theory Notes & Detailed Explanations',
     description:
-      'Attempt timed mock tests under official exam marking rules to sharpen speed, accuracy, and question selection strategy.',
+      'Review curated topic notes alongside step-by-step MCQ explanations to reinforce weak concepts right as you practice.',
+    badge: 'Learning Resource',
+    cardClass: 'bg-gradient-to-br from-[#F3ECFF] to-[#E8E2FF] border-violet-200/90',
+    iconClass: 'bg-violet-600 text-white',
   },
   {
-    step: 'Step 3',
-    title: 'Revise High-Priority Gaps',
+    icon: Newspaper,
+    title: 'Current Affairs Studio & Magazines',
     description:
-      'Use saved bookmarks and unit-level completion metrics to revisit missed concepts and lock in retention before exam day.',
+      'Stay updated with daily exam briefs, fact capsules, current affairs MCQ packs, and downloadable monthly compendiums.',
+    badge: 'Updated Regularly',
+    cardClass: 'bg-gradient-to-br from-[#E4FBF3] to-[#DAF6FA] border-emerald-200/90',
+    iconClass: 'bg-emerald-600 text-white',
+  },
+  {
+    icon: Sparkles,
+    title: 'Custom Mock Test Generator & History',
+    description:
+      'Configure your own full-length, subject-wise, unit-wise, topic-wise, or current affairs mock tests with saved scores and solution reviews.',
+    badge: 'Self-Assessment',
+    cardClass: 'bg-gradient-to-br from-[#FFF6DF] to-[#FFECD2] border-amber-200/90',
+    iconClass: 'bg-amber-600 text-white',
+  },
+  {
+    icon: BarChart3,
+    title: 'Performance Analytics & Leaderboard',
+    description:
+      'Monitor accuracy trends, completion percentages, weak topics, and competitive standing with clear visual scorecards.',
+    badge: 'Insights',
+    cardClass: 'bg-gradient-to-br from-[#FFEBF2] to-[#FCE5FF] border-pink-200/90',
+    iconClass: 'bg-rose-600 text-white',
+  },
+  {
+    icon: BookmarkCheck,
+    title: 'Smart Bookmarks & Reading Controls',
+    description:
+      'Save important questions for targeted revision quizzes and personalize reading font size, spacing, and MCQ color themes.',
+    badge: 'Personal Studio',
+    cardClass: 'bg-gradient-to-br from-[#E3F7FF] to-[#EAF0FF] border-cyan-200/90',
+    iconClass: 'bg-cyan-600 text-white',
   },
 ];
 
 const QUALITY_COMMITMENTS = [
   {
-    title: 'Official Syllabus Alignment',
-    detail: 'Subjects, units, and topics are structured to mirror real competitive exam papers.',
+    icon: CheckCircle2,
+    title: 'Syllabus-First Organization',
+    detail:
+      'Subjects, units, and topics are structured directly around real competitive examination patterns for clear, distraction-free study.',
   },
   {
-    title: 'Continuous Academic Review',
-    detail: 'Flagged questions, answer keys, and current affairs briefs are actively verified and refined.',
+    icon: ShieldCheck,
+    title: 'Ongoing Academic Verification',
+    detail:
+      'Question banks, answer explanations, and current affairs capsules are continually updated and refined for exam accuracy.',
   },
   {
-    title: 'Secure Progress & Privacy',
-    detail: 'Your account identity, bookmarks, and study history remain private and protected.',
+    icon: Palette,
+    title: 'Eye-Friendly Daylight Design',
+    detail:
+      'Thoughtful contrast, customizable reading typography, and responsive Desktop, Tablet, and Mobile layouts support long study sessions.',
+  },
+  {
+    icon: Shield,
+    title: 'Account & Progress Privacy',
+    detail:
+      'Your profile, bookmarks, custom mock tests, and exam-specific progress remain isolated, secure, and strictly under your account.',
   },
 ];
 
@@ -105,11 +170,28 @@ export default function AboutAppScreen({
   isOpen,
   onClose,
   activeApp,
-  supportConfig,
+  apps = [],
+  supportConfig: propSupportConfig,
   onOpenSupport,
   onOpenLegal,
+  isDesktopMode = false,
 }: AboutAppScreenProps) {
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [liveSupportConfig, setLiveSupportConfig] = useState<SupportConfig>(
+    () => propSupportConfig || getStoredSupportConfig()
+  );
+
+  useEffect(() => {
+    if (propSupportConfig) {
+      setLiveSupportConfig(propSupportConfig);
+    }
+  }, [propSupportConfig]);
+
+  useEffect(() => {
+    const syncSupport = () => setLiveSupportConfig(getStoredSupportConfig());
+    window.addEventListener('support_config_updated', syncSupport);
+    return () => window.removeEventListener('support_config_updated', syncSupport);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -157,8 +239,40 @@ export default function AboutAppScreen({
     };
   }, [activeApp]);
 
+  // Compute supported exam categories dynamically from real apps data (zero invented claims)
+  const supportedExamGroups = useMemo(() => {
+    const activeAppsList = (apps || []).filter((a) => a && a.isActive !== false);
+    const totalApps = activeAppsList.length;
+    const counts = new Map<string, { category: string; count: number; samples: string[] }>();
+
+    activeAppsList.forEach((app) => {
+      const cat = (app.examCategory || 'State & Competitive Exams').trim();
+      const entry = counts.get(cat) || { category: cat, count: 0, samples: [] };
+      entry.count += 1;
+      if (entry.samples.length < 3 && app.name) {
+        entry.samples.push(app.name);
+      }
+      counts.set(cat, entry);
+    });
+
+    const groups = Array.from(counts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+
+    const uniqueJurisdictions = new Set(
+      activeAppsList.map((a) => (a.jurisdiction || a.stateName || '').trim()).filter(Boolean)
+    ).size;
+
+    return {
+      totalApps,
+      uniqueJurisdictions,
+      groups,
+    };
+  }, [apps]);
+
   if (!isOpen || typeof document === 'undefined') return null;
 
+  const supportConfig = liveSupportConfig;
   const cleanCountry = (supportConfig.whatsappCountryCode || '91').replace(/\D/g, '') || '91';
   const cleanPhone = (supportConfig.whatsappPhoneNumber || '9493512768').replace(/\D/g, '');
   const waHref = `https://wa.me/${cleanCountry}${cleanPhone}`;
@@ -167,45 +281,52 @@ export default function AboutAppScreen({
   const tgHref = `https://t.me/${cleanTg}`;
   const emailHref = `mailto:${supportConfig.supportEmail}`;
 
-  const appMonogram = activeApp.id.includes('tspsc')
-    ? 'TS'
-    : activeApp.id.includes('andhra-pradesh') || activeApp.id === 'india-psc'
-    ? 'AP'
-    : (activeApp.name || 'EX').substring(0, 2).toUpperCase();
-
   const handleCopy = (value: string, key: string) => {
     navigator.clipboard?.writeText(value);
     setCopiedField(key);
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  return createPortal(
+  const categoryPalettes = [
+    'from-[#EDE7FF] to-[#DFECFF] border-indigo-200 text-indigo-950',
+    'from-[#DFFAF0] to-[#DCF5FF] border-teal-200 text-teal-950',
+    'from-[#FFF2D6] to-[#FFE7D9] border-amber-200 text-amber-950',
+    'from-[#FFE5F0] to-[#F3E7FF] border-pink-200 text-rose-950',
+    'from-[#E1F3FF] to-[#E6EAFF] border-sky-200 text-sky-950',
+    'from-[#E8FCE8] to-[#E0FAF5] border-emerald-200 text-emerald-950',
+  ];
+
+  const containerPositionClass = isDesktopMode
+    ? 'fixed inset-y-0 right-0 left-0 lg:left-64 xl:left-[264px] z-40'
+    : 'fixed inset-0 z-[10050] w-screen h-[100dvh]';
+
+  const content = (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`About ${activeApp.name}`}
-      className="fixed inset-0 z-[10050] w-screen h-[100dvh] bg-gradient-to-br from-[#DFEBFF] via-[#EFE6FF] to-[#DFF3FD] text-[#1F1A14] flex flex-col overflow-hidden font-sans"
+      aria-label="About Learning Academy"
+      className={`${containerPositionClass} bg-gradient-to-br from-[#F2ECFF] via-[#EAF4FF] to-[#FFF4E0] text-[#1E1B4B] flex flex-col overflow-hidden font-sans`}
     >
-      {/* Compact Full-Screen Top Bar */}
-      <header className="shrink-0 bg-[#EAEFFF]/95 backdrop-blur-md border-b border-indigo-200/80 px-4 sm:px-8 py-2.5 sm:py-3">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
+      {/* Top Sticky Daylight Bar */}
+      <header className="shrink-0 bg-[#F7F4FF]/92 backdrop-blur-xl border-b border-indigo-200/80 px-4 sm:px-8 py-3 shadow-xs">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#F1E6D2] text-[#2C2013] border border-[#E2D2B4] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-2xs"
               aria-label="Back"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
               <span>Back</span>
             </button>
 
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-black tracking-tight text-[#1F1A14] leading-tight truncate">
-                About {activeApp.name}
+              <h1 className="text-sm sm:text-base font-black tracking-tight text-[#1E1B4B] leading-tight truncate">
+                About Learning Academy
               </h1>
-              <p className="text-[11px] text-[#7A6650] font-medium truncate">
-                Exam Preparation Platform · Release 2.4.0
+              <p className="text-[11px] text-indigo-800/80 font-semibold truncate">
+                {activeApp?.name || 'Competitive Exam Portal'} · Empowering Serious Aspirants
               </p>
             </div>
           </div>
@@ -217,235 +338,420 @@ export default function AboutAppScreen({
                 onClose();
                 onOpenSupport();
               }}
-              className="px-3.5 py-1.5 rounded-lg bg-[#2C2013] hover:bg-[#3F2E1B] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-600 hover:brightness-105 text-white text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 shadow-sm"
             >
               <HelpCircle className="w-3.5 h-3.5" />
-              <span>Help & Support</span>
+              <span>Help &amp; Support</span>
             </button>
           )}
         </div>
       </header>
 
-      {/* Main Full-Screen Scrollable Editorial Canvas */}
+      {/* Main Scrollable Content */}
       <main className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-8 py-6 sm:py-8">
-        <div className="max-w-5xl mx-auto space-y-8 sm:space-y-10 pb-8">
-          {/* 1. Editorial Overview & Live Curriculum Scope */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-7 flex flex-col justify-between bg-white rounded-2xl border border-[#E6DAC2] p-6 sm:p-7 space-y-5">
-              <div className="space-y-3">
+        <div className="max-w-6xl mx-auto space-y-7 sm:space-y-9 pb-10">
+          {/* 1. HERO INTRODUCTION & ACTIVE PORTAL SCOPE */}
+          <motion.section
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+          >
+            <div className="lg:col-span-8 rounded-3xl bg-gradient-to-br from-[#FFF4DD] via-[#F5EEFF] to-[#DFF3FF] border border-indigo-200/90 p-6 sm:p-8 shadow-md flex flex-col justify-between gap-5 relative overflow-hidden">
+              <div className="space-y-3.5 relative z-10">
                 <div className="flex items-center gap-3">
-                  <div
-                    className="h-11 w-11 rounded-xl text-white flex items-center justify-center font-black text-sm shrink-0"
-                    style={{ backgroundColor: activeApp.accentColor || '#B8860B' }}
-                  >
-                    {appMonogram}
+                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#6D28D9] via-[#4F46E5] to-[#0284C7] text-white flex items-center justify-center shadow-md shrink-0">
+                    <GraduationCap className="w-6 h-6" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#8A641B] truncate">
-                      {activeApp.name}
+                    <p className="text-xs font-black uppercase tracking-wider text-indigo-700">
+                      Learning Academy
                     </p>
-                    <p className="text-[11px] text-[#7A6650]">
-                      Dedicated Prelims & Mains Study Companion
+                    <p className="text-xs font-semibold text-slate-600 truncate">
+                      Unified Competitive Examination Preparation Platform
                     </p>
                   </div>
                 </div>
 
-                <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-[#1F1A14] leading-[1.18] [text-wrap:balance]">
-                  Built for disciplined syllabus mastery and real exam readiness.
+                <h2 className="text-2xl sm:text-3xl lg:text-[34px] font-black tracking-tight text-[#1E1B4B] leading-[1.16] [text-wrap:balance]">
+                  Focused preparation built for clarity, consistency, and exam readiness.
                 </h2>
 
-                <p className="text-sm text-[#4A3B2C] leading-relaxed max-w-[65ch]">
-                  <strong className="font-bold text-[#1F1A14]">{activeApp.name}</strong> brings structured syllabus practice, timed mock tests, curated daily current affairs, and personal revision analytics into one calm, focused preparation environment. Every module is organized to help serious aspirants build conceptual clarity and exam-day accuracy without clutter.
+                <p className="text-sm sm:text-[15px] text-slate-700 leading-relaxed max-w-[68ch] font-medium">
+                  <strong className="font-extrabold text-[#1E1B4B]">Learning Academy</strong> is a
+                  dedicated digital learning platform designed to help competitive examination
+                  aspirants prepare systematically across Desktop, Tablet, and Mobile. By bringing
+                  structured syllabus subjects, unit-wise MCQ practice, theory notes, daily current
+                  affairs, custom mock test creation, and performance insights into one clean
+                  workspace, we help learners focus completely on steady academic progress.
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-[#EFE5D2] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6E5A48] font-medium">
-                <span>Prelims & Mains Ready</span>
-                <span aria-hidden="true">·</span>
-                <span>Official Marking Rules</span>
-                <span aria-hidden="true">·</span>
-                <span>Cloud-Synced Study Progress</span>
+              <div className="relative z-10 pt-4 border-t border-indigo-900/10 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-indigo-950">
+                <span>Active Portal: {activeApp?.name}</span>
+                <span className="text-indigo-400" aria-hidden="true">
+                  •
+                </span>
+                <span>Desktop, Mobile &amp; Tablet Ready</span>
+                {supportedExamGroups.totalApps > 1 && (
+                  <>
+                    <span className="text-indigo-400" aria-hidden="true">
+                      •
+                    </span>
+                    <span>{supportedExamGroups.totalApps} Exam Applications Supported</span>
+                  </>
+                )}
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#E6DAC2] p-6 sm:p-7 flex flex-col justify-between">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-[#8A641B]">
-                  Curriculum Scope
+            {/* Active Portal Live Metrics Card */}
+            <div className="lg:col-span-4 rounded-3xl bg-gradient-to-br from-[#E6FAF4] via-[#EDF5FF] to-[#F4ECFF] border border-teal-200/90 p-6 shadow-md flex flex-col justify-between gap-4">
+              <div>
+                <p className="text-xs font-black uppercase tracking-wider text-teal-800">
+                  Active Exam Coverage
                 </p>
-                <h3 className="text-base font-bold text-[#1F1A14]">
-                  Active syllabus coverage in this portal
+                <h3 className="text-base font-black text-[#1E1B4B] mt-0.5 leading-snug">
+                  {activeApp?.name || 'Current Portal'}
                 </h3>
               </div>
 
-              <div className="grid grid-cols-2 border-y border-[#EFE5D2] divide-x divide-[#EFE5D2] my-5">
-                <div className="py-4 pr-4 space-y-1 border-b border-[#EFE5D2]">
-                  <p className="text-2xl sm:text-3xl font-black text-[#1F1A14] tabular-nums leading-none">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-white/85 border border-indigo-200/70 p-3.5">
+                  <p className="text-2xl font-black text-indigo-950 tabular-nums leading-none">
                     {syllabusMetrics.subjectsCount}
                   </p>
-                  <p className="text-xs text-[#6E5A48] font-medium">
-                    Syllabus Subjects
-                  </p>
+                  <p className="text-[11px] font-bold text-slate-600 mt-1">Subjects</p>
                 </div>
-
-                <div className="py-4 pl-4 space-y-1 border-b border-[#EFE5D2]">
-                  <p className="text-2xl sm:text-3xl font-black text-[#1F1A14] tabular-nums leading-none">
+                <div className="rounded-2xl bg-white/85 border border-teal-200/70 p-3.5">
+                  <p className="text-2xl font-black text-teal-900 tabular-nums leading-none">
                     {syllabusMetrics.unitsCount}
                   </p>
-                  <p className="text-xs text-[#6E5A48] font-medium">
-                    Structured Units
-                  </p>
+                  <p className="text-[11px] font-bold text-slate-600 mt-1">Units</p>
                 </div>
-
-                <div className="py-4 pr-4 space-y-1">
-                  <p className="text-2xl sm:text-3xl font-black text-[#1F1A14] tabular-nums leading-none">
+                <div className="rounded-2xl bg-white/85 border border-violet-200/70 p-3.5">
+                  <p className="text-2xl font-black text-violet-900 tabular-nums leading-none">
                     {syllabusMetrics.topicsCount}
                   </p>
-                  <p className="text-xs text-[#6E5A48] font-medium">
-                    Focused Topics
-                  </p>
+                  <p className="text-[11px] font-bold text-slate-600 mt-1">Topics</p>
                 </div>
-
-                <div className="py-4 pl-4 space-y-1">
-                  <p className="text-2xl sm:text-3xl font-black text-[#1F1A14] tabular-nums leading-none">
-                    {syllabusMetrics.prelimsCount} / {syllabusMetrics.mainsCount}
+                <div className="rounded-2xl bg-white/85 border border-amber-200/70 p-3.5">
+                  <p className="text-2xl font-black text-amber-800 tabular-nums leading-none">
+                    {syllabusMetrics.prelimsCount}/{syllabusMetrics.mainsCount}
                   </p>
-                  <p className="text-xs text-[#6E5A48] font-medium">
-                    Prelims / Mains Split
-                  </p>
+                  <p className="text-[11px] font-bold text-slate-600 mt-1">Prelims / Mains</p>
                 </div>
               </div>
 
-              <p className="text-xs text-[#6E5A48] leading-relaxed">
-                Organized into 10-question focused practice sets with instant explanations and unit-wise completion tracking.
+              <p className="text-xs text-slate-700 font-semibold leading-relaxed">
+                Organized for progressive practice through the Main Dashboard and Practice Arena
+                with instant answer explanations.
               </p>
+            </div>
+          </motion.section>
+
+          {/* 2. MISSION & VISION */}
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <motion.article
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.05 }}
+              className="rounded-3xl bg-gradient-to-br from-[#EAE5FF] via-[#F2EDFF] to-[#E1EEFF] border border-violet-300/80 p-6 sm:p-7 shadow-sm space-y-3"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Target className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-violet-700">
+                    Our Mission
+                  </span>
+                  <h3 className="text-lg font-black text-[#1E1B4B] leading-tight">
+                    Structured Learning for Every Aspirant
+                  </h3>
+                </div>
+              </div>
+              <p className="text-sm text-slate-700 leading-relaxed font-medium">
+                To make disciplined, syllabus-aligned competitive exam preparation clear,
+                affordable, and accessible—giving students structured practice sets, reliable
+                explanations, timely current affairs, and personalized mock tests without
+                distractions.
+              </p>
+            </motion.article>
+
+            <motion.article
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.1 }}
+              className="rounded-3xl bg-gradient-to-br from-[#DCF9F0] via-[#E8FAFF] to-[#FFF2DC] border border-teal-300/80 p-6 sm:p-7 shadow-sm space-y-3"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-teal-600 to-sky-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                  <Eye className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-teal-800">
+                    Our Vision
+                  </span>
+                  <h3 className="text-lg font-black text-[#1E1B4B] leading-tight">
+                    Confidence Built Through Mastery
+                  </h3>
+                </div>
+              </div>
+              <p className="text-sm text-slate-700 leading-relaxed font-medium">
+                To serve as a trusted lifelong study companion across Central and State competitive
+                examinations—helping aspirants transform consistent daily effort into strong
+                conceptual command, exam-day composure, and meaningful public service careers.
+              </p>
+            </motion.article>
+          </section>
+
+          {/* 3. EDUCATIONAL GOALS */}
+          <section className="space-y-4">
+            <div className="space-y-1">
+              <span className="text-xs font-black uppercase tracking-wider text-indigo-700">
+                Educational Philosophy
+              </span>
+              <h3 className="text-xl sm:text-2xl font-black text-[#1E1B4B] tracking-tight">
+                Our Core Educational Goals
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {EDUCATIONAL_GOALS.map((goal, idx) => {
+                const Icon = goal.icon;
+                return (
+                  <motion.div
+                    key={goal.title}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: 0.05 * idx }}
+                    className={`rounded-2xl border p-5 shadow-xs hover:shadow-md transition-all flex flex-col gap-3 ${goal.cardClass}`}
+                  >
+                    <div
+                      className={`h-10 w-10 rounded-xl flex items-center justify-center shadow-xs shrink-0 ${goal.iconClass}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <h4 className="text-sm font-black text-[#1E1B4B] leading-snug">
+                        {goal.title}
+                      </h4>
+                      <p className="text-xs text-slate-700 leading-relaxed font-medium">
+                        {goal.description}
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })}
             </div>
           </section>
 
-          {/* 2. Core Learning Capabilities */}
+          {/* 4. FEATURES & LEARNING RESOURCES */}
           <section className="space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2 border-b border-[#E6DAC2]">
-              <div>
-                <h3 className="text-lg sm:text-xl font-black text-[#1F1A14] tracking-tight">
-                  Everything crafted for your preparation
-                </h3>
-                <p className="text-xs sm:text-sm text-[#6E5A48]">
-                  Six focused study pillars working together from daily revision to full-length testing.
-                </p>
-              </div>
+            <div className="space-y-1">
+              <span className="text-xs font-black uppercase tracking-wider text-violet-700">
+                Platform Capabilities
+              </span>
+              <h3 className="text-xl sm:text-2xl font-black text-[#1E1B4B] tracking-tight">
+                Features &amp; Learning Resources
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                Integrated study modules working together from daily revision to custom mock
+                assessment.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {CORE_CAPABILITIES.map((item) => (
-                <article
-                  key={item.index}
-                  className="bg-white rounded-2xl border border-[#E6DAC2] p-5 flex flex-col justify-between space-y-2.5"
-                >
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-bold text-[#9A6B13] tabular-nums">
-                      {item.index}
-                    </span>
-                    <h4 className="text-sm sm:text-[15px] font-bold text-[#1F1A14] leading-snug">
-                      {item.title}
-                    </h4>
-                  </div>
-                  <p className="text-xs sm:text-[13px] text-[#5C4A38] leading-relaxed">
-                    {item.description}
-                  </p>
-                </article>
-              ))}
+              {PLATFORM_FEATURES.map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <motion.article
+                    key={item.title}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: 0.04 * idx }}
+                    className={`rounded-2xl border p-5 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-3 ${item.cardClass}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div
+                        className={`h-10 w-10 rounded-xl flex items-center justify-center shadow-xs shrink-0 ${item.iconClass}`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-indigo-900/75 bg-white/80 px-2.5 py-1 rounded-lg border border-indigo-200/70">
+                        {item.badge}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h4 className="text-sm sm:text-[15px] font-black text-[#1E1B4B] leading-snug">
+                        {item.title}
+                      </h4>
+                      <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed font-medium">
+                        {item.description}
+                      </p>
+                    </div>
+                  </motion.article>
+                );
+              })}
             </div>
           </section>
 
-          {/* 3. How Aspirants Study Here */}
-          <section className="bg-white rounded-2xl border border-[#E6DAC2] p-6 sm:p-7 space-y-5">
-            <div className="space-y-1">
-              <h3 className="text-base sm:text-lg font-black text-[#1F1A14] tracking-tight">
-                Designed around a proven three-step study rhythm
-              </h3>
-              <p className="text-xs sm:text-sm text-[#6E5A48]">
-                A simple cycle that turns daily study time into measurable exam performance.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0 md:divide-x md:divide-[#EFE5D2] pt-2">
-              {STUDY_WORKFLOW.map((phase, idx) => (
-                <div
-                  key={phase.step}
-                  className={`space-y-1.5 ${idx === 0 ? 'md:pr-6' : idx === 1 ? 'md:px-6' : 'md:pl-6'}`}
-                >
-                  <p className="text-xs font-bold text-[#9A6B13]">{phase.step}</p>
-                  <h4 className="text-sm font-bold text-[#1F1A14]">{phase.title}</h4>
-                  <p className="text-xs text-[#5C4A38] leading-relaxed">
-                    {phase.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* 4. Quality Commitments & Official Support Desk */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E6DAC2] p-6 flex flex-col justify-between space-y-4">
+          {/* 5. SUPPORTED EXAMINATIONS (DYNAMIC FROM REAL APP REGISTRY) */}
+          <section className="rounded-3xl bg-gradient-to-br from-[#EFEAFF] via-[#EBF5FF] to-[#E6FAF4] border border-indigo-200/90 p-6 sm:p-7 shadow-sm space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1">
-                <h3 className="text-base font-black text-[#1F1A14]">
-                  Standards & Trust
+                <span className="text-xs font-black uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5" />
+                  Examination Ecosystem
+                </span>
+                <h3 className="text-xl sm:text-2xl font-black text-[#1E1B4B] tracking-tight">
+                  Supported Competitive Examinations
                 </h3>
-                <p className="text-xs text-[#6E5A48]">
-                  Principles guiding every syllabus update and platform release.
+                <p className="text-xs sm:text-sm text-slate-700 font-medium max-w-2xl">
+                  {supportedExamGroups.totalApps > 1
+                    ? `Learning Academy supports ${supportedExamGroups.totalApps} dedicated examination portals spanning Central and State recruitment boards with independent syllabus, progress, and subscription access per exam.`
+                    : `Dedicated preparation portal focused on ${activeApp?.name} with structured syllabus coverage and practice tools.`}
                 </p>
               </div>
 
-              <div className="divide-y divide-[#EFE5D2]">
-                {QUALITY_COMMITMENTS.map((item) => (
-                  <div key={item.title} className="py-3 first:pt-1 last:pb-1 space-y-0.5">
-                    <h4 className="text-xs sm:text-sm font-bold text-[#1F1A14]">
-                      {item.title}
-                    </h4>
-                    <p className="text-xs text-[#5C4A38] leading-relaxed">
-                      {item.detail}
+              {supportedExamGroups.totalApps > 1 && (
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="rounded-2xl bg-white/90 border border-indigo-200 px-4 py-2.5 text-center shadow-2xs">
+                    <div className="text-xl font-black text-indigo-900 tabular-nums leading-none">
+                      {supportedExamGroups.totalApps}
+                    </div>
+                    <div className="text-[10px] font-bold text-slate-600 mt-1">Exam Portals</div>
+                  </div>
+                  {supportedExamGroups.uniqueJurisdictions > 1 && (
+                    <div className="rounded-2xl bg-white/90 border border-teal-200 px-4 py-2.5 text-center shadow-2xs">
+                      <div className="text-xl font-black text-teal-800 tabular-nums leading-none">
+                        {supportedExamGroups.uniqueJurisdictions}
+                      </div>
+                      <div className="text-[10px] font-bold text-slate-600 mt-1">
+                        States &amp; Boards
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {supportedExamGroups.groups.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {supportedExamGroups.groups.map((grp, idx) => (
+                  <div
+                    key={grp.category}
+                    className={`rounded-2xl border bg-gradient-to-br p-4 shadow-2xs space-y-1.5 ${
+                      categoryPalettes[idx % categoryPalettes.length]
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-xs sm:text-sm font-black truncate">{grp.category}</h4>
+                      <span className="text-[11px] font-black bg-white/80 px-2 py-0.5 rounded-lg tabular-nums shrink-0">
+                        {grp.count}
+                      </span>
+                    </div>
+                    <p className="text-[11px] opacity-80 font-semibold line-clamp-2 leading-snug">
+                      {grp.samples.join(' · ')}
                     </p>
                   </div>
                 ))}
               </div>
+            ) : (
+              <div className="rounded-2xl bg-white/85 border border-indigo-200 p-4 flex items-center gap-3">
+                <Award className="w-5 h-5 text-indigo-600 shrink-0" />
+                <p className="text-xs sm:text-sm font-bold text-[#1E1B4B]">
+                  Active Examination: {activeApp?.name}
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* 6. QUALITY COMMITMENT & EXISTING OFFICIAL CONTACT INFORMATION */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Quality Commitment */}
+            <div className="lg:col-span-6 rounded-3xl bg-gradient-to-br from-[#FFF7E6] via-[#FFFDF7] to-[#F3ECFF] border border-amber-200/90 p-6 sm:p-7 shadow-sm flex flex-col justify-between gap-5">
+              <div className="space-y-1">
+                <span className="text-xs font-black uppercase tracking-wider text-amber-800">
+                  Standards &amp; Trust
+                </span>
+                <h3 className="text-lg sm:text-xl font-black text-[#1E1B4B]">
+                  Our Quality Commitment
+                </h3>
+                <p className="text-xs text-slate-600 font-medium">
+                  Core principles guiding every curriculum update, mock tool, and release.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {QUALITY_COMMITMENTS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.title}
+                      className="rounded-2xl bg-white/80 border border-amber-200/70 p-3.5 flex items-start gap-3"
+                    >
+                      <div className="h-8 w-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="space-y-0.5">
+                        <h4 className="text-xs sm:text-sm font-black text-[#1E1B4B]">
+                          {item.title}
+                        </h4>
+                        <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                          {item.detail}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
               {onOpenLegal && (
-                <div className="pt-3 border-t border-[#EFE5D2] flex flex-wrap items-center gap-3">
+                <div className="pt-3 border-t border-amber-200/70 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => {
                       onClose();
                       onOpenLegal('privacy');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2C2013] hover:text-[#9A6B13] transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-900 hover:text-indigo-600 transition-colors cursor-pointer"
                   >
                     <Shield className="w-3.5 h-3.5" />
                     <span>Privacy Policy</span>
                   </button>
-                  <span className="text-[#D4C3A3]" aria-hidden="true">·</span>
+                  <span className="text-amber-400" aria-hidden="true">
+                    •
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
                       onClose();
                       onOpenLegal('terms');
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2C2013] hover:text-[#9A6B13] transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-900 hover:text-indigo-600 transition-colors cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Terms & Conditions</span>
+                    <span>Terms &amp; Conditions</span>
                   </button>
                 </div>
               )}
             </div>
 
-            <div className="lg:col-span-6 bg-white rounded-2xl border border-[#E6DAC2] p-6 flex flex-col justify-between space-y-4">
+            {/* Official Contact Information (Strictly from Existing Support Configuration) */}
+            <div className="lg:col-span-6 rounded-3xl bg-gradient-to-br from-[#E2F4FF] via-[#F2EEFF] to-[#E3FAF2] border border-sky-200/90 p-6 sm:p-7 shadow-sm flex flex-col justify-between gap-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <h3 className="text-base font-black text-[#1F1A14]">
-                    Official Support Desk
+                  <span className="text-xs font-black uppercase tracking-wider text-sky-800">
+                    Connect With Us
+                  </span>
+                  <h3 className="text-lg sm:text-xl font-black text-[#1E1B4B]">
+                    Official Contact Information
                   </h3>
-                  <p className="text-xs text-[#6E5A48]">
-                    Direct assistance for subscriptions, content feedback, or account help.
+                  <p className="text-xs text-slate-600 font-medium">
+                    Reach our verified support channels for academic feedback, subscriptions, or
+                    account assistance.
                   </p>
                 </div>
 
@@ -456,23 +762,25 @@ export default function AboutAppScreen({
                       onClose();
                       onOpenSupport();
                     }}
-                    className="text-xs font-bold text-[#9A6B13] hover:text-[#6E4B0C] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-sky-50 border border-sky-300 text-xs font-extrabold text-sky-900 transition-colors cursor-pointer shrink-0 shadow-2xs"
                   >
-                    Open Desk →
+                    Help Desk →
                   </button>
                 )}
               </div>
 
-              <div className="divide-y divide-[#EFE5D2]">
-                {supportConfig.emailEnabled && (
-                  <div className="py-3 first:pt-1 flex items-center justify-between gap-3">
+              <div className="space-y-3">
+                {supportConfig.emailEnabled && supportConfig.supportEmail && (
+                  <div className="rounded-2xl bg-white/88 border border-sky-200/80 p-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <Mail className="w-4 h-4 text-[#9A6B13] shrink-0" />
+                      <div className="h-10 w-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                        <Mail className="w-4.5 h-4.5" />
+                      </div>
                       <div className="min-w-0">
-                        <p className="text-[11px] text-[#7A6650] font-medium">Email Support</p>
+                        <p className="text-[11px] text-slate-500 font-bold">Official Email</p>
                         <a
                           href={emailHref}
-                          className="text-xs sm:text-sm font-bold text-[#1F1A14] hover:text-[#9A6B13] truncate block"
+                          className="text-xs sm:text-sm font-black text-[#1E1B4B] hover:text-indigo-700 truncate block"
                         >
                           {supportConfig.supportEmail}
                         </a>
@@ -481,21 +789,27 @@ export default function AboutAppScreen({
                     <button
                       type="button"
                       onClick={() => handleCopy(supportConfig.supportEmail, 'email')}
-                      className="px-2.5 py-1.5 rounded-lg border border-[#E2D2B4] bg-[#FAF6EE] hover:bg-[#F1E6D2] text-[#2C2013] text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
                     >
-                      {copiedField === 'email' ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
+                      {copiedField === 'email' ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
                       <span>{copiedField === 'email' ? 'Copied' : 'Copy'}</span>
                     </button>
                   </div>
                 )}
 
-                {supportConfig.whatsappEnabled && (
-                  <div className="py-3 flex items-center justify-between gap-3">
+                {supportConfig.whatsappEnabled && cleanPhone && (
+                  <div className="rounded-2xl bg-white/88 border border-emerald-200/80 p-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <WhatsAppBrandIcon className="w-4 h-4 text-[#15803D] shrink-0" />
+                      <div className="h-10 w-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <WhatsAppBrandIcon className="w-5 h-5" />
+                      </div>
                       <div className="min-w-0">
-                        <p className="text-[11px] text-[#7A6650] font-medium">WhatsApp Concierge</p>
-                        <p className="text-xs sm:text-sm font-bold text-[#1F1A14] tabular-nums truncate">
+                        <p className="text-[11px] text-slate-500 font-bold">WhatsApp Support</p>
+                        <p className="text-xs sm:text-sm font-black text-[#1E1B4B] tabular-nums truncate">
                           {formattedWa}
                         </p>
                       </div>
@@ -504,21 +818,23 @@ export default function AboutAppScreen({
                       href={waHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-2.5 py-1.5 rounded-lg border border-[#E2D2B4] bg-[#FAF6EE] hover:bg-[#F1E6D2] text-[#2C2013] text-[11px] font-bold flex items-center gap-1 shrink-0 whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 text-white text-xs font-bold flex items-center gap-1 shrink-0 shadow-2xs"
                     >
                       <span>Chat</span>
-                      <ArrowUpRight className="w-3 h-3" />
+                      <ArrowUpRight className="w-3.5 h-3.5" />
                     </a>
                   </div>
                 )}
 
-                {supportConfig.telegramEnabled && (
-                  <div className="py-3 last:pb-1 flex items-center justify-between gap-3">
+                {supportConfig.telegramEnabled && cleanTg && (
+                  <div className="rounded-2xl bg-white/88 border border-sky-200/80 p-4 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <TelegramBrandIcon className="w-4 h-4 text-[#0369A1] shrink-0" />
+                      <div className="h-10 w-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                        <TelegramBrandIcon className="w-5 h-5" />
+                      </div>
                       <div className="min-w-0">
-                        <p className="text-[11px] text-[#7A6650] font-medium">Telegram Updates</p>
-                        <p className="text-xs sm:text-sm font-bold text-[#1F1A14] truncate">
+                        <p className="text-[11px] text-slate-500 font-bold">Telegram Channel</p>
+                        <p className="text-xs sm:text-sm font-black text-[#1E1B4B] truncate">
                           @{cleanTg}
                         </p>
                       </div>
@@ -527,39 +843,43 @@ export default function AboutAppScreen({
                       href={tgHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-2.5 py-1.5 rounded-lg border border-[#E2D2B4] bg-[#FAF6EE] hover:bg-[#F1E6D2] text-[#2C2013] text-[11px] font-bold flex items-center gap-1 shrink-0 whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 hover:brightness-105 text-white text-xs font-bold flex items-center gap-1 shrink-0 shadow-2xs"
                     >
                       <span>Open</span>
-                      <ArrowUpRight className="w-3 h-3" />
+                      <ArrowUpRight className="w-3.5 h-3.5" />
                     </a>
                   </div>
                 )}
               </div>
 
-              <p className="pt-3 border-t border-[#EFE5D2] text-[11px] text-[#7A6650]">
-                {supportConfig.supportAnnouncement || 'Priority aspirant support for exam and account queries.'}
-              </p>
+              {supportConfig.supportAnnouncement && (
+                <p className="pt-3 border-t border-sky-200/80 text-xs text-slate-700 font-semibold leading-relaxed">
+                  {supportConfig.supportAnnouncement}
+                </p>
+              )}
             </div>
           </section>
         </div>
       </main>
 
-      {/* Compact Footer Bar */}
-      <footer className="shrink-0 bg-white border-t border-[#E6DAC2] px-4 sm:px-8 py-2.5">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
-          <p className="text-[11px] text-[#7A6650] font-medium truncate">
-            {activeApp.name} · Release 2.4.0 · {supportConfig.supportEmail}
+      {/* Compact Footer */}
+      <footer className="shrink-0 bg-[#F7F4FF]/95 border-t border-indigo-200/80 px-4 sm:px-8 py-3">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <p className="text-xs text-slate-600 font-semibold truncate">
+            Learning Academy · {activeApp?.name}
+            {supportConfig.supportEmail ? ` · ${supportConfig.supportEmail}` : ''}
           </p>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#F1E6D2] text-[#2C2013] border border-[#E2D2B4] text-xs font-bold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="px-4 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-[#1E1B4B] border border-indigo-200 text-xs font-extrabold transition-colors cursor-pointer shrink-0 shadow-2xs"
           >
             Done
           </button>
         </div>
       </footer>
-    </div>,
-    document.body
+    </div>
   );
+
+  return isDesktopMode ? content : createPortal(content, document.body);
 }

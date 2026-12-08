@@ -6,6 +6,8 @@ export interface ExamLanguageInfo {
   nativeName: string;
   shortLabel: string;
   mediumCode: string;
+  label?: string;
+  nativeLabel?: string;
 }
 
 export const EXAM_LANGUAGES_MAP: Record<string, ExamLanguageInfo> = {
@@ -73,15 +75,19 @@ const STATE_REGIONAL_LANGUAGE_CODE: Record<string, string> = {
 
 export function getExamLanguageInfo(code?: string): ExamLanguageInfo {
   const normalized = (code || 'en').toLowerCase().trim();
-  return (
+  const base =
     EXAM_LANGUAGES_MAP[normalized] || {
       code: normalized,
       name: normalized.toUpperCase(),
       nativeName: normalized.toUpperCase(),
       shortLabel: normalized.toUpperCase().slice(0, 3),
       mediumCode: normalized.toUpperCase().slice(0, 2),
-    }
-  );
+    };
+  return {
+    ...base,
+    label: base.name,
+    nativeLabel: base.nativeName,
+  };
 }
 
 export function inferRegionalLanguageForExamId(examId: string, fallbackCode?: string): string {

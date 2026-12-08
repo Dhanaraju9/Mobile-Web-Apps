@@ -1,23 +1,32 @@
-import React, { useState } from 'react';
-import { 
-  Search, 
-  RefreshCw, 
-  Smartphone, 
-  Monitor, 
-  Languages, 
-  User, 
-  Flame, 
-  ChevronDown, 
-  Sparkles,
-  BookOpen,
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Search,
+  RefreshCw,
+  Monitor,
+  ChevronDown,
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Palette
+  Palette,
+  Star,
+  Clock,
+  Crown,
+  LayoutGrid,
+  CheckCircle2,
+  X,
+  Lock,
 } from 'lucide-react';
 import { AppConfig } from '../../types';
 import { getSupportedLanguagesForApp } from '../../lib/examLanguages';
 import { useMcqFontSize } from '../../lib/mcqFontStore';
+import {
+  getAllActiveSubscribedAppIds,
+  getFavoriteAppIds,
+  getRecentAppIds,
+  toggleFavoriteAppId,
+  normalizeSubscriptionAppId,
+  SUBSCRIPTION_ENTITLEMENTS_UPDATED_EVENT,
+} from '../../lib/subscriptionAccess';
 
 interface DesktopHeaderProps {
   apps: AppConfig[];
@@ -35,6 +44,7 @@ interface DesktopHeaderProps {
   isPracticeMode?: boolean;
   userName?: string;
   userEmail?: string;
+  userUid?: string;
   isLoggedIn: boolean;
   onLogout: () => void;
 }
@@ -55,12 +65,87 @@ export default function DesktopHeader({
   isPracticeMode = false,
   userName = 'Aspirant',
   userEmail = '',
+  userUid = '',
   isLoggedIn,
   onLogout,
 }: DesktopHeaderProps) {
   const [isAppDropdownOpen, setIsAppDropdownOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const [switcherQuery, setSwitcherQuery] = useState('');
+  const [switcherTab, setSwitcherTab] = useState<'all' | 'recent' | 'favorites' | 'subscribed'>('all');
+  const [switcherCategory, setSwitcherCategory] = useState<string>('All');
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => getFavoriteAppIds());
+  const [recentIds, setRecentIds] = useState<string[]>(() => getRecentAppIds());
+  const [entitlementVersion, setEntitlementVersion] = useState(0);
+
+  useEffect(() => {
+    const sync = () => {
+      setFavoriteIds(getFavoriteAppIds());
+      setRecentIds(getRecentAppIds());
+      setEntitlementVersion((v) => v + 1);
+    };
+    window.addEventListener(SUBSCRIPTION_ENTITLEMENTS_UPDATED_EVENT, sync);
+    return () => window.removeEventListener(SUBSCRIPTION_ENTITLEMENTS_UPDATED_EVENT, sync);
+  }, []);
+
+  useEffect(() => {
+    if (isAppDropdownOpen) {
+      setFavoriteIds(getFavoriteAppIds());
+      setRecentIds(getRecentAppIds());
+      setEntitlementVersion((v) => v + 1);
+    }
+  }, [isAppDropdownOpen]);
+
+  const subscribedSet = useMemo(() => {
+    void entitlementVersion;
+    return new Set(getAllActiveSubscribedAppIds(userUid, userEmail));
+  }, [entitlementVersion, userUid, userEmail]);
+
+  const activeNormId = normalizeSubscriptionAppId(activeApp?.id);
+  const isActiveSubscribed = subscribedSet.has(activeNormId);
   const supportedLanguages = getSupportedLanguagesForApp(activeApp);
+
+  const switcherCategories = useMemo(() => {
+    const set = new Set<string>(['All']);
+    apps.forEach((a) => {
+      if (a.examCategory) set.add(a.examCategory);
+    });
+    return Array.from(set);
+  }, [apps]);
+
+  const filteredSwitcherApps = useMemo(() => {
+    const q = switcherQuery.trim().toLowerCase();
+    const favSet = new Set(favoriteIds);
+    const recOrder = new Map(recentIds.map((id, i) => [id, i]));
+
+    const list = apps.filter((app) => {
+      if (app.isActive === false) return false;
+      const normId = normalizeSubscriptionAppId(app.id);
+      if (switcherTab === 'recent' && !recOrder.has(normId)) return false;
+      if (switcherTab === 'favorites' && !favSet.has(normId)) return false;
+      if (switcherTab === 'subscribed' && !subscribedSet.has(normId)) return false;
+      if (switcherCategory !== 'All' && (app.examCategory || 'State PSC') !== switcherCategory) {
+        return false;
+      }
+      if (!q) return true;
+      const langs = getSupportedLanguagesForApp(app)
+        .map((l) => `${l.name} ${l.nativeName}`)
+        .join(' ');
+      return `${app.name} ${app.id} ${app.examCategory || ''} ${app.jurisdiction || ''} ${langs}`
+        .toLowerCase()
+        .includes(q);
+    });
+
+    if (switcherTab === 'recent') {
+      list.sort(
+        (a, b) =>
+          (recOrder.get(normalizeSubscriptionAppId(a.id)) ?? 999) -
+          (recOrder.get(normalizeSubscriptionAppId(b.id)) ?? 999)
+      );
+    }
+
+    return list;
+  }, [apps, switcherQuery, switcherTab, switcherCategory, favoriteIds, recentIds, subscribedSet]);
 
   const {
     percentage: mcqFontPct,
@@ -73,76 +158,282 @@ export default function DesktopHeader({
   } = useMcqFontSize();
 
   const viewTitles: Record<string, string> = {
+    'apps-hub': `All ${apps.length} Examination Applications`,
     'home': 'Dashboard & Syllabus Subjects',
-    'syllabus': 'Syllabus Hierarchy & Units',
-    'mock-tests': 'Official Mock Test Arena',
+    'syllabus': 'Subjects, Units & Topics',
+    'mock-tests': 'My Custom Mock Tests & History',
     'current-affairs': 'Current Affairs Studio & Magazine',
     'performance': 'Analytics & Performance Heatmap',
     'bookmarks': 'Saved Bookmarks & Quiz',
     'leaderboard': 'State & All-India Leaderboard',
+    'profile': 'My Profile & Billing History',
   };
 
   return (
     <header className="h-16 px-6 bg-gradient-to-r from-[#F5F3FF] via-[#EEF4FF] to-[#F1FAF6] border-b border-indigo-200/80 sticky top-0 z-20 flex items-center justify-between gap-4 select-none shadow-xs">
-      {/* Left Area: View Breadcrumb & Active Examination Switcher */}
-      <div className="flex items-center gap-3 min-w-0">
+      {/* Left Area: Searchable Desktop Application Switcher & Breadcrumb */}
+      <div className="flex items-center gap-2.5 min-w-0">
         <div className="relative">
           <button
             type="button"
             onClick={() => setIsAppDropdownOpen(!isAppDropdownOpen)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs text-slate-800 text-xs font-bold transition-all cursor-pointer"
-            title="Switch Target Examination App"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200/90 shadow-2xs text-slate-800 text-xs font-bold transition-all cursor-pointer"
+            title="Switch Target Examination App (All 271 Apps)"
           >
-            <div 
-              className="w-5 h-5 rounded-md flex items-center justify-center font-black text-[10px] text-white"
+            <div
+              className="w-5 h-5 rounded-md flex items-center justify-center font-black text-[10px] text-white shrink-0"
               style={{ backgroundColor: activeApp.accentColor || '#6366F1' }}
             >
               {activeApp.name.substring(0, 2).toUpperCase()}
             </div>
-            <span className="truncate max-w-[160px]">{activeApp.name}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+            <span className="truncate max-w-[170px] font-black">{activeApp.name}</span>
+            {isActiveSubscribed ? (
+              <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase shrink-0">
+                Active
+              </span>
+            ) : (
+              <span className="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[9px] font-black uppercase shrink-0">
+                Free
+              </span>
+            )}
+            <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           </button>
 
-          {/* Exam Switcher Dropdown */}
+          {/* Searchable 271-App Switcher Popover */}
           {isAppDropdownOpen && (
             <>
-              <div 
-                className="fixed inset-0 z-30" 
-                onClick={() => setIsAppDropdownOpen(false)} 
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setIsAppDropdownOpen(false)}
               />
-              <div className="absolute left-0 top-full mt-2 w-72 max-h-80 overflow-y-auto bg-white rounded-2xl border border-indigo-200/90 shadow-xl p-2 z-40 space-y-1">
-                <div className="px-2.5 py-1 text-[10px] font-black uppercase text-slate-400">
-                  Select Examination App ({apps.length})
-                </div>
-                {apps.slice(0, 30).map((app) => (
-                  <button
-                    key={app.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectApp(app.id);
-                      setIsAppDropdownOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left transition-colors cursor-pointer ${
-                      app.id === activeApp.id
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-800 hover:bg-indigo-50'
-                    }`}
-                  >
-                    <div 
-                      className={`w-5 h-5 rounded-md flex items-center justify-center font-black text-[10px] ${
-                        app.id === activeApp.id ? 'bg-white/20 text-white' : 'text-white'
-                      }`}
-                      style={{ backgroundColor: app.id === activeApp.id ? undefined : app.accentColor || '#6366F1' }}
+              <div className="absolute left-0 top-full mt-2 w-[390px] sm:w-[440px] max-h-[540px] flex flex-col bg-gradient-to-b from-[#FAF8FF] via-white to-[#F4F9FF] rounded-2xl border-2 border-indigo-200/95 shadow-2xl z-40 overflow-hidden">
+                {/* Popover Header + Search */}
+                <div className="p-3 border-b border-indigo-100 bg-gradient-to-r from-[#EEF2FF] via-[#F5F3FF] to-[#ECFEFF] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-indigo-950">
+                      Desktop Application Switcher ({apps.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAppDropdownOpen(false);
+                        onSelectView('apps-hub');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:brightness-105 text-white text-[10.5px] font-black shadow-xs cursor-pointer"
                     >
-                      {app.name.substring(0, 2).toUpperCase()}
+                      <LayoutGrid className="w-3 h-3" />
+                      <span>All {apps.length} Marketplace</span>
+                    </button>
+                  </div>
+
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={switcherQuery}
+                      onChange={(e) => setSwitcherQuery(e.target.value)}
+                      placeholder="Search exam, state, UPSC, SSC, Banking, language..."
+                      autoFocus
+                      className="w-full pl-8 pr-8 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                    />
+                    {switcherQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSwitcherQuery('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Quick Scope Tabs */}
+                  <div className="grid grid-cols-4 gap-1 bg-white/80 p-1 rounded-xl border border-indigo-200/70">
+                    {[
+                      { id: 'all' as const, label: 'All', count: apps.length },
+                      { id: 'recent' as const, label: 'Recent', count: recentIds.length },
+                      { id: 'favorites' as const, label: 'Saved', count: favoriteIds.length },
+                      { id: 'subscribed' as const, label: 'Passes', count: subscribedSet.size },
+                    ].map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setSwitcherTab(t.id)}
+                        className={`py-1 px-1.5 rounded-lg text-[10.5px] font-black transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          switcherTab === t.id
+                            ? 'bg-indigo-600 text-white shadow-2xs'
+                            : 'text-slate-600 hover:bg-indigo-50'
+                        }`}
+                      >
+                        <span>{t.label}</span>
+                        <span className={`text-[9px] tabular-nums ${switcherTab === t.id ? 'text-indigo-100' : 'text-slate-400'}`}>
+                          {t.count}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Category Chips */}
+                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                    {switcherCategories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setSwitcherCategory(cat)}
+                        className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-extrabold border transition-colors cursor-pointer ${
+                          switcherCategory === cat
+                            ? 'bg-amber-500 text-white border-amber-500'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* App List */}
+                <div className="flex-1 overflow-y-auto p-2 space-y-1 max-h-[300px]">
+                  {filteredSwitcherApps.length === 0 ? (
+                    <div className="py-8 text-center text-xs font-semibold text-slate-500">
+                      No matching examination apps found.
                     </div>
-                    <span className="truncate">{app.name}</span>
-                  </button>
-                ))}
+                  ) : (
+                    filteredSwitcherApps.slice(0, 60).map((app) => {
+                      const normId = normalizeSubscriptionAppId(app.id);
+                      const isCurrent = normId === activeNormId;
+                      const isSub = subscribedSet.has(normId);
+                      const isFav = favoriteIds.includes(normId);
+                      return (
+                        <div
+                          key={app.id}
+                          onClick={() => {
+                            onSelectApp(app.id);
+                            setIsAppDropdownOpen(false);
+                          }}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              onSelectApp(app.id);
+                              setIsAppDropdownOpen(false);
+                            }
+                          }}
+                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                            isCurrent
+                              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm'
+                              : 'text-slate-800 hover:bg-indigo-50/90'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <div
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-[10px] shrink-0 ${
+                                isCurrent ? 'bg-white/20 text-white' : 'text-white'
+                              }`}
+                              style={{ backgroundColor: isCurrent ? undefined : app.accentColor || '#6366F1' }}
+                            >
+                              {app.name.substring(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate font-black leading-tight">{app.name}</div>
+                              <div
+                                className={`text-[10px] truncate leading-tight mt-0.5 ${
+                                  isCurrent ? 'text-indigo-100' : 'text-slate-500'
+                                }`}
+                              >
+                                {app.jurisdiction || 'India'} • {app.examCategory || 'Exam'}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {isSub ? (
+                              <span
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-black ${
+                                  isCurrent
+                                    ? 'bg-emerald-400/25 text-emerald-100'
+                                    : 'bg-emerald-100 text-emerald-800'
+                                }`}
+                              >
+                                <Crown className="w-2.5 h-2.5" />
+                                Pass
+                              </span>
+                            ) : (
+                              <span
+                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                                  isCurrent ? 'bg-white/15 text-white/90' : 'bg-slate-100 text-slate-500'
+                                }`}
+                              >
+                                <Lock className="w-2.5 h-2.5" />
+                              </span>
+                            )}
+
+                            {isCurrent && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />}
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFavoriteIds(toggleFavoriteAppId(app.id));
+                              }}
+                              className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                isFav
+                                  ? 'text-amber-400'
+                                  : isCurrent
+                                    ? 'text-white/60 hover:text-amber-300'
+                                    : 'text-slate-300 hover:text-amber-500'
+                              }`}
+                              title={isFav ? 'Remove Favorite' : 'Add Favorite'}
+                            >
+                              <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-amber-400' : ''}`} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                  {filteredSwitcherApps.length > 60 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAppDropdownOpen(false);
+                        onSelectView('apps-hub');
+                      }}
+                      className="w-full py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-black cursor-pointer"
+                    >
+                      View all {filteredSwitcherApps.length} results in Marketplace →
+                    </button>
+                  )}
+                </div>
+
+                {/* Footer Notice */}
+                <div className="px-3 py-2 border-t border-indigo-100 bg-slate-50/90 text-[10px] font-semibold text-slate-500 flex items-center justify-between">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-indigo-500" />
+                    Independent subscription per exam
+                  </span>
+                  <span className="font-mono font-bold text-indigo-700">{filteredSwitcherApps.length} shown</span>
+                </div>
               </div>
             </>
           )}
         </div>
+
+        {/* Direct 271 Apps Marketplace Shortcut */}
+        <button
+          type="button"
+          onClick={() => onSelectView('apps-hub')}
+          className={`hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer shrink-0 ${
+            currentView === 'apps-hub' && !isPracticeMode
+              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white border-transparent shadow-sm'
+              : 'bg-white/90 hover:bg-indigo-50 border-indigo-200/80 text-indigo-900'
+          }`}
+          title="Explore all 271 Educational Applications"
+        >
+          <LayoutGrid className="w-3.5 h-3.5" />
+          <span>{apps.length} Apps</span>
+        </button>
 
         <span className="text-slate-300 font-light text-sm" aria-hidden="true">/</span>
 
